@@ -7,7 +7,7 @@ import {
   CX, CY, R_OUTER, R_SIGN_IN, R_HOUSE_IN,
   lonToAngle, polarToXY,
 } from './wheel-geometry';
-import { SIGN_GLYPH } from './glyphs';
+import { PLANET_GLYPH, SIGN_GLYPH } from './glyphs';
 import { placePlanets } from './WesternWheel';
 
 // No chart location, no ascendant, no houses -- this is the zodiac itself,
@@ -37,13 +37,14 @@ function signColor(i: number): string {
 }
 
 // Only bodies with a real photographic image in public/assets/planets are
-// shown on the wheel -- no Mercury (no image available), no nodes, no
-// lilith/part-of-fortune (not photographable points, just calculated
-// positions), consistent with the request to use actual planet/luminary
-// pictures rather than symbols for anything that isn't one.
+// shown on the wheel -- no nodes, no lilith/part-of-fortune (not
+// photographable points, just calculated positions), consistent with the
+// request to use actual planet/luminary pictures rather than symbols for
+// anything that isn't one.
 const PLANET_IMAGE: Partial<Record<BodyId, string>> = {
   sun:     '/assets/planets/sun.png',
   moon:    '/assets/planets/moon.png',
+  mercury: '/assets/planets/mercury.png',
   venus:   '/assets/planets/venus.png',
   mars:    '/assets/planets/mars.png',
   jupiter: '/assets/planets/jupiter.png',
@@ -54,11 +55,12 @@ const PLANET_IMAGE: Partial<Record<BodyId, string>> = {
   chiron:  '/assets/planets/chiron.png',
 };
 
-// A thin accent ring around each photo, color-coded per body -- keeps the
-// quick-glance identification the earlier flat-color badges had.
+// Color for the small symbol badge overlaid on each photo, so it's still
+// identifiable at a glance even without the flat-color ring this replaces.
 const PLANET_RING: Partial<Record<BodyId, string>> = {
   sun:     '#e8a93c',
   moon:    '#9fb3d6',
+  mercury: '#e07b3f',
   venus:   '#d6587a',
   mars:    '#c44536',
   jupiter: '#8a5fc9',
@@ -200,15 +202,18 @@ export default function NowZodiacWheel({ bodies, days, size = 520 }: Props) {
           );
         })}
 
-        {/* Planets — real photos, positioned by real ecliptic longitude */}
+        {/* Planets — real photos, positioned by real ecliptic longitude, each
+            labeled with its astrology symbol so it's identifiable at a glance */}
         {placed.map(({ id, angle, r }) => {
           const body = liveBodies[id as BodyId];
           const image = PLANET_IMAGE[id as BodyId];
           if (!body || !image) return null;
           const pt = polarToXY(r, angle);
-          const ring = PLANET_RING[id as BodyId] ?? '#8a8a8a';
+          const accent = PLANET_RING[id as BodyId] ?? '#8a8a8a';
           const badgeR = id === 'sun' || id === 'moon' ? 15 : 12.5;
           const clipId = `nzw-planet-clip-${id}`;
+          const tagR = 7.5;
+          const tagPt = polarToXY(Math.SQRT1_2 * (badgeR - 1), 135, pt.x, pt.y);
           return (
             <g key={id}>
               <title>{id} — {body.longitude.toFixed(1)}°{body.isRetrograde ? ' ℞' : ''}</title>
@@ -218,7 +223,12 @@ export default function NowZodiacWheel({ bodies, days, size = 520 }: Props) {
               <circle cx={pt.x} cy={pt.y} r={badgeR + 2} fill="#0a1018" opacity={0.45} />
               <image href={image} x={pt.x - badgeR} y={pt.y - badgeR} width={badgeR * 2} height={badgeR * 2}
                 clipPath={`url(#${clipId})`} preserveAspectRatio="xMidYMid slice" />
-              <circle cx={pt.x} cy={pt.y} r={badgeR} fill="none" stroke={ring} strokeWidth="1.6" />
+              <circle cx={tagPt.x} cy={tagPt.y} r={tagR} fill="#0a1018" stroke={accent} strokeWidth="1.3" />
+              <text x={tagPt.x} y={tagPt.y}
+                textAnchor="middle" dominantBaseline="central" fontSize="9"
+                fill={accent} style={{ fontWeight: 700 }}>
+                {PLANET_GLYPH[id as BodyId]}
+              </text>
               {body.isRetrograde && (
                 <text x={pt.x + badgeR + 2} y={pt.y - badgeR} fontSize="8" fill="#ffb199" style={{ fontWeight: 700 }}>℞</text>
               )}
