@@ -55,6 +55,26 @@ const PLANET_IMAGE: Partial<Record<BodyId, string>> = {
   chiron:  '/assets/planets/chiron.png',
 };
 
+// Each source photo crops its planet disc to a different size within its own
+// frame (Sun and Moon fill theirs edge-to-edge, most others leave a visible
+// margin) -- this scales each image up around its own center so the disc
+// itself reads as the same size across bodies, independent of how tightly
+// each photo happened to be cropped. 1 = used at native crop; Saturn is
+// deliberately left smaller so enlarging it doesn't crop the rings off.
+const PLANET_SCALE: Partial<Record<BodyId, number>> = {
+  sun:     1,
+  moon:    1.02,
+  mercury: 1.2,
+  venus:   1.2,
+  mars:    1.2,
+  jupiter: 1.15,
+  saturn:  1.3,
+  uranus:  1.2,
+  neptune: 1.2,
+  pluto:   1.0,
+  chiron:  1.05,
+};
+
 // Projects a real body forward by `days` using its own current daily
 // motion (speedLongitude, already computed by Swiss Ephemeris) -- a linear
 // approximation that drifts from true ephemeris over long spans, but is
@@ -194,6 +214,7 @@ export default function NowZodiacWheel({ bodies, days, size = 520 }: Props) {
           if (!body || !image) return null;
           const pt = polarToXY(r, angle);
           const badgeR = 13;
+          const imgR = badgeR * (PLANET_SCALE[id as BodyId] ?? 1);
           const clipId = `nzw-planet-clip-${id}`;
           return (
             <g key={id}>
@@ -202,7 +223,7 @@ export default function NowZodiacWheel({ bodies, days, size = 520 }: Props) {
                 <clipPath id={clipId}><circle cx={pt.x} cy={pt.y} r={badgeR} /></clipPath>
               </defs>
               <circle cx={pt.x} cy={pt.y} r={badgeR + 2} fill="#0a1018" opacity={0.45} />
-              <image href={image} x={pt.x - badgeR} y={pt.y - badgeR} width={badgeR * 2} height={badgeR * 2}
+              <image href={image} x={pt.x - imgR} y={pt.y - imgR} width={imgR * 2} height={imgR * 2}
                 clipPath={`url(#${clipId})`} preserveAspectRatio="xMidYMid slice" />
               <text x={pt.x} y={pt.y}
                 textAnchor="middle" dominantBaseline="central" fontSize="10"
