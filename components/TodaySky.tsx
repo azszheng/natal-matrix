@@ -90,7 +90,7 @@ export default function TodaySky({ onReady }: { onReady?: () => void }) {
           </div>
         </div>
 
-        <NowZodiacWheel bodies={chart.western.bodies} size={420} />
+        <NowZodiacWheel bodies={chart.western.bodies} />
       </div>
     </section>
   );
