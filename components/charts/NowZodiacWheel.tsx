@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import type { NatalChart, AspectKind, BodyId, BodyPosition, SignId } from '@/lib/astro/types';
 import { SIGNS } from '@/lib/astro/types';
 import { computeAspects } from '@/lib/astro/aspects';
@@ -9,6 +10,9 @@ import {
 } from './wheel-geometry';
 import { PLANET_GLYPH, SIGN_GLYPH } from './glyphs';
 import { placePlanets } from './WesternWheel';
+import SignInfoPanel from './SignInfoPanel';
+import HouseInfoPanel from './HouseInfoPanel';
+import PlanetInfoPanel from './PlanetInfoPanel';
 
 // No chart location, no ascendant, no houses -- this is the zodiac itself,
 // a fixed frame of reference every visitor sees identically. 0° Aries is
@@ -107,6 +111,10 @@ type Props = {
 };
 
 export default function NowZodiacWheel({ bodies, days, size = 520 }: Props) {
+  const [selectedSign, setSelectedSign] = useState<SignId | null>(null);
+  const [selectedHouse, setSelectedHouse] = useState<number | null>(null);
+  const [selectedPlanet, setSelectedPlanet] = useState<BodyId | null>(null);
+
   const liveBodies = Object.fromEntries(
     (Object.entries(bodies) as [BodyId, BodyPosition][]).map(([id, b]) => [id, advance(b, days)]),
   ) as Record<BodyId, BodyPosition>;
@@ -145,6 +153,12 @@ export default function NowZodiacWheel({ bodies, days, size = 520 }: Props) {
 
   return (
     <div style={{ position: 'relative', width: '100%', maxWidth: size, margin: '0 auto' }}>
+      {selectedSign && <SignInfoPanel signId={selectedSign} onClose={() => setSelectedSign(null)} />}
+      {selectedHouse && <HouseInfoPanel houseNum={selectedHouse} onClose={() => setSelectedHouse(null)} />}
+      {selectedPlanet && liveBodies[selectedPlanet] && (
+        <PlanetInfoPanel bodyId={selectedPlanet} position={liveBodies[selectedPlanet]} onClose={() => setSelectedPlanet(null)} />
+      )}
+
       <svg viewBox="0 0 460 460" width="100%" aria-label="The zodiac right now" style={{ display: 'block' }}>
         <defs>
           <clipPath id="nzw-earth-clip"><circle cx={CX} cy={CY} r={58} /></clipPath>
@@ -152,9 +166,9 @@ export default function NowZodiacWheel({ bodies, days, size = 520 }: Props) {
 
         <circle cx={CX} cy={CY} r={R_OUTER} fill="var(--bg-chart)" />
 
-        {/* Colored sign ring */}
+        {/* Colored sign ring — click a sign to learn what it means */}
         {signRing.map(({ sign, i, path, midGlyph }) => (
-          <g key={sign}>
+          <g key={sign} onClick={() => setSelectedSign(sign)} style={{ cursor: 'pointer' }}>
             <path d={path} fill={signColor(i)} stroke="var(--bg-chart)" strokeWidth="1.5" />
             <text x={midGlyph.x} y={midGlyph.y}
               textAnchor="middle" dominantBaseline="central" fontSize="20"
@@ -164,9 +178,10 @@ export default function NowZodiacWheel({ bodies, days, size = 520 }: Props) {
           </g>
         ))}
 
-        {/* House ring — natural-house numbers (Aries = 1st) */}
+        {/* House ring — natural-house numbers (Aries = 1st); click a number
+            to learn what that house represents */}
         {houseRing.map(({ house, path, numPt }) => (
-          <g key={house}>
+          <g key={house} onClick={() => setSelectedHouse(house)} style={{ cursor: 'pointer' }}>
             <path d={path} fill="none" stroke="var(--line-chart)" strokeWidth="0.8" />
             <circle cx={numPt.x} cy={numPt.y} r={10} fill="var(--bg-chart)" stroke="var(--line-chart)" strokeWidth="0.8" />
             <text x={numPt.x} y={numPt.y}
@@ -207,7 +222,8 @@ export default function NowZodiacWheel({ bodies, days, size = 520 }: Props) {
         })}
 
         {/* Planets — real photos, positioned by real ecliptic longitude, each
-            labeled with its astrology symbol so it's identifiable at a glance */}
+            labeled with its astrology symbol so it's identifiable at a glance.
+            Click a planet to learn what it represents. */}
         {placed.map(({ id, angle, r }) => {
           const body = liveBodies[id as BodyId];
           const image = PLANET_IMAGE[id as BodyId];
@@ -217,7 +233,7 @@ export default function NowZodiacWheel({ bodies, days, size = 520 }: Props) {
           const imgR = badgeR * (PLANET_SCALE[id as BodyId] ?? 1);
           const clipId = `nzw-planet-clip-${id}`;
           return (
-            <g key={id}>
+            <g key={id} onClick={() => setSelectedPlanet(id as BodyId)} style={{ cursor: 'pointer' }}>
               <title>{id} — {body.longitude.toFixed(1)}°{body.isRetrograde ? ' ℞' : ''}</title>
               <defs>
                 <clipPath id={clipId}><circle cx={pt.x} cy={pt.y} r={badgeR} /></clipPath>

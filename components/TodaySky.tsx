@@ -112,6 +112,10 @@ export default function TodaySky({ onReady }: { onReady?: () => void }) {
           </div>
         </div>
 
+        <p style={{ margin: '0 0 18px', fontSize: 12, color: 'var(--fg-dim)', fontFamily: 'var(--font-sans)' }}>
+          Click any sign, house number, or planet below to learn what it means.
+        </p>
+
         <NowZodiacWheel bodies={chart.western.bodies} days={days} />
       </div>
     </section>
