@@ -55,22 +55,6 @@ const PLANET_IMAGE: Partial<Record<BodyId, string>> = {
   chiron:  '/assets/planets/chiron.png',
 };
 
-// Color for the small symbol badge overlaid on each photo, so it's still
-// identifiable at a glance even without the flat-color ring this replaces.
-const PLANET_RING: Partial<Record<BodyId, string>> = {
-  sun:     '#e8a93c',
-  moon:    '#9fb3d6',
-  mercury: '#e07b3f',
-  venus:   '#d6587a',
-  mars:    '#c44536',
-  jupiter: '#8a5fc9',
-  saturn:  '#9c6b3f',
-  uranus:  '#3fa8a8',
-  neptune: '#3f6fc9',
-  pluto:   '#7a6a5f',
-  chiron:  '#4f9c7a',
-};
-
 // Projects a real body forward by `days` using its own current daily
 // motion (speedLongitude, already computed by Swiss Ephemeris) -- a linear
 // approximation that drifts from true ephemeris over long spans, but is
@@ -209,11 +193,8 @@ export default function NowZodiacWheel({ bodies, days, size = 520 }: Props) {
           const image = PLANET_IMAGE[id as BodyId];
           if (!body || !image) return null;
           const pt = polarToXY(r, angle);
-          const accent = PLANET_RING[id as BodyId] ?? '#8a8a8a';
           const badgeR = id === 'sun' || id === 'moon' ? 15 : 12.5;
           const clipId = `nzw-planet-clip-${id}`;
-          const tagR = 7.5;
-          const tagPt = polarToXY(Math.SQRT1_2 * (badgeR - 1), 135, pt.x, pt.y);
           return (
             <g key={id}>
               <title>{id} — {body.longitude.toFixed(1)}°{body.isRetrograde ? ' ℞' : ''}</title>
@@ -223,10 +204,10 @@ export default function NowZodiacWheel({ bodies, days, size = 520 }: Props) {
               <circle cx={pt.x} cy={pt.y} r={badgeR + 2} fill="#0a1018" opacity={0.45} />
               <image href={image} x={pt.x - badgeR} y={pt.y - badgeR} width={badgeR * 2} height={badgeR * 2}
                 clipPath={`url(#${clipId})`} preserveAspectRatio="xMidYMid slice" />
-              <circle cx={tagPt.x} cy={tagPt.y} r={tagR} fill="#0a1018" stroke={accent} strokeWidth="1.3" />
-              <text x={tagPt.x} y={tagPt.y}
-                textAnchor="middle" dominantBaseline="central" fontSize="9"
-                fill={accent} style={{ fontWeight: 700 }}>
+              <text x={pt.x} y={pt.y}
+                textAnchor="middle" dominantBaseline="central" fontSize="10"
+                fill="#1a1a1a" stroke="#fff" strokeWidth="2.2" paintOrder="stroke"
+                style={{ fontWeight: 700 }}>
                 {PLANET_GLYPH[id as BodyId]}
               </text>
               {body.isRetrograde && (
