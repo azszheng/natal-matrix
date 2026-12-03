@@ -1,16 +1,15 @@
 'use client';
 
-import type { BodyId, BodyPosition } from '@/lib/astro/types';
+import type { BodyId } from '@/lib/astro/types';
 import { PLANET_DATA } from '@/lib/astro/planetData';
-import { PLANET_GLYPH, SIGN_GLYPH } from './glyphs';
+import { PLANET_GLYPH } from './glyphs';
 
 type Props = {
   bodyId: BodyId;
-  position: BodyPosition;
   onClose: () => void;
 };
 
-export default function PlanetInfoPanel({ bodyId, position, onClose }: Props) {
+export default function PlanetInfoPanel({ bodyId, onClose }: Props) {
   const d = PLANET_DATA[bodyId];
   if (!d) return null;
 
@@ -59,19 +58,11 @@ export default function PlanetInfoPanel({ bodyId, position, onClose }: Props) {
 
         {/* Description */}
         <div style={{ padding: '18px 24px 14px', borderBottom: '1px solid var(--line)' }}>
-          <p style={{ margin: 0, fontSize: 13.5, lineHeight: 1.8, color: 'var(--fg)', fontFamily: 'var(--font-sans)' }}>
-            {d.description}
-          </p>
-        </div>
-
-        {/* Right now */}
-        <div style={{ padding: '16px 24px', borderBottom: '1px solid var(--line)' }}>
-          <p style={{ margin: '0 0 10px', fontFamily: 'var(--font-mono)', fontSize: 9, letterSpacing: '0.16em', textTransform: 'uppercase', color: 'var(--fg-dim)' }}>
-            Right Now
-          </p>
-          <p style={{ margin: 0, fontSize: 13, lineHeight: 1.6, color: 'var(--fg-muted)', fontFamily: 'var(--font-sans)' }}>
-            {d.name} is currently in {SIGN_GLYPH[position.sign]} {position.sign[0].toUpperCase() + position.sign.slice(1)} at {position.signDegree.toFixed(1)}°{position.isRetrograde ? ', moving retrograde' : ''}.
-          </p>
+          {d.description.split('\n\n').map((para, i) => (
+            <p key={i} style={{ margin: i === 0 ? 0 : '14px 0 0', fontSize: 13.5, lineHeight: 1.8, color: 'var(--fg)', fontFamily: 'var(--font-sans)' }}>
+              {para}
+            </p>
+          ))}
         </div>
 
         {/* Keywords */}

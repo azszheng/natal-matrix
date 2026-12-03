@@ -155,9 +155,7 @@ export default function NowZodiacWheel({ bodies, days, size = 520 }: Props) {
     <div style={{ position: 'relative', width: '100%', maxWidth: size, margin: '0 auto' }}>
       {selectedSign && <SignInfoPanel signId={selectedSign} onClose={() => setSelectedSign(null)} />}
       {selectedHouse && <HouseInfoPanel houseNum={selectedHouse} onClose={() => setSelectedHouse(null)} />}
-      {selectedPlanet && liveBodies[selectedPlanet] && (
-        <PlanetInfoPanel bodyId={selectedPlanet} position={liveBodies[selectedPlanet]} onClose={() => setSelectedPlanet(null)} />
-      )}
+      {selectedPlanet && <PlanetInfoPanel bodyId={selectedPlanet} onClose={() => setSelectedPlanet(null)} />}
 
       <svg viewBox="0 0 460 460" width="100%" aria-label="The zodiac right now" style={{ display: 'block' }}>
         <defs>
