@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { NatalChart, ResolvedBirth } from '@/lib/astro/types';
 import NatalMoonIcon from '@/components/moon/NatalMoonIcon';
 import NowZodiacWheel from '@/components/charts/NowZodiacWheel';
@@ -24,6 +24,8 @@ function julianDayUT(utc: string): number {
 
 export default function TodaySky({ onReady }: { onReady?: () => void }) {
   const [chart, setChart] = useState<NatalChart | null>(null);
+  const [dateLabel, setDateLabel] = useState('Now');
+  const onDateChange = useCallback((label: string) => setDateLabel(label), []);
 
   useEffect(() => {
     let cancelled = false;
@@ -73,9 +75,14 @@ export default function TodaySky({ onReady }: { onReady?: () => void }) {
             <p style={{ margin: 0, fontSize: 10, letterSpacing: '0.22em', textTransform: 'uppercase', fontFamily: 'var(--font-mono)', color: 'var(--fg-dim)' }}>
               Right Now
             </p>
-            <h1 style={{ margin: '12px 0 0', fontFamily: 'var(--font-display)', fontWeight: 500, fontSize: 28, lineHeight: 1.16, color: 'var(--fg)' }}>
-              Where the sky stands today
-            </h1>
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, flexWrap: 'wrap', marginTop: 12 }}>
+              <h1 style={{ margin: 0, fontFamily: 'var(--font-display)', fontWeight: 500, fontSize: 28, lineHeight: 1.16, color: 'var(--fg)' }}>
+                Where the sky stands today
+              </h1>
+              <span style={{ fontFamily: 'var(--font-mono)', fontSize: 13, color: 'var(--accent)', letterSpacing: '0.03em', whiteSpace: 'nowrap' }}>
+                {dateLabel}
+              </span>
+            </div>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <div style={{ width: 44, height: 44, flexShrink: 0 }}>
@@ -90,7 +97,7 @@ export default function TodaySky({ onReady }: { onReady?: () => void }) {
           </div>
         </div>
 
-        <NowZodiacWheel bodies={chart.western.bodies} />
+        <NowZodiacWheel bodies={chart.western.bodies} onDateChange={onDateChange} />
       </div>
     </section>
   );

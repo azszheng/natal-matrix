@@ -93,9 +93,10 @@ function sectorPath(rOuter: number, rInner: number, startLon: number, endLon: nu
 type Props = {
   bodies: NatalChart['western']['bodies'];
   size?: number;
+  onDateChange?: (label: string) => void;
 };
 
-export default function NowZodiacWheel({ bodies, size = 520 }: Props) {
+export default function NowZodiacWheel({ bodies, size = 520, onDateChange }: Props) {
   const [days, setDays] = useState(0);
   const [playing, setPlaying] = useState(true);
   const [baseNow] = useState(() => Date.now());
@@ -145,7 +146,9 @@ export default function NowZodiacWheel({ bodies, size = 520 }: Props) {
   });
 
   const displayDate = new Date(baseNow + days * 86400000);
-  const dateLabel = displayDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  const dateLabel = days < 1 ? 'Now' : displayDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+
+  useEffect(() => { onDateChange?.(dateLabel); }, [dateLabel, onDateChange]);
 
   const btnStyle: React.CSSProperties = {
     fontSize: 13, fontFamily: 'var(--font-mono)', borderRadius: 1,
@@ -245,9 +248,6 @@ export default function NowZodiacWheel({ bodies, size = 520 }: Props) {
       </svg>
 
       <div style={{ position: 'absolute', bottom: 2, right: 2, display: 'flex', alignItems: 'center', gap: 8 }}>
-        <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10.5, color: 'var(--fg-dim)', letterSpacing: '0.04em' }}>
-          {days < 1 ? 'Now' : dateLabel}
-        </span>
         <button onClick={() => setPlaying(p => !p)} style={btnStyle}>{playing ? '❚❚' : '▶'}</button>
         <button onClick={() => setDays(0)} style={btnStyle}>↺</button>
       </div>
