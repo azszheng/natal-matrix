@@ -2,53 +2,26 @@
 
 import { useEffect, useState } from 'react';
 import type { NatalChart, ResolvedBirth } from '@/lib/astro/types';
-import BirthAtmosphereHero from '@/components/BirthAtmosphere';
+import NatalMoonIcon from '@/components/moon/NatalMoonIcon';
+import NowZodiacWheel from '@/components/charts/NowZodiacWheel';
+import { moonPhaseLabel } from '@/components/BirthAtmosphere';
 
-// Used only if the visitor's browser declines or lacks geolocation --
-// New York, matching the sample location used elsewhere in this app.
-const FALLBACK_LAT = 40.7128;
-const FALLBACK_LNG = -74.006;
-const GEOLOCATION_TIMEOUT_MS = 4000;
+// This view is the zodiac itself, not a location's sky -- it never needs
+// the visitor's position, so there's no geolocation prompt and no fallback
+// location to pick. lat/lng are passed to /api/chart purely because that
+// endpoint's shape requires them; this component never reads or displays
+// houses, an ascendant, or anything else that would depend on them.
+const PLACEHOLDER_LAT = 0;
+const PLACEHOLDER_LNG = 0;
 
-function resolvePosition(): Promise<{ lat: number; lng: number }> {
-  if (typeof navigator === 'undefined' || !('geolocation' in navigator)) {
-    return Promise.resolve({ lat: FALLBACK_LAT, lng: FALLBACK_LNG });
-  }
-  return new Promise((resolve) => {
-    let settled = false;
-    const fallback = () => {
-      if (settled) return;
-      settled = true;
-      resolve({ lat: FALLBACK_LAT, lng: FALLBACK_LNG });
-    };
-    const timer = setTimeout(fallback, GEOLOCATION_TIMEOUT_MS);
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        if (settled) return;
-        settled = true;
-        clearTimeout(timer);
-        resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude });
-      },
-      fallback,
-      { timeout: GEOLOCATION_TIMEOUT_MS, maximumAge: 10 * 60 * 1000 },
-    );
-  });
+// julianDayUT -- same J2000-epoch conversion app/api/timezone/route.ts uses,
+// inlined here since it needs only the UTC instant, not a location-resolved
+// timezone (which this component has no use for).
+function julianDayUT(utc: string): number {
+  const msFromJ2000 = new Date(utc).getTime() - new Date('2000-01-01T12:00:00Z').getTime();
+  return 2451545.0 + msFromJ2000 / 86400000;
 }
 
-function currentLocalDateTime(): { date: string; time: string } {
-  const now = new Date();
-  const date = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-  const time = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-  return { date, time };
-}
-
-/**
- * Computes "right now, here" through the same /api/timezone + /api/chart
- * pipeline a real birth uses, then renders it through BirthAtmosphereHero --
- * reusing the natal chart calculation, atmosphere, moon icon, and sky band
- * exactly as they already work for an actual birth, just fed the current
- * moment and the visitor's location instead.
- */
 export default function TodaySky({ onReady }: { onReady?: () => void }) {
   const [chart, setChart] = useState<NatalChart | null>(null);
 
@@ -56,24 +29,19 @@ export default function TodaySky({ onReady }: { onReady?: () => void }) {
     let cancelled = false;
 
     async function load() {
-      const { lat, lng } = await resolvePosition();
-      if (cancelled) return;
-      const { date, time } = currentLocalDateTime();
+      const now = new Date();
+      const utc = now.toISOString();
+
+      const resolved: ResolvedBirth = {
+        name: '',
+        date: utc.slice(0, 10),
+        time: utc.slice(11, 16),
+        city: '', region: '', country: '',
+        lat: PLACEHOLDER_LAT, lng: PLACEHOLDER_LNG,
+        timezone: 'UTC', utc, julianDayUT: julianDayUT(utc),
+      };
 
       try {
-        const tzRes = await fetch('/api/timezone', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ lat, lng, date, time }),
-        });
-        if (!tzRes.ok || cancelled) return;
-        const { timezone, utc, julianDayUT } = await tzRes.json();
-
-        const resolved: ResolvedBirth = {
-          name: '', date, time, city: '', region: '', country: '',
-          lat, lng, timezone, utc, julianDayUT,
-        };
-
         const chartRes = await fetch('/api/chart', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -93,13 +61,37 @@ export default function TodaySky({ onReady }: { onReady?: () => void }) {
 
   if (!chart) return null;
 
+  const sun  = chart.western.bodies.sun;
+  const moon = chart.western.bodies.moon;
+  const moonPhase = ((moon.longitude - sun.longitude) % 360 + 360) % 360;
+
   return (
-    <BirthAtmosphereHero
-      chart={chart}
-      kicker="Tonight's Sky"
-      headline="The sky above you right now"
-      skyCaption="The current sky · press play to watch it turn"
-      skyReferenceLabel="now"
-    />
+    <section style={{ borderBottom: '1px solid var(--line)', background: 'var(--bg-raised)', padding: '26px 28px 30px' }}>
+      <div style={{ maxWidth: 1040, margin: '0 auto' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: 28, flexWrap: 'wrap', marginBottom: 18 }}>
+          <div>
+            <p style={{ margin: 0, fontSize: 10, letterSpacing: '0.22em', textTransform: 'uppercase', fontFamily: 'var(--font-mono)', color: 'var(--fg-dim)' }}>
+              Right Now
+            </p>
+            <h1 style={{ margin: '12px 0 0', fontFamily: 'var(--font-display)', fontWeight: 500, fontSize: 28, lineHeight: 1.16, color: 'var(--fg)' }}>
+              Where the sky stands today
+            </h1>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <div style={{ width: 44, height: 44, flexShrink: 0 }}>
+              <NatalMoonIcon chart={chart} size={44} />
+            </div>
+            <div>
+              <p style={{ margin: 0, fontSize: 9, letterSpacing: '0.14em', textTransform: 'uppercase', fontFamily: 'var(--font-mono)', color: 'var(--fg-dim)' }}>Moon</p>
+              <p style={{ margin: '2px 0 0', fontSize: 14, fontWeight: 600, color: 'var(--fg)', whiteSpace: 'nowrap' }}>
+                {moonPhaseLabel(moonPhase)}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <NowZodiacWheel bodies={chart.western.bodies} size={420} />
+      </div>
+    </section>
   );
 }

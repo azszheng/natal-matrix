@@ -116,15 +116,9 @@ type Props = {
   speed?: number;
   theme: 'night' | 'day';
   sizeMode?: 'equal' | 'brightness';
-  captionLabel?: string;
-  referenceLabel?: string;
 };
 
-export default function SkyBand({
-  chart, atmo, width = 1600, height = 380, speed = 4, theme, sizeMode = 'equal',
-  captionLabel = 'Your actual birth-time sky · press play to watch it turn',
-  referenceLabel = 'birth',
-}: Props) {
+export default function SkyBand({ chart, atmo, width = 1600, height = 380, speed = 4, theme, sizeMode = 'equal' }: Props) {
   const W = width, H = height;
   const mid = H * 0.54;
   const amp = H * 0.30;
@@ -387,11 +381,11 @@ export default function SkyBand({
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}>
           <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--accent)', boxShadow: '0 0 6px var(--accent)' }} />
           <span className="am-band-cap" style={{ fontSize: 10, fontFamily: 'var(--font-mono)', letterSpacing: '0.08em', textTransform: 'uppercase', color: capColor }}>
-            {captionLabel}
+            Your actual birth-time sky · press play to watch it turn
           </span>
         </span>
         <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: atBirth ? 'var(--accent)' : capColor, marginLeft: 4 }}>
-          {clock}{atBirth ? ` · ${referenceLabel}` : ''}
+          {clock}{atBirth ? ' · birth' : ''}
         </span>
         <button onClick={() => setPlaying(p => !p)} style={btnStyle}>{playing ? '❚❚' : '▶'}</button>
         <button onClick={() => setMins(0)} style={btnStyle}>↺</button>

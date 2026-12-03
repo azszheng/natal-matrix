@@ -60,9 +60,9 @@ const ASPECT_COLOR: Record<AspectKind, string> = {
 
 const MIN_SEP = 6;
 
-type PlacedBody = { id: string; angle: number; r: number; lon: number };
+export type PlacedBody = { id: string; angle: number; r: number; lon: number };
 
-function placePlanets(bodies: NatalChart['western']['bodies'], ascLon: number): PlacedBody[] {
+export function placePlanets(bodies: NatalChart['western']['bodies'], ascLon: number): PlacedBody[] {
   const placed = WHEEL_BODIES.filter(id => bodies[id]).map(id => ({
     id,
     angle: lonToAngle(bodies[id].longitude, ascLon),
