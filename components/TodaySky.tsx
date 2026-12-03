@@ -101,7 +101,7 @@ export default function TodaySky({ onReady }: { onReady?: () => void }) {
       <div style={{ maxWidth: 1040, margin: '0 auto' }}>
         <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, flexWrap: 'wrap', marginBottom: 18 }}>
           <h1 style={{ margin: 0, fontFamily: 'var(--font-display)', fontWeight: 500, fontSize: 28, lineHeight: 1.16, color: 'var(--fg)' }}>
-            Where the sky stands today
+            Where the sky stands on
           </h1>
           <span style={{ fontFamily: 'var(--font-mono)', fontSize: 13, color: 'var(--accent)', letterSpacing: '0.03em', whiteSpace: 'nowrap' }}>
             {dateLabel}
