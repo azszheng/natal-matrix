@@ -114,7 +114,21 @@ function formatBirthLine(chart: NatalChart): string {
 
 // ── Main export ───────────────────────────────────────────────────────────────
 
-export default function BirthAtmosphereHero({ chart }: { chart: NatalChart }) {
+type Props = {
+  chart: NatalChart;
+  kicker?: string;
+  headline?: string;
+  skyCaption?: string;
+  skyReferenceLabel?: string;
+};
+
+export default function BirthAtmosphereHero({
+  chart,
+  kicker = 'Natal Atmosphere',
+  headline = 'The sky at the moment of your birth',
+  skyCaption = 'Your actual birth-time sky · press play to watch it turn',
+  skyReferenceLabel = 'birth',
+}: Props) {
   const [atmo, setAtmo] = useState<BirthAtmosphere | null>(null);
   const [skyW, setSkyW] = useState(1600);
   const [skyH, setSkyH] = useState(380);
@@ -162,10 +176,10 @@ export default function BirthAtmosphereHero({ chart }: { chart: NatalChart }) {
           {/* Left: kicker + headline + birth line */}
           <div style={{ flex: '1 1 220px', minWidth: 0 }}>
             <p className="am-hero-kicker" style={{ margin: 0, fontSize: 10, letterSpacing: '0.22em', textTransform: 'uppercase', fontFamily: 'var(--font-mono)', color: labelColor }}>
-              Natal Atmosphere
+              {kicker}
             </p>
             <h1 className="am-h1" style={{ margin: '12px 0 0', fontFamily: 'var(--font-display)', fontWeight: 500, fontSize: 32, lineHeight: 1.16, color: textColor, letterSpacing: '0.005em' }}>
-              The sky at the moment of your birth
+              {headline}
             </h1>
             <p className="am-hero-birthline" style={{ margin: '9px 0 0', fontSize: 12.5, fontFamily: 'var(--font-mono)', color: labelColor, letterSpacing: '0.02em' }}>
               {formatBirthLine(chart)}
@@ -206,7 +220,10 @@ export default function BirthAtmosphereHero({ chart }: { chart: NatalChart }) {
       </div>
 
       {/* Celestial band — fully unobstructed */}
-      <SkyBand chart={chart} atmo={atmo} theme={theme} width={skyW} height={skyH} />
+      <SkyBand
+        chart={chart} atmo={atmo} theme={theme} width={skyW} height={skyH}
+        captionLabel={skyCaption} referenceLabel={skyReferenceLabel}
+      />
 
     </section>
   );

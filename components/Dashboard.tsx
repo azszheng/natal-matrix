@@ -21,6 +21,7 @@ import ProviderSelector, { type ProviderMode } from '@/components/interpret/Prov
 import ModeSelector from '@/components/interpret/ModeSelector';
 import ChartSnapshot from '@/components/interpret/ChartSnapshot';
 import BirthAtmosphereHero from '@/components/BirthAtmosphere';
+import TodaySky from '@/components/TodaySky';
 import HumanDesignDrawer from '@/components/modals/HumanDesignDrawer';
 import TopicsPanel from '@/components/TopicsPanel';
 import VibrationalPanel from '@/components/VibrationalPanel';
@@ -349,6 +350,7 @@ export default function Dashboard({ initialLoggedIn = false }: { initialLoggedIn
   const [savedChartId, setSavedChartId] = useState<number | null>(null);
   const [savedCharts,  setSavedCharts]  = useState<SavedChart[]>([]);
   const [printTarget,  setPrintTarget]  = useState<'tropical' | 'vedic' | null>(null);
+  const [todaySkyReady, setTodaySkyReady] = useState(false);
 
   async function loadChartInterpretations(chartId: number) {
     try {
@@ -559,13 +561,13 @@ export default function Dashboard({ initialLoggedIn = false }: { initialLoggedIn
     <div className="flex-1 w-full am-app-shell" style={{ display: 'flex', flexDirection: 'column' }}>
 
       {/* ── Full-bleed Hero (atmosphere + sky band) ── */}
-      {chart && <BirthAtmosphereHero chart={chart} />}
+      {chart ? <BirthAtmosphereHero chart={chart} /> : <TodaySky onReady={() => setTodaySkyReady(true)} />}
 
       {/* ── Content column ── */}
       <main className="am-main" style={{
         maxWidth: 1040, width: '100%', margin: '0 auto',
         padding: '0 28px 72px',
-        marginTop: chart ? 24 : 32,
+        marginTop: (chart || todaySkyReady) ? 24 : 32,
         position: 'relative', zIndex: 3,
         display: 'flex', flexDirection: 'column', gap: 10,
       }}>
