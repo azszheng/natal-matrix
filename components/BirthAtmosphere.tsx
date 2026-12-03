@@ -87,7 +87,7 @@ function weatherLabel(atmo: BirthAtmosphere): string {
   return 'Unknown';
 }
 
-export function moonPhaseLabel(phase: number): string {
+function moonPhaseLabel(phase: number): string {
   if (phase < 22.5)  return 'New Moon';
   if (phase < 67.5)  return 'Waxing Crescent';
   if (phase < 112.5) return 'First Quarter';

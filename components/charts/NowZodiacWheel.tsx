@@ -1,6 +1,5 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
 import type { NatalChart, AspectKind, BodyId, BodyPosition, SignId } from '@/lib/astro/types';
 import { SIGNS } from '@/lib/astro/types';
 import { computeAspects } from '@/lib/astro/aspects';
@@ -56,15 +55,6 @@ const PLANET_COLOR: Partial<Record<BodyId, string>> = {
 };
 const DEFAULT_PLANET_COLOR = '#8a8a8a';
 
-// Days advance per real second while "playing" -- slow enough to read
-// comfortably: the Moon (the fastest body, ~13°/day) takes roughly a
-// minute per lap rather than a few seconds, inner planets drift visibly
-// over the course of watching, and the outer planets barely creep --
-// which is itself an accurate picture of how differently these bodies
-// actually move.
-const DAYS_PER_SECOND = 0.35;
-const LOOP_AFTER_DAYS = 730; // ~2 years
-
 // Projects a real body forward by `days` using its own current daily
 // motion (speedLongitude, already computed by Swiss Ephemeris) -- a linear
 // approximation that drifts from true ephemeris over long spans, but is
@@ -92,30 +82,11 @@ function sectorPath(rOuter: number, rInner: number, startLon: number, endLon: nu
 
 type Props = {
   bodies: NatalChart['western']['bodies'];
+  days: number;
   size?: number;
-  onDateChange?: (label: string) => void;
 };
 
-export default function NowZodiacWheel({ bodies, size = 520, onDateChange }: Props) {
-  const [days, setDays] = useState(0);
-  const [playing, setPlaying] = useState(true);
-  const [baseNow] = useState(() => Date.now());
-  const rafRef = useRef<number>(0);
-  const lastRef = useRef<number>(0);
-
-  useEffect(() => {
-    if (!playing) { lastRef.current = 0; return; }
-    function tick(ts: number) {
-      if (!lastRef.current) lastRef.current = ts;
-      const dt = (ts - lastRef.current) / 1000;
-      lastRef.current = ts;
-      setDays(d => { const n = d + dt * DAYS_PER_SECOND; return n > LOOP_AFTER_DAYS ? 0 : n; });
-      rafRef.current = requestAnimationFrame(tick);
-    }
-    rafRef.current = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(rafRef.current);
-  }, [playing]);
-
+export default function NowZodiacWheel({ bodies, days, size = 520 }: Props) {
   const liveBodies = Object.fromEntries(
     (Object.entries(bodies) as [BodyId, BodyPosition][]).map(([id, b]) => [id, advance(b, days)]),
   ) as Record<BodyId, BodyPosition>;
@@ -144,18 +115,6 @@ export default function NowZodiacWheel({ bodies, size = 520, onDateChange }: Pro
     const numPt    = polarToXY((R_SIGN_IN + R_HOUSE_IN) / 2, midA);
     return { house: i + 1, path: sectorPath(R_SIGN_IN, R_HOUSE_IN, startLon, startLon + 30), numPt };
   });
-
-  const displayDate = new Date(baseNow + days * 86400000);
-  const dateLabel = days < 1 ? 'Now' : displayDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-
-  useEffect(() => { onDateChange?.(dateLabel); }, [dateLabel, onDateChange]);
-
-  const btnStyle: React.CSSProperties = {
-    fontSize: 13, fontFamily: 'var(--font-mono)', borderRadius: 1,
-    width: 32, height: 28, cursor: 'pointer',
-    color: 'var(--fg-muted)', background: 'var(--bg)',
-    border: '1px solid var(--line)',
-  };
 
   return (
     <div style={{ position: 'relative', width: '100%', maxWidth: size, margin: '0 auto' }}>
@@ -246,11 +205,6 @@ export default function NowZodiacWheel({ bodies, size = 520, onDateChange }: Pro
 
         <circle cx={CX} cy={CY} r={R_OUTER} fill="none" stroke="var(--line-chart)" strokeWidth="1.5" />
       </svg>
-
-      <div style={{ position: 'absolute', bottom: 2, right: 2, display: 'flex', alignItems: 'center', gap: 8 }}>
-        <button onClick={() => setPlaying(p => !p)} style={btnStyle}>{playing ? '❚❚' : '▶'}</button>
-        <button onClick={() => setDays(0)} style={btnStyle}>↺</button>
-      </div>
     </div>
   );
 }
