@@ -193,7 +193,7 @@ export default function NowZodiacWheel({ bodies, days, size = 520 }: Props) {
           const image = PLANET_IMAGE[id as BodyId];
           if (!body || !image) return null;
           const pt = polarToXY(r, angle);
-          const badgeR = id === 'sun' || id === 'moon' ? 15 : 12.5;
+          const badgeR = 13;
           const clipId = `nzw-planet-clip-${id}`;
           return (
             <g key={id}>
