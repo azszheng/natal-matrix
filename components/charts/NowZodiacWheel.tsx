@@ -158,13 +158,7 @@ export default function NowZodiacWheel({ bodies, size = 520 }: Props) {
     <div style={{ position: 'relative', width: '100%', maxWidth: size, margin: '0 auto' }}>
       <svg viewBox="0 0 460 460" width="100%" aria-label="The zodiac right now" style={{ display: 'block' }}>
         <defs>
-          <radialGradient id="nzw-earth" cx="38%" cy="32%" r="75%">
-            <stop offset="0%"  stopColor="#bfe3ff" />
-            <stop offset="35%" stopColor="#4f9fd8" />
-            <stop offset="75%" stopColor="#1f5f9e" />
-            <stop offset="100%" stopColor="#123a66" />
-          </radialGradient>
-          <clipPath id="nzw-earth-clip"><circle cx={CX} cy={CY} r={38} /></clipPath>
+          <clipPath id="nzw-earth-clip"><circle cx={CX} cy={CY} r={58} /></clipPath>
         </defs>
 
         <circle cx={CX} cy={CY} r={R_OUTER} fill="var(--bg-chart)" />
@@ -196,33 +190,32 @@ export default function NowZodiacWheel({ bodies, size = 520 }: Props) {
 
         <circle cx={CX} cy={CY} r={R_HOUSE_IN} fill="none" stroke="var(--line-chart)" strokeWidth="1" />
 
-        {/* Aspect lines — recomputed live as the animation advances */}
+        {/* Earth — fixed at the center, the literal point of view this wheel is drawn from.
+            Drawn before the aspect lines so they cross directly over it. */}
+        <circle cx={CX} cy={CY} r={61} fill="#0a1830" opacity={0.35} />
+        <image href="/assets/earth/earth.png" x={CX - 58} y={CY - 58} width={116} height={116}
+          clipPath="url(#nzw-earth-clip)" preserveAspectRatio="xMidYMid slice" />
+
+        {/* Aspect lines — full planet-to-planet chords, drawn on top of Earth so
+            it's unambiguous which bodies a given line connects. Recomputed live
+            as the animation advances. A dark underline widens the line against
+            both the bright Earth and the dark sky so it stays legible either way. */}
         {aspects.map((asp, i) => {
           const pa = placedMap[asp.a];
           const pb = placedMap[asp.b];
           if (!pa || !pb) return null;
-          const ptA = polarToXY(44, lonToAngle(liveBodies[asp.a].longitude, FIXED_REF));
-          const ptB = polarToXY(44, lonToAngle(liveBodies[asp.b].longitude, FIXED_REF));
+          const ptA = polarToXY(pa.r, pa.angle);
+          const ptB = polarToXY(pb.r, pb.angle);
           return (
-            <line key={i}
-              x1={ptA.x} y1={ptA.y} x2={ptB.x} y2={ptB.y}
-              stroke={ASPECT_COLOR[asp.kind]} strokeWidth="1" strokeOpacity="0.55"
-            >
+            <g key={i}>
               <title>{asp.a} {asp.kind} {asp.b}</title>
-            </line>
+              <line x1={ptA.x} y1={ptA.y} x2={ptB.x} y2={ptB.y}
+                stroke="#0a1018" strokeWidth="2.6" strokeOpacity="0.45" />
+              <line x1={ptA.x} y1={ptA.y} x2={ptB.x} y2={ptB.y}
+                stroke={ASPECT_COLOR[asp.kind]} strokeWidth="1.4" strokeOpacity="0.9" />
+            </g>
           );
         })}
-
-        {/* Earth — fixed at the center, the literal point of view this wheel is drawn from */}
-        <circle cx={CX} cy={CY} r={40} fill="#0a1830" opacity={0.35} />
-        <circle cx={CX} cy={CY} r={38} fill="url(#nzw-earth)" />
-        <g clipPath="url(#nzw-earth-clip)" opacity={0.85}>
-          <ellipse cx={CX - 12} cy={CY - 6}  rx={13} ry={9}  fill="#3f8a4f" />
-          <ellipse cx={CX + 10} cy={CY + 10} rx={10} ry={14} fill="#3f8a4f" />
-          <ellipse cx={CX - 4}  cy={CY + 16} rx={8}  ry={5}  fill="#2f7a42" />
-          <ellipse cx={CX - 8}  cy={CY - 18} rx={16} ry={5}  fill="#fff" opacity={0.5} />
-        </g>
-        <circle cx={CX} cy={CY} r={38} fill="none" stroke="#bfe3ff" strokeWidth="0.8" strokeOpacity={0.5} />
 
         {/* Planets — bold colored badges, positioned by real ecliptic longitude */}
         {placed.map(({ id, angle, r }) => {
