@@ -7,7 +7,7 @@ import {
   CX, CY, R_OUTER, R_SIGN_IN, R_HOUSE_IN,
   lonToAngle, polarToXY,
 } from './wheel-geometry';
-import { PLANET_GLYPH, SIGN_GLYPH } from './glyphs';
+import { SIGN_GLYPH } from './glyphs';
 import { placePlanets } from './WesternWheel';
 
 // No chart location, no ascendant, no houses -- this is the zodiac itself,
@@ -36,24 +36,38 @@ function signColor(i: number): string {
   return `hsl(${i * 30}, 62%, 38%)`;
 }
 
-const PLANET_COLOR: Partial<Record<BodyId, string>> = {
-  sun:             '#e8a93c',
-  moon:            '#9fb3d6',
-  mercury:         '#e07b3f',
-  venus:           '#d6587a',
-  mars:            '#c44536',
-  jupiter:         '#8a5fc9',
-  saturn:          '#9c6b3f',
-  uranus:          '#3fa8a8',
-  neptune:         '#3f6fc9',
-  pluto:           '#7a6a5f',
-  trueNode:        '#7a6fc9',
-  southNode:       '#5f5590',
-  chiron:          '#4f9c7a',
-  blackMoonLilith: '#8a3a4a',
-  partOfFortune:   '#c9b44c',
+// Only bodies with a real photographic image in public/assets/planets are
+// shown on the wheel -- no Mercury (no image available), no nodes, no
+// lilith/part-of-fortune (not photographable points, just calculated
+// positions), consistent with the request to use actual planet/luminary
+// pictures rather than symbols for anything that isn't one.
+const PLANET_IMAGE: Partial<Record<BodyId, string>> = {
+  sun:     '/assets/planets/sun.png',
+  moon:    '/assets/planets/moon.png',
+  venus:   '/assets/planets/venus.png',
+  mars:    '/assets/planets/mars.png',
+  jupiter: '/assets/planets/jupiter.png',
+  saturn:  '/assets/planets/saturn.png',
+  uranus:  '/assets/planets/uranus.png',
+  neptune: '/assets/planets/neptune.png',
+  pluto:   '/assets/planets/pluto.png',
+  chiron:  '/assets/planets/chiron.png',
 };
-const DEFAULT_PLANET_COLOR = '#8a8a8a';
+
+// A thin accent ring around each photo, color-coded per body -- keeps the
+// quick-glance identification the earlier flat-color badges had.
+const PLANET_RING: Partial<Record<BodyId, string>> = {
+  sun:     '#e8a93c',
+  moon:    '#9fb3d6',
+  venus:   '#d6587a',
+  mars:    '#c44536',
+  jupiter: '#8a5fc9',
+  saturn:  '#9c6b3f',
+  uranus:  '#3fa8a8',
+  neptune: '#3f6fc9',
+  pluto:   '#7a6a5f',
+  chiron:  '#4f9c7a',
+};
 
 // Projects a real body forward by `days` using its own current daily
 // motion (speedLongitude, already computed by Swiss Ephemeris) -- a linear
@@ -97,7 +111,14 @@ export default function NowZodiacWheel({ bodies, days, size = 520 }: Props) {
   const aspects = computeAspects(liveBodies).filter(a =>
     !((a.a === 'trueNode' && a.b === 'southNode') || (a.a === 'southNode' && a.b === 'trueNode'))
   );
-  const placed = placePlanets(liveBodies, FIXED_REF);
+  // Only place bodies with a real planet image -- placePlanets resolves
+  // overlap purely within whatever set it's given, so trimming first (rather
+  // than placing all 15 and hiding some at render time) gives the visible
+  // planets tighter, less wasted ring spacing.
+  const visibleBodies = Object.fromEntries(
+    Object.entries(liveBodies).filter(([id]) => id in PLANET_IMAGE),
+  ) as NatalChart['western']['bodies'];
+  const placed = placePlanets(visibleBodies, FIXED_REF);
   const placedMap = Object.fromEntries(placed.map(p => [p.id, p]));
 
   const signRing = SIGNS.map((sign, i) => {
@@ -179,23 +200,25 @@ export default function NowZodiacWheel({ bodies, days, size = 520 }: Props) {
           );
         })}
 
-        {/* Planets — bold colored badges, positioned by real ecliptic longitude */}
+        {/* Planets — real photos, positioned by real ecliptic longitude */}
         {placed.map(({ id, angle, r }) => {
           const body = liveBodies[id as BodyId];
-          if (!body) return null;
+          const image = PLANET_IMAGE[id as BodyId];
+          if (!body || !image) return null;
           const pt = polarToXY(r, angle);
-          const glyph = PLANET_GLYPH[id as BodyId];
-          const color = PLANET_COLOR[id as BodyId] ?? DEFAULT_PLANET_COLOR;
-          const badgeR = id === 'sun' || id === 'moon' ? 13 : 10.5;
+          const ring = PLANET_RING[id as BodyId] ?? '#8a8a8a';
+          const badgeR = id === 'sun' || id === 'moon' ? 15 : 12.5;
+          const clipId = `nzw-planet-clip-${id}`;
           return (
             <g key={id}>
               <title>{id} — {body.longitude.toFixed(1)}°{body.isRetrograde ? ' ℞' : ''}</title>
-              <circle cx={pt.x} cy={pt.y} r={badgeR} fill={color} stroke="#fff" strokeWidth="1.2" strokeOpacity={0.85} />
-              <text x={pt.x} y={pt.y}
-                textAnchor="middle" dominantBaseline="central" fontSize={badgeR + 3}
-                fill="#fff" style={{ fontWeight: 700 }}>
-                {glyph}
-              </text>
+              <defs>
+                <clipPath id={clipId}><circle cx={pt.x} cy={pt.y} r={badgeR} /></clipPath>
+              </defs>
+              <circle cx={pt.x} cy={pt.y} r={badgeR + 2} fill="#0a1018" opacity={0.45} />
+              <image href={image} x={pt.x - badgeR} y={pt.y - badgeR} width={badgeR * 2} height={badgeR * 2}
+                clipPath={`url(#${clipId})`} preserveAspectRatio="xMidYMid slice" />
+              <circle cx={pt.x} cy={pt.y} r={badgeR} fill="none" stroke={ring} strokeWidth="1.6" />
               {body.isRetrograde && (
                 <text x={pt.x + badgeR + 2} y={pt.y - badgeR} fontSize="8" fill="#ffb199" style={{ fontWeight: 700 }}>℞</text>
               )}
