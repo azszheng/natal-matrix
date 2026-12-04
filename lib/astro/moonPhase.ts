@@ -97,3 +97,42 @@ export function illuminationFromPhaseAngle(phaseAngleDeg: number): { illuminated
   const illuminatedFraction = (1 - Math.cos(angle * DEG2RAD)) / 2;
   return { illuminatedFraction, isWaxing: angle < 180 };
 }
+
+export type MoonPhaseBucket =
+  | 'newMoon' | 'waxingCrescent' | 'firstQuarter' | 'waxingGibbous'
+  | 'fullMoon' | 'waningGibbous' | 'lastQuarter' | 'waningCrescent';
+
+const PHASE_BUCKET_LABEL: Record<MoonPhaseBucket, string> = {
+  newMoon:        'New Moon',
+  waxingCrescent: 'Waxing Crescent',
+  firstQuarter:   'First Quarter',
+  waxingGibbous:  'Waxing Gibbous',
+  fullMoon:       'Full Moon',
+  waningGibbous:  'Waning Gibbous',
+  lastQuarter:    'Last Quarter',
+  waningCrescent: 'Waning Crescent',
+};
+
+/**
+ * Buckets a continuous 0-360° phase angle into one of the 8 traditional
+ * named phases, each spanning 45° centered on its exact angle (e.g. New
+ * Moon = 337.5°-22.5°). Shared by moonPhaseLabel() below and by
+ * MoonPhaseIcon's photo selection, so the displayed name and the
+ * displayed photo can never disagree with each other.
+ */
+export function moonPhaseBucket(phaseAngleDeg: number): MoonPhaseBucket {
+  const p = ((phaseAngleDeg % 360) + 360) % 360;
+  if (p < 22.5)  return 'newMoon';
+  if (p < 67.5)  return 'waxingCrescent';
+  if (p < 112.5) return 'firstQuarter';
+  if (p < 157.5) return 'waxingGibbous';
+  if (p < 202.5) return 'fullMoon';
+  if (p < 247.5) return 'waningGibbous';
+  if (p < 292.5) return 'lastQuarter';
+  if (p < 337.5) return 'waningCrescent';
+  return 'newMoon';
+}
+
+export function moonPhaseLabel(phaseAngleDeg: number): string {
+  return PHASE_BUCKET_LABEL[moonPhaseBucket(phaseAngleDeg)];
+}

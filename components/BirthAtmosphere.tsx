@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import type { NatalChart } from '@/lib/astro/types';
 import { computeAtmosphere, WEATHER_ENABLED, type BirthAtmosphere } from '@/lib/astro/atmosphere';
+import { moonPhaseLabel } from '@/lib/astro/moonPhase';
 import SkyBand from '@/components/charts/SkyBand';
 import NatalMoonIcon from '@/components/moon/NatalMoonIcon';
 
@@ -85,18 +86,6 @@ function weatherLabel(atmo: BirthAtmosphere): string {
   if (atmo.weatherCategory === 'rain') return 'Rainy';
   if (atmo.weatherCategory === 'snow') return 'Snow';
   return 'Unknown';
-}
-
-function moonPhaseLabel(phase: number): string {
-  if (phase < 22.5)  return 'New Moon';
-  if (phase < 67.5)  return 'Waxing Crescent';
-  if (phase < 112.5) return 'First Quarter';
-  if (phase < 157.5) return 'Waxing Gibbous';
-  if (phase < 202.5) return 'Full Moon';
-  if (phase < 247.5) return 'Waning Gibbous';
-  if (phase < 292.5) return 'Last Quarter';
-  if (phase < 337.5) return 'Waning Crescent';
-  return 'New Moon';
 }
 
 function formatBirthLine(chart: NatalChart): string {
