@@ -57,7 +57,14 @@ export default function MoonPhaseIcon({ illuminatedFraction, isWaxing, size = 96
         <clipPath id={clipId}><circle cx={cx} cy={cy} r={r - 0.5} /></clipPath>
       </defs>
       <g clipPath={`url(#${clipId})`}>
-        <image href={PHASE_IMAGE[bucket]} x={0} y={0} width={size} height={size} preserveAspectRatio="xMidYMid slice" />
+        {/* The crescent photos' lit sliver is thin and only a little brighter
+            than the surrounding earthshine-grey dark side -- at icon sizes
+            that reads as barely distinguishable from New Moon. A contrast
+            boost pushes the dark side toward true black and the lit side
+            toward true white, which doesn't change the photo's content, just
+            makes the real crescent shape legible at a glance. */}
+        <image href={PHASE_IMAGE[bucket]} x={0} y={0} width={size} height={size} preserveAspectRatio="xMidYMid slice"
+          style={{ filter: 'contrast(1.6) brightness(1.1)' }} />
       </g>
       <circle cx={cx} cy={cy} r={r - 0.6} fill="none" stroke="rgba(20,14,8,0.18)" strokeWidth={Math.max(0.6, size * 0.006)} />
     </svg>
