@@ -666,21 +666,8 @@ export default function Dashboard({ initialLoggedIn = false }: { initialLoggedIn
                 <SectionHead title="The Big Three" note="Sun · Moon · Rising" />
                 <BigThree chart={chart} />
 
-                {/* Chart at a Glance */}
-                <SectionHead title="Your Chart at a Glance" />
-                <ChartSnapshot
-                  chart={chart}
-                  savedText={savedSnapshot ?? undefined}
-                  onPersist={persistSnapshotToSupabase}
-                />
-
-                {/* Reading style — compact, no section header of its own */}
-                <section style={{ padding: '4px 2px 2px', display: 'flex', flexDirection: 'column', gap: 10 }}>
-                  <ModeSelector mode={interpMode} onChange={handleModeChange} />
-                  <ProviderSelector value={interpProvider} onChange={setInterpProvider} />
-                </section>
-
-                {/* Chart Wheel */}
+                {/* Chart Wheel — the main visual, led with before the denser
+                    text sections below */}
                 <SectionHead
                   title="The Chart Wheel"
                   note="Western · Tropical · Placidus"
@@ -711,9 +698,23 @@ export default function Dashboard({ initialLoggedIn = false }: { initialLoggedIn
                       ))}
                     </div>
                     <Disclosure label="What this shows">
-                      A map of your <strong>conscious self-expression, ego, and personality</strong>, anchored to Earth&apos;s seasons. The Sun describes how your vital energy seeks to express itself, the Moon your emotional patterns, the Rising sign how others tend to first perceive you. The lines across the center are <strong>aspects</strong> — geometric relationships between planets that describe how their energies interact.
+                      The lines across the center are <strong>aspects</strong> — geometric relationships between planets that describe how their energies interact, colored above by type.
                     </Disclosure>
                   </div>
+                </section>
+
+                {/* Chart at a Glance */}
+                <SectionHead title="Your Chart at a Glance" />
+                <ChartSnapshot
+                  chart={chart}
+                  savedText={savedSnapshot ?? undefined}
+                  onPersist={persistSnapshotToSupabase}
+                />
+
+                {/* Reading style — compact, no section header of its own */}
+                <section style={{ padding: '4px 2px 2px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+                  <ModeSelector mode={interpMode} onChange={handleModeChange} />
+                  <ProviderSelector value={interpProvider} onChange={setInterpProvider} />
                 </section>
 
                 {/* The Tables */}
