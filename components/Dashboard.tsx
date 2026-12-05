@@ -110,6 +110,30 @@ const VEDIC_LEARN_MORE = {
   ],
 };
 
+// Educational copy for the Western tab's "Learn More" disclosure — kept as
+// data so it can be edited without touching the component that renders it.
+const WESTERN_LEARN_MORE = {
+  heading: 'What is Western astrology?',
+  intro: [
+    'Western astrology is built on the tropical zodiac, a system anchored to Earth’s seasons rather than the fixed background of stars. The chart begins at 0° Aries, the moment of the spring equinox, so your Sun sign always reflects the same point in the solar year no matter when in history you were born.',
+    'This system is most often used to explore personality, inner psychology, emotional patterns, identity, and the way someone moves through relationships and daily life. It tends to focus less on long-term timing and life structure than on painting a detailed psychological portrait of who a person is.',
+  ],
+  listIntro: 'Western astrology commonly examines:',
+  items: [
+    { term: 'The Big Three', description: 'Your Sun, Moon, and Rising sign together form the foundation of the chart — core identity, emotional inner world, and the impression you tend to make on others.' },
+    { term: 'The twelve houses', description: 'Each house represents a different area of life, such as self-image, resources, communication, home, creativity, work, relationships, or transformation, and shows where a sign’s and planet’s energy tends to play out.' },
+    { term: 'Planetary aspects', description: 'Geometric angles between planets — like trines, squares, and oppositions — describe how different parts of the personality support, challenge, or complicate one another.' },
+    { term: 'Modalities and elements', description: 'Every sign is cardinal, fixed, or mutable, and belongs to one of four elements (fire, earth, air, water), which together describe a person’s general temperament and approach to change.' },
+    { term: 'Retrograde planets', description: 'When a planet appears to move backward from Earth’s point of view, its themes are often experienced as more internal, reflective, or unconventional.' },
+    { term: 'The chart ruler', description: 'The planet that rules your Rising sign often acts as a guide for the rest of the chart, coloring how its themes tend to express.' },
+    { term: 'Dignities', description: 'A planet is strengthened or weakened depending on the sign it occupies — at home in some signs (domicile, exaltation), challenged in others (detriment, fall).' },
+  ],
+  outro: [
+    'Western astrology pairs naturally with the Vedic chart elsewhere in this app: one helps you understand who you are, the other how your life’s journey may unfold over time.',
+    'Both systems should be approached as interpretive tools for reflection rather than fixed statements about destiny.',
+  ],
+};
+
 const MODALS: { id: ModalId; label: string; phase: number }[] = [
   { id: 'transits',     label: 'Transits',     phase: 6 },
   { id: 'progressions', label: 'Progressions', phase: 7 },
@@ -607,6 +631,37 @@ export default function Dashboard({ initialLoggedIn = false }: { initialLoggedIn
 
             {section === 'chart' && (
               <>
+                {/* Introduction */}
+                <SectionHead title="Western Astrology" note="Tropical zodiac · Placidus houses" />
+                <p style={{ margin: '4px 2px 10px', fontSize: 15, color: 'var(--fg-muted)', fontFamily: 'var(--font-sans)', lineHeight: 1.65, maxWidth: 640 }}>
+                  Western astrology is the tradition most people in the English-speaking world grow up with — the one behind daily horoscopes and sign personality types. It maps your personality, emotional patterns, and sense of self by tracking where the Sun, Moon, and planets sat against the tropical zodiac at the moment you were born.
+                </p>
+                <p style={{ margin: '0 2px 14px', fontSize: 15, color: 'var(--fg-muted)', fontFamily: 'var(--font-sans)', lineHeight: 1.65, maxWidth: 640 }}>
+                  Everything below — the Big Three, the chart wheel, and the detailed tables — comes from this one chart, read through the Western system’s lens of personality, psychology, and self-expression.
+                </p>
+
+                <div style={{ border: '1px solid var(--line)', background: 'var(--bg-raised)', padding: '14px 18px', margin: '0 0 16px' }}>
+                  <Disclosure label="Learn More About Western Astrology">
+                    <p style={{ margin: '0 0 12px', fontFamily: 'var(--font-display)', fontWeight: 500, fontSize: 15, color: 'var(--fg)' }}>
+                      {WESTERN_LEARN_MORE.heading}
+                    </p>
+                    {WESTERN_LEARN_MORE.intro.map((para, i) => (
+                      <p key={i} style={{ margin: '0 0 12px', fontSize: 13, lineHeight: 1.7 }}>{para}</p>
+                    ))}
+                    <p style={{ margin: '0 0 8px', fontSize: 13, lineHeight: 1.7 }}>{WESTERN_LEARN_MORE.listIntro}</p>
+                    <ul style={{ margin: '0 0 16px', padding: '0 0 0 18px', display: 'flex', flexDirection: 'column', gap: 9 }}>
+                      {WESTERN_LEARN_MORE.items.map(item => (
+                        <li key={item.term} style={{ fontSize: 13, lineHeight: 1.7 }}>
+                          <strong>{item.term}:</strong> {item.description}
+                        </li>
+                      ))}
+                    </ul>
+                    {WESTERN_LEARN_MORE.outro.map((para, i) => (
+                      <p key={i} style={{ margin: i === 0 ? '0 0 12px' : 0, fontSize: 13, lineHeight: 1.7 }}>{para}</p>
+                    ))}
+                  </Disclosure>
+                </div>
+
                 {/* Big Three */}
                 <SectionHead title="The Big Three" note="Sun · Moon · Rising" />
                 <BigThree chart={chart} />
