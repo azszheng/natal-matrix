@@ -92,6 +92,7 @@ const PLANET_STYLE: Record<string, PStyle> = {
   uranus:  { c: '#a6dbe2', edge: '#5c98a4', glow: 0.20 },
   neptune: { c: '#5a7ad8', edge: '#2c428e', glow: 0.22 },
   pluto:   { c: '#b09a86', edge: '#6c5a48', glow: 0.14 },
+  chiron:  { c: '#b9a8d9', edge: '#7a6a9c', glow: 0.18 },
 };
 
 const BODY_LABEL: Record<string, string> = {
@@ -245,7 +246,7 @@ export default function SkyBand({ chart, atmo, width = 1600, height = 380, speed
       const { illuminatedFraction, isWaxing } = illuminationFromPhaseAngle(atmo.moonPhase);
       return (
         <g key={id} transform={`translate(${p.x - ms / 2},${p.y - ms / 2})`} opacity={fade}>
-          <circle cx={ms / 2} cy={ms / 2} r={pr * 1.3} fill={moonStyle.c} opacity={moonStyle.glow} />
+          <circle cx={ms / 2} cy={ms / 2} r={pr * 1.755} fill={moonStyle.c} opacity={moonStyle.glow} />
           <MoonPhaseIcon illuminatedFraction={illuminatedFraction} isWaxing={isWaxing} size={ms} />
           <text x={ms / 2} y={ms + 14} fontSize={11} fill={isDay ? 'rgba(22,38,55,0.85)' : 'rgba(200,182,148,0.92)'} textAnchor="middle"
             style={{ fontFamily: 'var(--font-mono)' }}>Moon</text>
@@ -273,7 +274,7 @@ export default function SkyBand({ chart, atmo, width = 1600, height = 380, speed
     const clipId = `sky-planet-clip-${id}`;
     return (
       <g key={id} opacity={fade}>
-        <circle cx={p.x} cy={p.y} r={pr * 1.3} fill={s.c} opacity={s.glow} />
+        <circle cx={p.x} cy={p.y} r={pr * 1.755} fill={s.c} opacity={s.glow} />
         {image ? (
           <>
             <defs><clipPath id={clipId}><circle cx={p.x} cy={p.y} r={pr} /></clipPath></defs>
