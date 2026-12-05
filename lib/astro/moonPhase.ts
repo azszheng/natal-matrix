@@ -22,8 +22,8 @@
  * waxing (lit on the right limb, standard Northern Hemisphere view), phase
  * >= 180 = waning (lit on the left limb). This matches the existing
  * moonPhase convention already used by computeAtmosphere() in
- * atmosphere.ts and rendered by components/charts/MoonFace.tsx, so the
- * waxing/waning direction is consistent everywhere in the app.
+ * atmosphere.ts, so the waxing/waning direction is consistent everywhere
+ * in the app.
  */
 
 import type { NatalChart } from './types';

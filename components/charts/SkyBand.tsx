@@ -3,9 +3,10 @@
 import { useEffect, useState, useRef } from 'react';
 import type { NatalChart, BodyId } from '@/lib/astro/types';
 import type { BirthAtmosphere } from '@/lib/astro/atmosphere';
+import { illuminationFromPhaseAngle } from '@/lib/astro/moonPhase';
 import { PLANET_GLYPH } from './glyphs';
 import { PLANET_IMAGE, PLANET_SCALE } from './planetImages';
-import MoonFace from './MoonFace';
+import MoonPhaseIcon from '@/components/moon/MoonPhaseIcon';
 
 // ── Static data ───────────────────────────────────────────────────────────────
 
@@ -68,13 +69,13 @@ const PLANET_MAG: Record<string, number> = {
   mercury: -0.2, venus: -4.3, mars: -1.2,
   jupiter: -2.4, saturn: 0.6, uranus: 5.7, neptune: 7.8, pluto: 14,
 };
-// 'equal' = symbolic uniform size (default per spec); 'brightness' = sized by apparent magnitude
+// 'equal' = symbolic uniform size (default per spec); 'brightness' = sized by apparent magnitude.
+// Sun and Moon use the same uniform size as every other body -- no special-casing.
 function orbRadius(id: string, mode: 'equal' | 'brightness'): number {
-  if (id === 'sun') return 12;
-  if (mode === 'equal') return 5;
+  if (mode === 'equal') return 10;
   const m = PLANET_MAG[id];
-  if (m == null) return 5;
-  return Math.max(2.0, Math.min(7.2, 4.0 + 0.6 * (-m)));
+  if (m == null) return 10;
+  return Math.max(4.0, Math.min(14.4, 8.0 + 1.2 * (-m)));
 }
 
 // c/glow still drive the soft aura halo behind each planet photo; edge is a
@@ -237,14 +238,13 @@ export default function SkyBand({ chart, atmo, width = 1600, height = 380, speed
     const fade = edgeFade(p.x) * (below ? 0.62 : 1);
 
     if (id === 'moon') {
-      const ms = 30;
-      const uid = `skm${Math.round(atmo.moonPhase)}`;
+      const pr = orbRadius(id, sizeMode);
+      const ms = pr * 2;
+      const { illuminatedFraction, isWaxing } = illuminationFromPhaseAngle(atmo.moonPhase);
       return (
         <g key={id} transform={`translate(${p.x - ms / 2},${p.y - ms / 2})`} opacity={fade}>
           <circle cx={ms / 2} cy={ms / 2} r={ms / 2 + 4} fill="#f0e6c0" opacity={0.12} />
-          <svg width={ms} height={ms} viewBox={`0 0 ${ms} ${ms}`} overflow="visible">
-            <MoonFace phase={atmo.moonPhase} size={ms} uid={uid} />
-          </svg>
+          <MoonPhaseIcon illuminatedFraction={illuminatedFraction} isWaxing={isWaxing} size={ms} />
           <text x={ms / 2} y={ms + 14} fontSize={11} fill={isDay ? 'rgba(22,38,55,0.85)' : 'rgba(200,182,148,0.92)'} textAnchor="middle"
             style={{ fontFamily: 'var(--font-mono)' }}>Moon</text>
         </g>
