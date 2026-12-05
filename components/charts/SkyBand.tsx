@@ -1,9 +1,10 @@
 'use client';
 
 import { useEffect, useState, useRef } from 'react';
-import type { NatalChart } from '@/lib/astro/types';
+import type { NatalChart, BodyId } from '@/lib/astro/types';
 import type { BirthAtmosphere } from '@/lib/astro/atmosphere';
 import { PLANET_GLYPH } from './glyphs';
+import { PLANET_IMAGE, PLANET_SCALE } from './planetImages';
 import MoonFace from './MoonFace';
 
 // ── Static data ───────────────────────────────────────────────────────────────
@@ -76,17 +77,19 @@ function orbRadius(id: string, mode: 'equal' | 'brightness'): number {
   return Math.max(2.0, Math.min(7.2, 4.0 + 0.6 * (-m)));
 }
 
-type PStyle = { c: string; hi: string; edge: string; r: number; glow: number; ring?: boolean; band?: boolean };
+// c/glow still drive the soft aura halo behind each planet photo; edge is a
+// thin rim stroke around the photo's circular crop.
+type PStyle = { c: string; edge: string; glow: number };
 const PLANET_STYLE: Record<string, PStyle> = {
-  sun:     { c: '#f5c842', hi: '#fff4c8', edge: '#e08820', r: 12,  glow: 0.30 },
-  mercury: { c: '#b6a589', hi: '#e6dcc6', edge: '#776a52', r: 4.4, glow: 0.16 },
-  venus:   { c: '#ecdca6', hi: '#fff7dc', edge: '#bda866', r: 6.2, glow: 0.20 },
-  mars:    { c: '#c8603a', hi: '#f2a274', edge: '#7c2e16', r: 5.2, glow: 0.20 },
-  jupiter: { c: '#d6b78c', hi: '#f4e6cc', edge: '#977150', r: 8,   glow: 0.18, band: true },
-  saturn:  { c: '#d8c89a', hi: '#f5edcb', edge: '#998456', r: 6.8, glow: 0.18, ring: true },
-  uranus:  { c: '#a6dbe2', hi: '#e0f6fa', edge: '#5c98a4', r: 5.4, glow: 0.20 },
-  neptune: { c: '#5a7ad8', hi: '#a2b6f0', edge: '#2c428e', r: 5.4, glow: 0.22 },
-  pluto:   { c: '#b09a86', hi: '#ddccba', edge: '#6c5a48', r: 3.8, glow: 0.14 },
+  sun:     { c: '#f5c842', edge: '#e08820', glow: 0.30 },
+  mercury: { c: '#b6a589', edge: '#776a52', glow: 0.16 },
+  venus:   { c: '#ecdca6', edge: '#bda866', glow: 0.20 },
+  mars:    { c: '#c8603a', edge: '#7c2e16', glow: 0.20 },
+  jupiter: { c: '#d6b78c', edge: '#977150', glow: 0.18 },
+  saturn:  { c: '#d8c89a', edge: '#998456', glow: 0.18 },
+  uranus:  { c: '#a6dbe2', edge: '#5c98a4', glow: 0.20 },
+  neptune: { c: '#5a7ad8', edge: '#2c428e', glow: 0.22 },
+  pluto:   { c: '#b09a86', edge: '#6c5a48', glow: 0.14 },
 };
 
 const BODY_LABEL: Record<string, string> = {
@@ -263,19 +266,21 @@ export default function SkyBand({ chart, atmo, width = 1600, height = 380, speed
     }
 
     const pr = orbRadius(id, sizeMode);
+    const image = PLANET_IMAGE[id as BodyId];
+    const imgR = pr * (PLANET_SCALE[id as BodyId] ?? 1);
+    const clipId = `sky-planet-clip-${id}`;
     return (
       <g key={id} opacity={fade}>
         <circle cx={p.x} cy={p.y} r={pr * 2.6} fill={s.c} opacity={s.glow} />
-        {s.ring && (
-          <ellipse cx={p.x} cy={p.y} rx={pr * 2.0} ry={pr * 0.64} fill="none" stroke={s.hi}
-            strokeWidth={1.5} opacity={0.75} transform={`rotate(-20 ${p.x} ${p.y})`} />
-        )}
-        <circle cx={p.x} cy={p.y} r={pr} fill={`url(#pg-${id})`} stroke={s.edge} strokeWidth={0.5} />
-        {s.band && (
-          <g clipPath={`url(#pc-${id})`}>
-            <ellipse cx={p.x} cy={p.y - pr * 0.28} rx={pr} ry={pr * 0.13} fill={s.edge} opacity={0.22} />
-            <ellipse cx={p.x} cy={p.y + pr * 0.30} rx={pr} ry={pr * 0.12} fill={s.edge} opacity={0.18} />
-          </g>
+        {image ? (
+          <>
+            <defs><clipPath id={clipId}><circle cx={p.x} cy={p.y} r={pr} /></clipPath></defs>
+            <image href={image} x={p.x - imgR} y={p.y - imgR} width={imgR * 2} height={imgR * 2}
+              clipPath={`url(#${clipId})`} preserveAspectRatio="xMidYMid slice" />
+            <circle cx={p.x} cy={p.y} r={pr} fill="none" stroke={s.edge} strokeWidth={0.5} opacity={0.6} />
+          </>
+        ) : (
+          <circle cx={p.x} cy={p.y} r={pr} fill={s.c} stroke={s.edge} strokeWidth={0.5} />
         )}
         <text x={p.x} y={p.y - pr - 8} fontSize={15} fill={isDay ? 'rgba(22,38,55,0.92)' : 'rgba(228,210,165,0.95)'} textAnchor="middle"
           style={{ fontFamily: 'serif' }}>{G[id] ?? id}</text>
@@ -338,20 +343,6 @@ export default function SkyBand({ chart, atmo, width = 1600, height = 380, speed
               </mask>
             </>
           )}
-          {Object.entries(PLANET_STYLE).map(([id, s]) => (
-            <radialGradient key={id} id={`pg-${id}`} cx="36%" cy="30%" r="78%">
-              <stop offset="0%"   stopColor={s.hi} />
-              <stop offset="52%"  stopColor={s.c} />
-              <stop offset="100%" stopColor={s.edge} />
-            </radialGradient>
-          ))}
-          {Object.entries(PLANET_STYLE).filter(([, s]) => s.band).map(([id]) => {
-            const b = chart.western.bodies[id as keyof typeof chart.western.bodies];
-            if (!b) return null;
-            const p = pos((b as { longitude: number }).longitude, 0.96);
-            const pr = orbRadius(id, sizeMode);
-            return <clipPath key={id} id={`pc-${id}`}><circle cx={p.x} cy={p.y} r={pr} /></clipPath>;
-          })}
         </defs>
 
         <rect x="0" y="0" width={W} height={H} fill="url(#pano-sky)" />
