@@ -1,13 +1,15 @@
 'use client';
 
 import { useState } from 'react';
-import type { NatalChart, AspectKind, BodyId, SignId } from '@/lib/astro/types';
+import type { NatalChart, BodyId, SignId } from '@/lib/astro/types';
 import { SIGNS } from '@/lib/astro/types';
 import {
   CX, CY, R_OUTER, R_SIGN_IN, R_HOUSE_IN, R_PLANET, R_CORE,
   lonToAngle, polarToXY, midAngle,
 } from './wheel-geometry';
 import { PLANET_GLYPH, SIGN_GLYPH, WHEEL_BODIES } from './glyphs';
+import { PLANET_IMAGE, PLANET_SCALE } from './planetImages';
+import { ASPECT_COLOR, signColor } from './wheelStyle';
 import type { InterpretSection } from '@/lib/ai/prompts';
 import { buildBodySection, buildHouseSection } from '@/lib/ai/prompts';
 import SignInfoPanel from './SignInfoPanel';
@@ -48,15 +50,6 @@ function houseSectorPath(startLon: number, endLon: number, ascLon: number): stri
     'Z',
   ].join(' ');
 }
-
-const ASPECT_COLOR: Record<AspectKind, string> = {
-  trine:       'var(--aspect-harmonious)',
-  sextile:     'var(--aspect-harmonious)',
-  conjunction: 'var(--aspect-neutral)',
-  opposition:  'var(--aspect-dynamic)',
-  square:      'var(--aspect-dynamic)',
-  quincunx:    'var(--aspect-minor)',
-};
 
 const MIN_SEP = 6;
 
@@ -106,15 +99,10 @@ export default function WesternWheel({ chart, onInterpret }: Props) {
 
   const signRing = SIGNS.map((sign, i) => {
     const startLon = i * 30;
-    const endLon   = startLon + 30;
     const midLon   = startLon + 15;
-    const startA   = lonToAngle(startLon, asc);
     const midA     = lonToAngle(midLon, asc);
-    const startOuter = polarToXY(R_OUTER,   startA);
-    const startInner = polarToXY(R_SIGN_IN, startA);
-    const midGlyph   = polarToXY((R_OUTER + R_SIGN_IN) / 2, midA);
-    void endLon;
-    return { sign, startOuter, startInner, midGlyph, midA };
+    const midGlyph = polarToXY((R_OUTER + R_SIGN_IN) / 2, midA);
+    return { sign, i, midGlyph };
   });
 
   const ticks = Array.from({ length: 72 }, (_, i) => {
@@ -163,56 +151,24 @@ export default function WesternWheel({ chart, onInterpret }: Props) {
     >
       <title>Western Natal Chart — {chart.input.name || 'Chart'}</title>
 
+      <defs>
+        <clipPath id="ww-earth-clip"><circle cx={CX} cy={CY} r={58} /></clipPath>
+      </defs>
+
       <circle cx={CX} cy={CY} r={R_OUTER} fill="var(--bg-chart)" />
 
-      {/* Aspect lines */}
-      {aspects.map((asp, i) => {
-        const pa = placedMap[asp.a];
-        const pb = placedMap[asp.b];
-        if (!pa || !pb) return null;
-        const ptA = polarToXY(R_CORE, lonToAngle(bodies[asp.a].longitude, asc));
-        const ptB = polarToXY(R_CORE, lonToAngle(bodies[asp.b].longitude, asc));
-        return (
-          <line key={i}
-            x1={ptA.x} y1={ptA.y} x2={ptB.x} y2={ptB.y}
-            stroke={ASPECT_COLOR[asp.kind]} strokeWidth="0.6" strokeOpacity="0.45"
-          >
-            <title>{asp.a} {asp.kind} {asp.b} (orb {asp.orb.toFixed(2)}°)</title>
-          </line>
-        );
-      })}
-
-      {/* Ring borders */}
-      <circle cx={CX} cy={CY} r={R_OUTER}   fill="none" stroke="var(--line-chart)" strokeWidth="1" />
-      <circle cx={CX} cy={CY} r={R_SIGN_IN}  fill="none" stroke="var(--line-chart)" strokeWidth="1" />
-      <circle cx={CX} cy={CY} r={R_HOUSE_IN} fill="none" stroke="var(--line-chart)" strokeWidth="1" />
-      <circle cx={CX} cy={CY} r={R_CORE}     fill="none" stroke="var(--line-chart)" strokeWidth="0.5" strokeOpacity="0.3" />
-
-      {/* Degree ticks */}
+      {/* Degree ticks — drawn under the colored sign ring's boundary strokes
+          but over its fill, white so they stay legible against any hue */}
       {ticks.map((t, i) => {
         const outer = polarToXY(R_OUTER,  t.a);
         const inner = polarToXY(t.rInner, t.a);
         return <line key={i} x1={outer.x} y1={outer.y} x2={inner.x} y2={inner.y}
-          stroke="var(--fg-dim)" strokeWidth="0.5" />;
+          stroke="#fff" strokeOpacity={t.rInner === R_OUTER - 9 ? 0.5 : 0.28} strokeWidth="0.5" />;
       })}
 
-      {/* Sign sectors — hover highlight + click */}
-      {SIGNS.map((sign, i) => (
-        <path
-          key={`sector-${sign}`}
-          d={signSectorPath(i, asc)}
-          fill="var(--fg-glyph)"
-          fillOpacity={hoveredSign === sign ? 0.12 : 0}
-          stroke="none"
-          style={{ cursor: 'pointer', transition: 'fill-opacity 0.12s' }}
-          onMouseEnter={() => setHoveredSign(sign)}
-          onMouseLeave={() => setHoveredSign(null)}
-          onClick={() => setSelectedSign(sign)}
-        />
-      ))}
-
-      {/* Sign boundary spokes + glyphs */}
-      {signRing.map(({ sign, startOuter, startInner, midGlyph }) => (
+      {/* Colored sign ring — bold hue per sign, matching the "right now"
+          zodiac wheel. Click a sign to learn what it means. */}
+      {signRing.map(({ sign, i, midGlyph }) => (
         <g
           key={sign}
           style={{ cursor: 'pointer' }}
@@ -220,17 +176,51 @@ export default function WesternWheel({ chart, onInterpret }: Props) {
           onMouseLeave={() => setHoveredSign(null)}
           onClick={() => setSelectedSign(sign as SignId)}
         >
-          <line x1={startOuter.x} y1={startOuter.y} x2={startInner.x} y2={startInner.y}
-            stroke="var(--line-chart)" strokeWidth="1" />
+          <path d={signSectorPath(i, asc)} fill={signColor(i)} stroke="var(--bg-chart)" strokeWidth="1.5" />
+          {hoveredSign === sign && (
+            <path d={signSectorPath(i, asc)} fill="#fff" fillOpacity={0.14} stroke="none" />
+          )}
           <text x={midGlyph.x} y={midGlyph.y}
             textAnchor="middle" dominantBaseline="central"
-            fontSize="12"
-            fill={hoveredSign === sign ? 'var(--accent)' : 'var(--fg-glyph)'}
-            style={{ transition: 'fill 0.12s' }}>
+            fontSize="18"
+            fill="#fff" style={{ fontWeight: 700 }}>
             {SIGN_GLYPH[sign]}
           </text>
         </g>
       ))}
+
+      {/* Ring borders */}
+      <circle cx={CX} cy={CY} r={R_OUTER}   fill="none" stroke="var(--line-chart)" strokeWidth="1" />
+      <circle cx={CX} cy={CY} r={R_SIGN_IN}  fill="none" stroke="var(--line-chart)" strokeWidth="1" />
+      <circle cx={CX} cy={CY} r={R_HOUSE_IN} fill="none" stroke="var(--line-chart)" strokeWidth="1" />
+      <circle cx={CX} cy={CY} r={R_CORE}     fill="none" stroke="var(--line-chart)" strokeWidth="0.5" strokeOpacity="0.3" />
+
+      {/* Earth — fixed at the center, the literal point of view this chart
+          is drawn from. Drawn before the aspect lines so they cross
+          directly over it, same treatment as the "right now" wheel. */}
+      <circle cx={CX} cy={CY} r={61} fill="#0a1830" opacity={0.35} />
+      <image href="/assets/earth/earth.png" x={CX - 58} y={CY - 58} width={116} height={116}
+        clipPath="url(#ww-earth-clip)" preserveAspectRatio="xMidYMid slice" />
+
+      {/* Aspect lines — full planet-to-planet chords between each body's
+          actual placed position (respecting ring-collision offsets), drawn
+          over Earth with a dark underline so they stay legible against it. */}
+      {aspects.map((asp, i) => {
+        const pa = placedMap[asp.a];
+        const pb = placedMap[asp.b];
+        if (!pa || !pb) return null;
+        const ptA = polarToXY(pa.r, pa.angle);
+        const ptB = polarToXY(pb.r, pb.angle);
+        return (
+          <g key={i}>
+            <title>{asp.a} {asp.kind} {asp.b} (orb {asp.orb.toFixed(2)}°)</title>
+            <line x1={ptA.x} y1={ptA.y} x2={ptB.x} y2={ptB.y}
+              stroke="#0a1018" strokeWidth="2.2" strokeOpacity="0.4" />
+            <line x1={ptA.x} y1={ptA.y} x2={ptB.x} y2={ptB.y}
+              stroke={ASPECT_COLOR[asp.kind]} strokeWidth="1.1" strokeOpacity="0.85" />
+          </g>
+        );
+      })}
 
       {/* House sector hover highlights */}
       {cusps.map(({ num }) => {
@@ -262,17 +252,16 @@ export default function WesternWheel({ chart, onInterpret }: Props) {
             onMouseLeave={() => setHoveredHouse(null)}
             onClick={() => setSelectedHouse(num)}
           >
-            <circle cx={numPt.x} cy={numPt.y} r={8} fill="transparent" />
-            <circle cx={numPt.x} cy={numPt.y} r={8}
+            <circle cx={numPt.x} cy={numPt.y} r={10} fill="var(--bg-chart)" stroke="var(--line-chart)" strokeWidth="0.8" />
+            <circle cx={numPt.x} cy={numPt.y} r={10}
               fill="var(--accent)" fillOpacity={hoveredHouse === num ? 0.18 : 0}
               stroke="var(--accent)" strokeWidth="0.8"
               strokeOpacity={hoveredHouse === num ? 0.6 : 0}
             />
             <text x={numPt.x} y={numPt.y}
               textAnchor="middle" dominantBaseline="central"
-              fontSize="9" fill={hoveredHouse === num ? 'var(--accent)' : 'var(--fg-muted)'}
-              fontFamily="var(--font-mono)"
-              style={{ transition: 'fill 0.12s' }}>
+              fontSize="11" fill={hoveredHouse === num ? 'var(--accent)' : 'var(--fg-muted)'}
+              fontFamily="var(--font-mono)" style={{ fontWeight: 700, transition: 'fill 0.12s' }}>
               {num}
             </text>
           </g>
@@ -285,22 +274,57 @@ export default function WesternWheel({ chart, onInterpret }: Props) {
       <line x1={mcOut.x} y1={mcOut.y} x2={icOut.x} y2={icOut.y}
         stroke="var(--fg-muted)" strokeWidth="0.8" strokeDasharray="3 2" />
 
-      {/* Clickable planet glyphs */}
+      {/* Clickable planets — real photos for bodies that have one (same
+          badge treatment as the "right now" wheel); the points that aren't
+          photographable (nodes, Lilith, Part of Fortune) keep the plain
+          glyph marker. */}
       {placed.map(({ id, angle, r }) => {
         const body = bodies[id as keyof typeof bodies];
         if (!body) return null;
-        const pt    = polarToXY(r, angle);
-        const glyph = PLANET_GLYPH[id as keyof typeof PLANET_GLYPH];
+        const pt = polarToXY(r, angle);
         const isRetro = body.isRetrograde;
         const isHovered = hoveredId === id;
+        const image = PLANET_IMAGE[id as BodyId];
 
+        const handlers = {
+          onClick: canInterpret ? () => onInterpret(buildBodySection(id as BodyId, chart)) : undefined,
+          onMouseEnter: canInterpret ? () => setHoveredId(id) : undefined,
+          onMouseLeave: canInterpret ? () => setHoveredId(null) : undefined,
+          style: { cursor: canInterpret ? 'pointer' : 'default' } as const,
+        };
+
+        if (image) {
+          const badgeR = 13;
+          const imgR = badgeR * (PLANET_SCALE[id as BodyId] ?? 1);
+          const clipId = `ww-planet-clip-${id}`;
+          return (
+            <g key={id} {...handlers}>
+              <title>{id} {body.sign} {body.signDegree.toFixed(2)}° H{body.house}{isRetro ? ' ℞' : ''}</title>
+              <defs>
+                <clipPath id={clipId}><circle cx={pt.x} cy={pt.y} r={badgeR} /></clipPath>
+              </defs>
+              <circle cx={pt.x} cy={pt.y} r={badgeR + 2} fill="#0a1018" opacity={0.45} />
+              <image href={image} x={pt.x - imgR} y={pt.y - imgR} width={imgR * 2} height={imgR * 2}
+                clipPath={`url(#${clipId})`} preserveAspectRatio="xMidYMid slice" />
+              <circle cx={pt.x} cy={pt.y} r={badgeR + 3} fill="none"
+                stroke="var(--accent)" strokeWidth="1.2"
+                opacity={isHovered ? 0.85 : 0} style={{ transition: 'opacity 0.12s' }} />
+              <text x={pt.x} y={pt.y}
+                textAnchor="middle" dominantBaseline="central" fontSize="10"
+                fill="#1a1a1a" stroke="#fff" strokeWidth="2.2" paintOrder="stroke"
+                style={{ fontWeight: 700 }}>
+                {PLANET_GLYPH[id as BodyId]}
+              </text>
+              {isRetro && (
+                <text x={pt.x + badgeR + 2} y={pt.y - badgeR} fontSize="8" fill="var(--retro)" style={{ fontWeight: 700 }}>℞</text>
+              )}
+            </g>
+          );
+        }
+
+        const glyph = PLANET_GLYPH[id as keyof typeof PLANET_GLYPH];
         return (
-          <g key={id}
-            onClick={canInterpret ? () => onInterpret(buildBodySection(id as BodyId, chart)) : undefined}
-            onMouseEnter={canInterpret ? () => setHoveredId(id) : undefined}
-            onMouseLeave={canInterpret ? () => setHoveredId(null) : undefined}
-            style={{ cursor: canInterpret ? 'pointer' : 'default' }}
-          >
+          <g key={id} {...handlers}>
             <title>{id} {body.sign} {body.signDegree.toFixed(2)}° H{body.house}{isRetro ? ' ℞' : ''}</title>
             {/* Hit area + hover highlight */}
             <circle cx={pt.x} cy={pt.y} r={10} fill="transparent" />

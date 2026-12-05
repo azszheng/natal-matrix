@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import type { NatalChart, AspectKind, BodyId, BodyPosition, SignId } from '@/lib/astro/types';
+import type { NatalChart, BodyId, BodyPosition, SignId } from '@/lib/astro/types';
 import { SIGNS } from '@/lib/astro/types';
 import { computeAspects } from '@/lib/astro/aspects';
 import {
@@ -10,6 +10,7 @@ import {
 } from './wheel-geometry';
 import { PLANET_GLYPH, SIGN_GLYPH } from './glyphs';
 import { PLANET_IMAGE, PLANET_SCALE } from './planetImages';
+import { ASPECT_COLOR, signColor } from './wheelStyle';
 import { placePlanets } from './WesternWheel';
 import SignInfoPanel from './SignInfoPanel';
 import HouseInfoPanel from './HouseInfoPanel';
@@ -24,22 +25,6 @@ import PlanetInfoPanel from './PlanetInfoPanel';
 // default wheel astrologers fall back to when there's no real birth
 // location to derive an ascendant from.
 const FIXED_REF = 0;
-
-const ASPECT_COLOR: Record<AspectKind, string> = {
-  trine:       '#5fae7a',
-  sextile:     '#5fae7a',
-  conjunction: '#9a9a9a',
-  opposition:  '#d6554a',
-  square:      '#d6554a',
-  quincunx:    '#c9a44c',
-};
-
-// One vivid hue per sign, evenly spaced around the color wheel -- a
-// deliberately bolder, more saturated palette than the app's usual muted
-// parchment theme, just for this widget.
-function signColor(i: number): string {
-  return `hsl(${i * 30}, 62%, 38%)`;
-}
 
 // Projects a real body forward by `days` using its own current daily
 // motion (speedLongitude, already computed by Swiss Ephemeris) -- a linear
