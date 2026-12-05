@@ -83,6 +83,7 @@ function orbRadius(id: string, mode: 'equal' | 'brightness'): number {
 type PStyle = { c: string; edge: string; glow: number };
 const PLANET_STYLE: Record<string, PStyle> = {
   sun:     { c: '#f5c842', edge: '#e08820', glow: 0.30 },
+  moon:    { c: '#f0e6c0', edge: '#bda866', glow: 0.20 },
   mercury: { c: '#b6a589', edge: '#776a52', glow: 0.16 },
   venus:   { c: '#ecdca6', edge: '#bda866', glow: 0.20 },
   mars:    { c: '#c8603a', edge: '#7c2e16', glow: 0.20 },
@@ -240,10 +241,11 @@ export default function SkyBand({ chart, atmo, width = 1600, height = 380, speed
     if (id === 'moon') {
       const pr = orbRadius(id, sizeMode);
       const ms = pr * 2;
+      const moonStyle = PLANET_STYLE.moon;
       const { illuminatedFraction, isWaxing } = illuminationFromPhaseAngle(atmo.moonPhase);
       return (
         <g key={id} transform={`translate(${p.x - ms / 2},${p.y - ms / 2})`} opacity={fade}>
-          <circle cx={ms / 2} cy={ms / 2} r={ms / 2 + 4} fill="#f0e6c0" opacity={0.12} />
+          <circle cx={ms / 2} cy={ms / 2} r={pr * 2.6} fill={moonStyle.c} opacity={moonStyle.glow} />
           <MoonPhaseIcon illuminatedFraction={illuminatedFraction} isWaxing={isWaxing} size={ms} />
           <text x={ms / 2} y={ms + 14} fontSize={11} fill={isDay ? 'rgba(22,38,55,0.85)' : 'rgba(200,182,148,0.92)'} textAnchor="middle"
             style={{ fontFamily: 'var(--font-mono)' }}>Moon</text>
