@@ -16,7 +16,7 @@ import { computeVedicLens } from './vedic';
 import { computeHumanDesignLens } from './human-design';
 import {
   averageAccessibility, blendedCapacityScore, buildBasis, capacityFromScore, computeDomainStyles,
-  confidenceFromFactorCount, DOMAIN_META, expressionFromAccessibility, factorsFromConditions, profileStyleLabel, styleTraitsFromScores,
+  confidenceFromFactorCount, DOMAIN_META, expressionFromAccessibility, factorsFromConditions, profileStyleLabel, styleTraitsFromScores, withArticle,
 } from './domain-common';
 
 function cap(s: string): string { return s.charAt(0).toUpperCase() + s.slice(1); }
@@ -59,21 +59,21 @@ function buildExecutionProfile(chart: ChartInput, sect: SectContext): ExecutionP
     narrative = 'This chart initiates and sustains: real capacity to start something and real capacity to see it through.';
   } else if (marsStrong && saturnWeak) {
     overallStyle = 'strong_initiator';
-    narrative = 'A powerful starter -- initiation and momentum come easily, though maintenance and completion may fluctuate without an external structure to lean on.';
+    narrative = 'A powerful starter — initiation and momentum come easily, though maintenance and completion may fluctuate without an external structure to lean on.';
   } else if (marsWeak && saturnStrong) {
     overallStyle = 'strong_sustainer';
-    narrative = 'Activation is slow, but once genuinely committed, persistence is excellent -- this is a chart that finishes what it starts, even if starting takes longer than expected.';
+    narrative = 'Activation is slow, but once genuinely committed, persistence is excellent — this is a chart that finishes what it starts, even if starting takes longer than expected.';
   } else if (uranusStrong && !saturnStrong) {
     overallStyle = marsStrong ? 'crisis_executor' : 'adaptive_executor';
     narrative = marsStrong
-      ? 'This chart tends to perform best under real pressure or in a genuine crisis -- fast, resourceful, and energized by the stakes.'
-      : 'Execution here is adaptive rather than routine-driven -- unexpected problems may be solved extremely well, while repetitive implementation feels less naturally engaging.';
+      ? 'This chart tends to perform best under real pressure or in a genuine crisis — fast, resourceful, and energized by the stakes.'
+      : 'Execution here is adaptive rather than routine-driven — unexpected problems may be solved extremely well, while repetitive implementation feels less naturally engaging.';
   } else if (marsWeak && saturnWeak) {
     overallStyle = 'externally_structured';
-    narrative = 'Execution may depend more on external structure, strong personal interest, urgency, or accountability than on internal drive alone -- that is a real and workable pattern, not a deficiency.';
+    narrative = 'Execution may depend more on external structure, strong personal interest, urgency, or accountability than on internal drive alone — that is a real and workable pattern, not a deficiency.';
   } else {
     overallStyle = 'selective_executor';
-    narrative = 'Execution is selective -- highly effective when genuinely engaged, less automatic when the task does not connect to real interest or stakes.';
+    narrative = 'Execution is selective — highly effective when genuinely engaged, less automatic when the task does not connect to real interest or stakes.';
   }
 
   // This override only applies when NEITHER Mars nor Saturn is individually
@@ -111,7 +111,7 @@ export function analyzePractical(chart: ChartInput, sect: SectContext, hdChart: 
   const strengths: InterpretationTrait[] = [];
   strengths.push({ text: executionProfile.narrative, confidence: 'moderate', sourceFactors: [] });
   if (mars?.dignity === 'domicile' || mars?.dignity === 'exaltation') {
-    strengths.push({ text: 'Direct, decisive action -- Mars has clean access to its own preferred mode of operating.', confidence: 'high', sourceFactors: [{ label: `Mars ${mars.dignity}`, system: 'western', weight: 0.6, polarity: 'supportive', sourcePlanet: 'mars' }] });
+    strengths.push({ text: 'Direct, decisive action — Mars has clean access to its own preferred mode of operating.', confidence: 'high', sourceFactors: [{ label: `Mars ${mars.dignity}`, system: 'western', weight: 0.6, polarity: 'supportive', sourcePlanet: 'mars' }] });
   }
   if (styles[0]) strengths.push({ text: practicalStyleFlavor(styles[0].id), confidence: styles[0].strength === 'emphasized' ? 'high' : 'moderate', sourceFactors: styles[0].evidence });
 
@@ -146,7 +146,7 @@ export function analyzePractical(chart: ChartInput, sect: SectContext, hdChart: 
     expression: { ease, description: expressionDescription(ease) },
     shadows: shadows.slice(0, 4), compensators,
     optimalConditions,
-    synthesis: `Your Practical Intelligence shows up primarily as a ${label}. ${executionProfile.narrative}`,
+    synthesis: `Your Practical Intelligence shows up primarily as ${withArticle(label)}. ${executionProfile.narrative}`,
     basis: buildBasis(chart, sect, ['mars', 'saturn', 'mercury', 'sun', 'jupiter', 'uranus'], vedicLens, Boolean(vibrationalSummary), hdLens),
     executionProfile,
   };
@@ -158,7 +158,7 @@ function practicalStyleFlavor(styleId: string): string {
     systemsBuilder: 'Turning a plan into a working, repeatable process rather than a one-off effort.',
     crisisPerformer: 'Composure and resourcefulness when the stakes are genuinely high.',
     structuredSustainer: 'Careful, steady stewardship of time, money, or materials.',
-    pressureDrivenBuilder: 'Real endurance -- capability forged through carrying genuine responsibility.',
+    pressureDrivenBuilder: 'Real endurance — capability forged through carrying genuine responsibility.',
     adaptiveImproviser: 'Spotting and acting on real opportunity before it is obvious to everyone else.',
   };
   return table[styleId] ?? 'A distinct, recognizable way of getting things done.';
@@ -166,7 +166,7 @@ function practicalStyleFlavor(styleId: string): string {
 
 function expressionDescription(ease: string): string {
   if (ease === 'natural') return 'Turning intention into action tends to work reliably, without much special setup.';
-  if (ease === 'conditional') return 'Execution is genuinely capable, but works best under specific conditions -- the right structure, timing, or level of interest.';
-  if (ease === 'variable') return 'Output can look completely different from one period to the next -- this is closer to real variability than inconsistency.';
-  return 'Real capacity is present, but it often has to move through resistance -- overwork, self-doubt, or external obstacles -- to become visible results.';
+  if (ease === 'conditional') return 'Execution is genuinely capable, but works best under specific conditions — the right structure, timing, or level of interest.';
+  if (ease === 'variable') return 'Output can look completely different from one period to the next — this is closer to real variability than inconsistency.';
+  return 'Real capacity is present, but it often has to move through resistance — overwork, self-doubt, or external obstacles — to become visible results.';
 }

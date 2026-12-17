@@ -1,0 +1,1159 @@
+{
+  "name": "Cosmic Callout",
+  "version": "1.0-draft",
+  "description": "Original 144-card NatalMatrix social astrology deck. Sign associations and polarity are gameplay archetypes, not validated personality classifications. Each sign has six light and six shadow cards.",
+  "cards": [
+    {
+      "id": "001",
+      "prompt": "Who is most likely to sign up for a marathon without having ever run one?",
+      "sign": "Aries",
+      "element": "Fire",
+      "polarity": "light",
+      "trait": "Bold initiative"
+    },
+    {
+      "id": "002",
+      "prompt": "Who is most likely to stand up to a bully without a second thought?",
+      "sign": "Aries",
+      "element": "Fire",
+      "polarity": "light",
+      "trait": "Courage"
+    },
+    {
+      "id": "003",
+      "prompt": "Who is most likely to be the first to volunteer for something intimidating?",
+      "sign": "Aries",
+      "element": "Fire",
+      "polarity": "light",
+      "trait": "Fearlessness"
+    },
+    {
+      "id": "004",
+      "prompt": "Who is most likely to take the leap while everyone else is still debating?",
+      "sign": "Aries",
+      "element": "Fire",
+      "polarity": "light",
+      "trait": "Decisiveness"
+    },
+    {
+      "id": "005",
+      "prompt": "Who is most likely to motivate everyone to get out of their comfort zone?",
+      "sign": "Aries",
+      "element": "Fire",
+      "polarity": "light",
+      "trait": "Catalytic energy"
+    },
+    {
+      "id": "006",
+      "prompt": "Who is most likely to bounce back from a failure and immediately try again?",
+      "sign": "Aries",
+      "element": "Fire",
+      "polarity": "light",
+      "trait": "Resilience"
+    },
+    {
+      "id": "007",
+      "prompt": "Who is most likely to turn a friendly game into a competitive sporting event?",
+      "sign": "Aries",
+      "element": "Fire",
+      "polarity": "shadow",
+      "trait": "Competitiveness"
+    },
+    {
+      "id": "008",
+      "prompt": "Who is most likely to get angry and completely forget why ten minutes later?",
+      "sign": "Aries",
+      "element": "Fire",
+      "polarity": "shadow",
+      "trait": "Quick temper"
+    },
+    {
+      "id": "009",
+      "prompt": "Who is most likely to make a major decision before considering the consequences?",
+      "sign": "Aries",
+      "element": "Fire",
+      "polarity": "shadow",
+      "trait": "Impulsivity"
+    },
+    {
+      "id": "010",
+      "prompt": "Who is most likely to interrupt someone because they can't wait to share their thoughts?",
+      "sign": "Aries",
+      "element": "Fire",
+      "polarity": "shadow",
+      "trait": "Impatience"
+    },
+    {
+      "id": "011",
+      "prompt": "Who is most likely to get impatient when someone walks too slowly?",
+      "sign": "Aries",
+      "element": "Fire",
+      "polarity": "shadow",
+      "trait": "Urgency"
+    },
+    {
+      "id": "012",
+      "prompt": "Who is most likely to pick a fight over something that didn't need to become a fight?",
+      "sign": "Aries",
+      "element": "Fire",
+      "polarity": "shadow",
+      "trait": "Combative reactivity"
+    },
+    {
+      "id": "013",
+      "prompt": "Who is most likely to create the coziest home imaginable?",
+      "sign": "Taurus",
+      "element": "Earth",
+      "polarity": "light",
+      "trait": "Love of comfort"
+    },
+    {
+      "id": "014",
+      "prompt": "Who is most likely to appreciate a good meal more than an expensive night out?",
+      "sign": "Taurus",
+      "element": "Earth",
+      "polarity": "light",
+      "trait": "Sensual appreciation"
+    },
+    {
+      "id": "015",
+      "prompt": "Who is most likely to stay loyal even when a friendship becomes inconvenient?",
+      "sign": "Taurus",
+      "element": "Earth",
+      "polarity": "light",
+      "trait": "Steadfast loyalty"
+    },
+    {
+      "id": "016",
+      "prompt": "Who is most likely to keep their cool when everyone else is panicking?",
+      "sign": "Taurus",
+      "element": "Earth",
+      "polarity": "light",
+      "trait": "Groundedness"
+    },
+    {
+      "id": "017",
+      "prompt": "Who is most likely to patiently nurture a plant, project, or relationship for years?",
+      "sign": "Taurus",
+      "element": "Earth",
+      "polarity": "light",
+      "trait": "Patience"
+    },
+    {
+      "id": "018",
+      "prompt": "Who is most likely to know exactly how to make someone physically comfortable?",
+      "sign": "Taurus",
+      "element": "Earth",
+      "polarity": "light",
+      "trait": "Practical nurturing"
+    },
+    {
+      "id": "019",
+      "prompt": "Who is most likely to refuse to change their mind even when proven wrong?",
+      "sign": "Taurus",
+      "element": "Earth",
+      "polarity": "shadow",
+      "trait": "Stubbornness"
+    },
+    {
+      "id": "020",
+      "prompt": "Who is most likely to cancel plans because their bed is too comfortable?",
+      "sign": "Taurus",
+      "element": "Earth",
+      "polarity": "shadow",
+      "trait": "Attachment to comfort"
+    },
+    {
+      "id": "021",
+      "prompt": "Who is most likely to order the exact same thing at a restaurant for ten years?",
+      "sign": "Taurus",
+      "element": "Earth",
+      "polarity": "shadow",
+      "trait": "Preference for familiarity"
+    },
+    {
+      "id": "022",
+      "prompt": "Who is most likely to become possessive over their favorite person or belongings?",
+      "sign": "Taurus",
+      "element": "Earth",
+      "polarity": "shadow",
+      "trait": "Possessiveness"
+    },
+    {
+      "id": "023",
+      "prompt": "Who is most likely to stay in an unsatisfying situation simply because it's familiar?",
+      "sign": "Taurus",
+      "element": "Earth",
+      "polarity": "shadow",
+      "trait": "Resistance to change"
+    },
+    {
+      "id": "024",
+      "prompt": "Who is most likely to become a completely different person when they're hungry?",
+      "sign": "Taurus",
+      "element": "Earth",
+      "polarity": "shadow",
+      "trait": "Sensitivity to physical needs"
+    },
+    {
+      "id": "025",
+      "prompt": "Who is most likely to know random facts about absolutely everything?",
+      "sign": "Gemini",
+      "element": "Air",
+      "polarity": "light",
+      "trait": "Intellectual curiosity"
+    },
+    {
+      "id": "026",
+      "prompt": "Who is most likely to keep an entire dinner table entertained?",
+      "sign": "Gemini",
+      "element": "Air",
+      "polarity": "light",
+      "trait": "Wit"
+    },
+    {
+      "id": "027",
+      "prompt": "Who is most likely to learn a new hobby just because they find it interesting?",
+      "sign": "Gemini",
+      "element": "Air",
+      "polarity": "light",
+      "trait": "Curiosity"
+    },
+    {
+      "id": "028",
+      "prompt": "Who is most likely to strike up a conversation with anyone about anything?",
+      "sign": "Gemini",
+      "element": "Air",
+      "polarity": "light",
+      "trait": "Conversational versatility"
+    },
+    {
+      "id": "029",
+      "prompt": "Who is most likely to explain a complicated idea in a surprisingly simple way?",
+      "sign": "Gemini",
+      "element": "Air",
+      "polarity": "light",
+      "trait": "Communication"
+    },
+    {
+      "id": "030",
+      "prompt": "Who is most likely to come up with ten different solutions to the same problem?",
+      "sign": "Gemini",
+      "element": "Air",
+      "polarity": "light",
+      "trait": "Mental flexibility"
+    },
+    {
+      "id": "031",
+      "prompt": "Who is most likely to have ten hobbies they've started but never finished?",
+      "sign": "Gemini",
+      "element": "Air",
+      "polarity": "shadow",
+      "trait": "Scattered interests"
+    },
+    {
+      "id": "032",
+      "prompt": "Who is most likely to change their opinion halfway through explaining it?",
+      "sign": "Gemini",
+      "element": "Air",
+      "polarity": "shadow",
+      "trait": "Inconsistency"
+    },
+    {
+      "id": "033",
+      "prompt": "Who is most likely to open their phone to do one thing and forget what it was?",
+      "sign": "Gemini",
+      "element": "Air",
+      "polarity": "shadow",
+      "trait": "Distractibility"
+    },
+    {
+      "id": "034",
+      "prompt": "Who is most likely to accidentally reveal a secret while telling a story?",
+      "sign": "Gemini",
+      "element": "Air",
+      "polarity": "shadow",
+      "trait": "Excessive talkativeness"
+    },
+    {
+      "id": "035",
+      "prompt": "Who is most likely to talk themselves into and out of the same decision?",
+      "sign": "Gemini",
+      "element": "Air",
+      "polarity": "shadow",
+      "trait": "Mental restlessness"
+    },
+    {
+      "id": "036",
+      "prompt": "Who is most likely to get bored with something they were obsessed with last week?",
+      "sign": "Gemini",
+      "element": "Air",
+      "polarity": "shadow",
+      "trait": "Novelty seeking"
+    },
+    {
+      "id": "037",
+      "prompt": "Who is most likely to remember everyone's birthday and favorite food?",
+      "sign": "Cancer",
+      "element": "Water",
+      "polarity": "light",
+      "trait": "Thoughtfulness"
+    },
+    {
+      "id": "038",
+      "prompt": "Who is most likely to make you feel safe enough to cry in front of them?",
+      "sign": "Cancer",
+      "element": "Water",
+      "polarity": "light",
+      "trait": "Emotional safety"
+    },
+    {
+      "id": "039",
+      "prompt": "Who is most likely to notice that something is wrong before you've said a word?",
+      "sign": "Cancer",
+      "element": "Water",
+      "polarity": "light",
+      "trait": "Emotional attunement"
+    },
+    {
+      "id": "040",
+      "prompt": "Who is most likely to bring homemade food to someone who's having a difficult time?",
+      "sign": "Cancer",
+      "element": "Water",
+      "polarity": "light",
+      "trait": "Nurturing"
+    },
+    {
+      "id": "041",
+      "prompt": "Who is most likely to take in a stray animal without hesitation?",
+      "sign": "Cancer",
+      "element": "Water",
+      "polarity": "light",
+      "trait": "Protectiveness"
+    },
+    {
+      "id": "042",
+      "prompt": "Who is most likely to bring people together and make them feel like family?",
+      "sign": "Cancer",
+      "element": "Water",
+      "polarity": "light",
+      "trait": "Belonging"
+    },
+    {
+      "id": "043",
+      "prompt": "Who is most likely to take a change in someone's texting tone personally?",
+      "sign": "Cancer",
+      "element": "Water",
+      "polarity": "shadow",
+      "trait": "Emotional sensitivity"
+    },
+    {
+      "id": "044",
+      "prompt": "Who is most likely to keep sentimental objects from twenty years ago?",
+      "sign": "Cancer",
+      "element": "Water",
+      "polarity": "shadow",
+      "trait": "Sentimental attachment"
+    },
+    {
+      "id": "045",
+      "prompt": "Who is most likely to become upset when nobody notices how much they've done for everyone?",
+      "sign": "Cancer",
+      "element": "Water",
+      "polarity": "shadow",
+      "trait": "Unacknowledged caretaking"
+    },
+    {
+      "id": "046",
+      "prompt": "Who is most likely to retreat into their shell when their feelings are hurt?",
+      "sign": "Cancer",
+      "element": "Water",
+      "polarity": "shadow",
+      "trait": "Emotional withdrawal"
+    },
+    {
+      "id": "047",
+      "prompt": "Who is most likely to bring up something hurtful that happened years ago during an argument?",
+      "sign": "Cancer",
+      "element": "Water",
+      "polarity": "shadow",
+      "trait": "Emotional memory"
+    },
+    {
+      "id": "048",
+      "prompt": "Who is most likely to worry about someone who hasn't replied for two hours?",
+      "sign": "Cancer",
+      "element": "Water",
+      "polarity": "shadow",
+      "trait": "Protective worry"
+    },
+    {
+      "id": "049",
+      "prompt": "Who is most likely to make their friends feel like celebrities?",
+      "sign": "Leo",
+      "element": "Fire",
+      "polarity": "light",
+      "trait": "Generosity"
+    },
+    {
+      "id": "050",
+      "prompt": "Who is most likely to give the most enthusiastic and heartfelt pep talk?",
+      "sign": "Leo",
+      "element": "Fire",
+      "polarity": "light",
+      "trait": "Encouragement"
+    },
+    {
+      "id": "051",
+      "prompt": "Who is most likely to put on a performance just to make someone laugh?",
+      "sign": "Leo",
+      "element": "Fire",
+      "polarity": "light",
+      "trait": "Creative expression"
+    },
+    {
+      "id": "052",
+      "prompt": "Who is most likely to celebrate their friends' achievements as if they were their own?",
+      "sign": "Leo",
+      "element": "Fire",
+      "polarity": "light",
+      "trait": "Celebratory warmth"
+    },
+    {
+      "id": "053",
+      "prompt": "Who is most likely to have the confidence to get on stage in front of strangers?",
+      "sign": "Leo",
+      "element": "Fire",
+      "polarity": "light",
+      "trait": "Confidence"
+    },
+    {
+      "id": "054",
+      "prompt": "Who is most likely to bring out everyone's playful, childlike side?",
+      "sign": "Leo",
+      "element": "Fire",
+      "polarity": "light",
+      "trait": "Playfulness"
+    },
+    {
+      "id": "055",
+      "prompt": "Who is most likely to be offended when nobody notices their new haircut?",
+      "sign": "Leo",
+      "element": "Fire",
+      "polarity": "shadow",
+      "trait": "Need for recognition"
+    },
+    {
+      "id": "056",
+      "prompt": "Who is most likely to turn a minor inconvenience into a dramatic production?",
+      "sign": "Leo",
+      "element": "Fire",
+      "polarity": "shadow",
+      "trait": "Dramatization"
+    },
+    {
+      "id": "057",
+      "prompt": "Who is most likely to exaggerate a story to make it more entertaining?",
+      "sign": "Leo",
+      "element": "Fire",
+      "polarity": "shadow",
+      "trait": "Theatricality"
+    },
+    {
+      "id": "058",
+      "prompt": "Who is most likely to refuse to apologize because of their pride?",
+      "sign": "Leo",
+      "element": "Fire",
+      "polarity": "shadow",
+      "trait": "Pride"
+    },
+    {
+      "id": "059",
+      "prompt": "Who is most likely to secretly check who liked their social media post?",
+      "sign": "Leo",
+      "element": "Fire",
+      "polarity": "shadow",
+      "trait": "Approval seeking"
+    },
+    {
+      "id": "060",
+      "prompt": "Who is most likely to find a way to become the center of attention at someone else's party?",
+      "sign": "Leo",
+      "element": "Fire",
+      "polarity": "shadow",
+      "trait": "Attention seeking"
+    },
+    {
+      "id": "061",
+      "prompt": "Who is most likely to find the one mistake everyone else missed?",
+      "sign": "Virgo",
+      "element": "Earth",
+      "polarity": "light",
+      "trait": "Attention to detail"
+    },
+    {
+      "id": "062",
+      "prompt": "Who is most likely to actually solve your problem instead of just listening to you complain?",
+      "sign": "Virgo",
+      "element": "Earth",
+      "polarity": "light",
+      "trait": "Practical helpfulness"
+    },
+    {
+      "id": "063",
+      "prompt": "Who is most likely to carry everything you might possibly need in their bag?",
+      "sign": "Virgo",
+      "element": "Earth",
+      "polarity": "light",
+      "trait": "Preparedness"
+    },
+    {
+      "id": "064",
+      "prompt": "Who is most likely to read the entire instruction manual before assembling something?",
+      "sign": "Virgo",
+      "element": "Earth",
+      "polarity": "light",
+      "trait": "Methodical thinking"
+    },
+    {
+      "id": "065",
+      "prompt": "Who is most likely to remember a small practical detail that ends up saving the day?",
+      "sign": "Virgo",
+      "element": "Earth",
+      "polarity": "light",
+      "trait": "Precision"
+    },
+    {
+      "id": "066",
+      "prompt": "Who is most likely to notice exactly what could be improved in any situation?",
+      "sign": "Virgo",
+      "element": "Earth",
+      "polarity": "light",
+      "trait": "Discernment"
+    },
+    {
+      "id": "067",
+      "prompt": "Who is most likely to notice a spelling error on a restaurant menu?",
+      "sign": "Virgo",
+      "element": "Earth",
+      "polarity": "shadow",
+      "trait": "Error sensitivity"
+    },
+    {
+      "id": "068",
+      "prompt": "Who is most likely to reorganize someone else's kitchen?",
+      "sign": "Virgo",
+      "element": "Earth",
+      "polarity": "shadow",
+      "trait": "Compulsive improvement"
+    },
+    {
+      "id": "069",
+      "prompt": "Who is most likely to research twenty different versions of a product before buying it?",
+      "sign": "Virgo",
+      "element": "Earth",
+      "polarity": "shadow",
+      "trait": "Overanalysis"
+    },
+    {
+      "id": "070",
+      "prompt": "Who is most likely to correct someone's grammar in the middle of an argument?",
+      "sign": "Virgo",
+      "element": "Earth",
+      "polarity": "shadow",
+      "trait": "Overcritical correction"
+    },
+    {
+      "id": "071",
+      "prompt": "Who is most likely to spend two hours perfecting something nobody else will notice?",
+      "sign": "Virgo",
+      "element": "Earth",
+      "polarity": "shadow",
+      "trait": "Perfectionism"
+    },
+    {
+      "id": "072",
+      "prompt": "Who is most likely to dwell on the one thing they did wrong despite doing everything else right?",
+      "sign": "Virgo",
+      "element": "Earth",
+      "polarity": "shadow",
+      "trait": "Self-criticism"
+    },
+    {
+      "id": "073",
+      "prompt": "Who is most likely to successfully mediate an argument between two friends?",
+      "sign": "Libra",
+      "element": "Air",
+      "polarity": "light",
+      "trait": "Diplomacy"
+    },
+    {
+      "id": "074",
+      "prompt": "Who is most likely to make a complete stranger feel like their best friend?",
+      "sign": "Libra",
+      "element": "Air",
+      "polarity": "light",
+      "trait": "Social grace"
+    },
+    {
+      "id": "075",
+      "prompt": "Who is most likely to create the most aesthetically pleasing dinner table?",
+      "sign": "Libra",
+      "element": "Air",
+      "polarity": "light",
+      "trait": "Aesthetic harmony"
+    },
+    {
+      "id": "076",
+      "prompt": "Who is most likely to understand both sides of an argument even when they strongly disagree?",
+      "sign": "Libra",
+      "element": "Air",
+      "polarity": "light",
+      "trait": "Fairness"
+    },
+    {
+      "id": "077",
+      "prompt": "Who is most likely to notice someone being left out and invite them into the conversation?",
+      "sign": "Libra",
+      "element": "Air",
+      "polarity": "light",
+      "trait": "Inclusivity"
+    },
+    {
+      "id": "078",
+      "prompt": "Who is most likely to find a tactful way to tell someone an uncomfortable truth?",
+      "sign": "Libra",
+      "element": "Air",
+      "polarity": "light",
+      "trait": "Tact"
+    },
+    {
+      "id": "079",
+      "prompt": "Who is most likely to say \"I don't mind\" but dislike every suggestion?",
+      "sign": "Libra",
+      "element": "Air",
+      "polarity": "shadow",
+      "trait": "Indirect preferences"
+    },
+    {
+      "id": "080",
+      "prompt": "Who is most likely to agree to plans they don't want to attend to avoid disappointing someone?",
+      "sign": "Libra",
+      "element": "Air",
+      "polarity": "shadow",
+      "trait": "People-pleasing"
+    },
+    {
+      "id": "081",
+      "prompt": "Who is most likely to need three people's opinions before making a simple decision?",
+      "sign": "Libra",
+      "element": "Air",
+      "polarity": "shadow",
+      "trait": "Indecision"
+    },
+    {
+      "id": "082",
+      "prompt": "Who is most likely to spend more time getting ready than actually being out?",
+      "sign": "Libra",
+      "element": "Air",
+      "polarity": "shadow",
+      "trait": "Image preoccupation"
+    },
+    {
+      "id": "083",
+      "prompt": "Who is most likely to pretend everything is fine just to keep the peace?",
+      "sign": "Libra",
+      "element": "Air",
+      "polarity": "shadow",
+      "trait": "Conflict avoidance"
+    },
+    {
+      "id": "084",
+      "prompt": "Who is most likely to continue being friendly with someone they secretly can't stand?",
+      "sign": "Libra",
+      "element": "Air",
+      "polarity": "shadow",
+      "trait": "Social accommodation"
+    },
+    {
+      "id": "085",
+      "prompt": "Who is most likely to see through someone's fake personality immediately?",
+      "sign": "Scorpio",
+      "element": "Water",
+      "polarity": "light",
+      "trait": "Psychological insight"
+    },
+    {
+      "id": "086",
+      "prompt": "Who is most likely to take your deepest secret to the grave?",
+      "sign": "Scorpio",
+      "element": "Water",
+      "polarity": "light",
+      "trait": "Discretion"
+    },
+    {
+      "id": "087",
+      "prompt": "Who is most likely to stand by someone during the darkest period of their life?",
+      "sign": "Scorpio",
+      "element": "Water",
+      "polarity": "light",
+      "trait": "Deep loyalty"
+    },
+    {
+      "id": "088",
+      "prompt": "Who is most likely to ask a question that turns small talk into a profound conversation?",
+      "sign": "Scorpio",
+      "element": "Water",
+      "polarity": "light",
+      "trait": "Emotional depth"
+    },
+    {
+      "id": "089",
+      "prompt": "Who is most likely to uncover the truth that everyone else has overlooked?",
+      "sign": "Scorpio",
+      "element": "Water",
+      "polarity": "light",
+      "trait": "Investigative insight"
+    },
+    {
+      "id": "090",
+      "prompt": "Who is most likely to completely reinvent themselves after a difficult life experience?",
+      "sign": "Scorpio",
+      "element": "Water",
+      "polarity": "light",
+      "trait": "Transformation"
+    },
+    {
+      "id": "091",
+      "prompt": "Who is most likely to become mysteriously moody and insist nothing is wrong?",
+      "sign": "Scorpio",
+      "element": "Water",
+      "polarity": "shadow",
+      "trait": "Emotional concealment"
+    },
+    {
+      "id": "092",
+      "prompt": "Who is most likely to suspect that someone has an ulterior motive?",
+      "sign": "Scorpio",
+      "element": "Water",
+      "polarity": "shadow",
+      "trait": "Suspicion"
+    },
+    {
+      "id": "093",
+      "prompt": "Who is most likely to secretly investigate their crush's entire dating history?",
+      "sign": "Scorpio",
+      "element": "Water",
+      "polarity": "shadow",
+      "trait": "Investigative curiosity"
+    },
+    {
+      "id": "094",
+      "prompt": "Who is most likely to test someone's loyalty without telling them they're being tested?",
+      "sign": "Scorpio",
+      "element": "Water",
+      "polarity": "shadow",
+      "trait": "Loyalty testing"
+    },
+    {
+      "id": "095",
+      "prompt": "Who is most likely to forgive someone but never trust them again?",
+      "sign": "Scorpio",
+      "element": "Water",
+      "polarity": "shadow",
+      "trait": "Guarded trust"
+    },
+    {
+      "id": "096",
+      "prompt": "Who is most likely to know everything about everyone while revealing almost nothing about themselves?",
+      "sign": "Scorpio",
+      "element": "Water",
+      "polarity": "shadow",
+      "trait": "Secrecy"
+    },
+    {
+      "id": "097",
+      "prompt": "Who is most likely to book a spontaneous international flight?",
+      "sign": "Sagittarius",
+      "element": "Fire",
+      "polarity": "light",
+      "trait": "Adventurousness"
+    },
+    {
+      "id": "098",
+      "prompt": "Who is most likely to find something funny in an otherwise terrible situation?",
+      "sign": "Sagittarius",
+      "element": "Fire",
+      "polarity": "light",
+      "trait": "Optimistic humor"
+    },
+    {
+      "id": "099",
+      "prompt": "Who is most likely to try a completely unfamiliar food just for the experience?",
+      "sign": "Sagittarius",
+      "element": "Fire",
+      "polarity": "light",
+      "trait": "Openness to experience"
+    },
+    {
+      "id": "100",
+      "prompt": "Who is most likely to inspire someone to dream bigger?",
+      "sign": "Sagittarius",
+      "element": "Fire",
+      "polarity": "light",
+      "trait": "Expansiveness"
+    },
+    {
+      "id": "101",
+      "prompt": "Who is most likely to make friends with locals while traveling in a foreign country?",
+      "sign": "Sagittarius",
+      "element": "Fire",
+      "polarity": "light",
+      "trait": "Exploratory sociability"
+    },
+    {
+      "id": "102",
+      "prompt": "Who is most likely to turn a casual conversation into a philosophical discussion about life?",
+      "sign": "Sagittarius",
+      "element": "Fire",
+      "polarity": "light",
+      "trait": "Philosophical curiosity"
+    },
+    {
+      "id": "103",
+      "prompt": "Who is most likely to accidentally offend someone by being too honest?",
+      "sign": "Sagittarius",
+      "element": "Fire",
+      "polarity": "shadow",
+      "trait": "Bluntness"
+    },
+    {
+      "id": "104",
+      "prompt": "Who is most likely to make promises with genuine enthusiasm and then forget about them?",
+      "sign": "Sagittarius",
+      "element": "Fire",
+      "polarity": "shadow",
+      "trait": "Overpromising"
+    },
+    {
+      "id": "105",
+      "prompt": "Who is most likely to feel trapped by having the same routine every day?",
+      "sign": "Sagittarius",
+      "element": "Fire",
+      "polarity": "shadow",
+      "trait": "Restlessness"
+    },
+    {
+      "id": "106",
+      "prompt": "Who is most likely to turn a two-day trip into a two-week adventure?",
+      "sign": "Sagittarius",
+      "element": "Fire",
+      "polarity": "shadow",
+      "trait": "Unrestrained exploration"
+    },
+    {
+      "id": "107",
+      "prompt": "Who is most likely to say \"How hard can it be?\" immediately before discovering how hard it is?",
+      "sign": "Sagittarius",
+      "element": "Fire",
+      "polarity": "shadow",
+      "trait": "Overconfidence"
+    },
+    {
+      "id": "108",
+      "prompt": "Who is most likely to book another vacation before paying off the previous one?",
+      "sign": "Sagittarius",
+      "element": "Fire",
+      "polarity": "shadow",
+      "trait": "Impulsive indulgence"
+    },
+    {
+      "id": "109",
+      "prompt": "Who is most likely to actually follow through on their New Year's resolutions?",
+      "sign": "Capricorn",
+      "element": "Earth",
+      "polarity": "light",
+      "trait": "Discipline"
+    },
+    {
+      "id": "110",
+      "prompt": "Who is most likely to have their finances figured out before everyone else?",
+      "sign": "Capricorn",
+      "element": "Earth",
+      "polarity": "light",
+      "trait": "Long-term planning"
+    },
+    {
+      "id": "111",
+      "prompt": "Who is most likely to turn a personal passion into a successful business?",
+      "sign": "Capricorn",
+      "element": "Earth",
+      "polarity": "light",
+      "trait": "Ambition"
+    },
+    {
+      "id": "112",
+      "prompt": "Who is most likely to take responsibility when nobody else wants to?",
+      "sign": "Capricorn",
+      "element": "Earth",
+      "polarity": "light",
+      "trait": "Responsibility"
+    },
+    {
+      "id": "113",
+      "prompt": "Who is most likely to achieve a goal they quietly worked toward for years?",
+      "sign": "Capricorn",
+      "element": "Earth",
+      "polarity": "light",
+      "trait": "Perseverance"
+    },
+    {
+      "id": "114",
+      "prompt": "Who is most likely to be the person everyone trusts to get things done?",
+      "sign": "Capricorn",
+      "element": "Earth",
+      "polarity": "light",
+      "trait": "Reliability"
+    },
+    {
+      "id": "115",
+      "prompt": "Who is most likely to feel guilty for spending an entire day relaxing?",
+      "sign": "Capricorn",
+      "element": "Earth",
+      "polarity": "shadow",
+      "trait": "Productivity guilt"
+    },
+    {
+      "id": "116",
+      "prompt": "Who is most likely to make a spreadsheet for a group vacation?",
+      "sign": "Capricorn",
+      "element": "Earth",
+      "polarity": "shadow",
+      "trait": "Overplanning"
+    },
+    {
+      "id": "117",
+      "prompt": "Who is most likely to turn a relaxing hobby into another productivity goal?",
+      "sign": "Capricorn",
+      "element": "Earth",
+      "polarity": "shadow",
+      "trait": "Achievement orientation"
+    },
+    {
+      "id": "118",
+      "prompt": "Who is most likely to respond to work emails while on vacation?",
+      "sign": "Capricorn",
+      "element": "Earth",
+      "polarity": "shadow",
+      "trait": "Overwork"
+    },
+    {
+      "id": "119",
+      "prompt": "Who is most likely to struggle to ask for help even when they're overwhelmed?",
+      "sign": "Capricorn",
+      "element": "Earth",
+      "polarity": "shadow",
+      "trait": "Excessive self-reliance"
+    },
+    {
+      "id": "120",
+      "prompt": "Who is most likely to feel behind in life despite being more accomplished than most people?",
+      "sign": "Capricorn",
+      "element": "Earth",
+      "polarity": "shadow",
+      "trait": "Achievement pressure"
+    },
+    {
+      "id": "121",
+      "prompt": "Who is most likely to invent an unconventional solution that actually works?",
+      "sign": "Aquarius",
+      "element": "Air",
+      "polarity": "light",
+      "trait": "Innovation"
+    },
+    {
+      "id": "122",
+      "prompt": "Who is most likely to question a social norm that everyone else blindly accepts?",
+      "sign": "Aquarius",
+      "element": "Air",
+      "polarity": "light",
+      "trait": "Independent thinking"
+    },
+    {
+      "id": "123",
+      "prompt": "Who is most likely to befriend someone whom others consider weird?",
+      "sign": "Aquarius",
+      "element": "Air",
+      "polarity": "light",
+      "trait": "Acceptance of difference"
+    },
+    {
+      "id": "124",
+      "prompt": "Who is most likely to have an idea that seems strange now but brilliant five years later?",
+      "sign": "Aquarius",
+      "element": "Air",
+      "polarity": "light",
+      "trait": "Visionary thinking"
+    },
+    {
+      "id": "125",
+      "prompt": "Who is most likely to care deeply about the future of humanity?",
+      "sign": "Aquarius",
+      "element": "Air",
+      "polarity": "light",
+      "trait": "Humanitarianism"
+    },
+    {
+      "id": "126",
+      "prompt": "Who is most likely to wear something completely unusual and not care what anyone thinks?",
+      "sign": "Aquarius",
+      "element": "Air",
+      "polarity": "light",
+      "trait": "Individuality"
+    },
+    {
+      "id": "127",
+      "prompt": "Who is most likely to respond with \"meh\" to absolutely everything?",
+      "sign": "Aquarius",
+      "element": "Air",
+      "polarity": "shadow",
+      "trait": "Emotional detachment"
+    },
+    {
+      "id": "128",
+      "prompt": "Who is most likely to disappear for a week and return as if nothing happened?",
+      "sign": "Aquarius",
+      "element": "Air",
+      "polarity": "shadow",
+      "trait": "Social detachment"
+    },
+    {
+      "id": "129",
+      "prompt": "Who is most likely to turn an emotional conversation into an intellectual debate?",
+      "sign": "Aquarius",
+      "element": "Air",
+      "polarity": "shadow",
+      "trait": "Intellectualization"
+    },
+    {
+      "id": "130",
+      "prompt": "Who is most likely to disagree with the majority just for the sake of being different?",
+      "sign": "Aquarius",
+      "element": "Air",
+      "polarity": "shadow",
+      "trait": "Contrarianism"
+    },
+    {
+      "id": "131",
+      "prompt": "Who is most likely to give a logical explanation when all someone really wants is a hug?",
+      "sign": "Aquarius",
+      "element": "Air",
+      "polarity": "shadow",
+      "trait": "Emotional distance"
+    },
+    {
+      "id": "132",
+      "prompt": "Who is most likely to become less interested in something as soon as it becomes mainstream?",
+      "sign": "Aquarius",
+      "element": "Air",
+      "polarity": "shadow",
+      "trait": "Anti-conformism"
+    },
+    {
+      "id": "133",
+      "prompt": "Who is most likely to cry because a piece of music is so beautiful?",
+      "sign": "Pisces",
+      "element": "Water",
+      "polarity": "light",
+      "trait": "Aesthetic sensitivity"
+    },
+    {
+      "id": "134",
+      "prompt": "Who is most likely to feel compassion for someone everyone else dislikes?",
+      "sign": "Pisces",
+      "element": "Water",
+      "polarity": "light",
+      "trait": "Compassion"
+    },
+    {
+      "id": "135",
+      "prompt": "Who is most likely to create an entire imaginary world in their head?",
+      "sign": "Pisces",
+      "element": "Water",
+      "polarity": "light",
+      "trait": "Imagination"
+    },
+    {
+      "id": "136",
+      "prompt": "Who is most likely to comfort someone without needing to say anything?",
+      "sign": "Pisces",
+      "element": "Water",
+      "polarity": "light",
+      "trait": "Intuitive empathy"
+    },
+    {
+      "id": "137",
+      "prompt": "Who is most likely to turn a painful experience into something artistic?",
+      "sign": "Pisces",
+      "element": "Water",
+      "polarity": "light",
+      "trait": "Creative expression"
+    },
+    {
+      "id": "138",
+      "prompt": "Who is most likely to find something magical in the most ordinary moment?",
+      "sign": "Pisces",
+      "element": "Water",
+      "polarity": "light",
+      "trait": "Wonder"
+    },
+    {
+      "id": "139",
+      "prompt": "Who is most likely to fall in love with someone's potential rather than who they actually are?",
+      "sign": "Pisces",
+      "element": "Water",
+      "polarity": "shadow",
+      "trait": "Romantic idealization"
+    },
+    {
+      "id": "140",
+      "prompt": "Who is most likely to have an imaginary argument and end up genuinely upset?",
+      "sign": "Pisces",
+      "element": "Water",
+      "polarity": "shadow",
+      "trait": "Immersive imagination"
+    },
+    {
+      "id": "141",
+      "prompt": "Who is most likely to absorb everyone else's emotions until they forget their own?",
+      "sign": "Pisces",
+      "element": "Water",
+      "polarity": "shadow",
+      "trait": "Emotional absorption"
+    },
+    {
+      "id": "142",
+      "prompt": "Who is most likely to escape into movies, music, or fantasy when life becomes overwhelming?",
+      "sign": "Pisces",
+      "element": "Water",
+      "polarity": "shadow",
+      "trait": "Escapism"
+    },
+    {
+      "id": "143",
+      "prompt": "Who is most likely to lose track of time while staring out the window?",
+      "sign": "Pisces",
+      "element": "Water",
+      "polarity": "shadow",
+      "trait": "Daydreaming"
+    },
+    {
+      "id": "144",
+      "prompt": "Who is most likely to give someone another chance when they really shouldn't?",
+      "sign": "Pisces",
+      "element": "Water",
+      "polarity": "shadow",
+      "trait": "Porous boundaries"
+    }
+  ]
+}

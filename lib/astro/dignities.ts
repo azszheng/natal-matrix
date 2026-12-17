@@ -1,9 +1,11 @@
 import type { BodyId, SignId, DignityInfo } from './types';
 
+// Modern rulerships are the standard three only: Pluto for Scorpio, Uranus for
+// Aquarius, Neptune for Pisces. Every other sign has its traditional ruler alone.
 type RulerTable = Partial<Record<SignId, { traditional: BodyId; modern?: BodyId }>>;
 
 const RULERS: RulerTable = {
-  aries:       { traditional: 'mars',    modern: 'pluto'   },
+  aries:       { traditional: 'mars'                       },
   taurus:      { traditional: 'venus'                      },
   gemini:      { traditional: 'mercury'                    },
   cancer:      { traditional: 'moon'                       },
@@ -11,8 +13,8 @@ const RULERS: RulerTable = {
   virgo:       { traditional: 'mercury'                    },
   libra:       { traditional: 'venus'                      },
   scorpio:     { traditional: 'mars',    modern: 'pluto'   },
-  sagittarius: { traditional: 'jupiter', modern: 'neptune' },
-  capricorn:   { traditional: 'saturn',  modern: 'uranus'  },
+  sagittarius: { traditional: 'jupiter'                    },
+  capricorn:   { traditional: 'saturn'                     },
   aquarius:    { traditional: 'saturn',  modern: 'uranus'  },
   pisces:      { traditional: 'jupiter', modern: 'neptune' },
 };
