@@ -1,4 +1,5 @@
 import Dashboard from '@/components/Dashboard';
+import Link from 'next/link';
 import AuthHeader from '@/components/auth/AuthHeader';
 import { createClient } from '@/lib/supabase/server';
 
@@ -25,7 +26,10 @@ export default async function Home() {
               Natal Matrix
             </a>
           </div>
-          <AuthHeader initialUser={user} />
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: 22 }}>
+            <Link href="/games" className="nm-link">Games</Link>
+            <AuthHeader initialUser={user} />
+          </div>
         </div>
       </header>
       <Dashboard initialLoggedIn={!!user} />

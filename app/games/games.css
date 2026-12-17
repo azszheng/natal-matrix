@@ -1,0 +1,88 @@
+/* Cosmic Callout and the games pages, in the Night Folio vocabulary:
+   ink ground, Newsreader type, gold rules, one vermilion action, mono for
+   figures only. Phone-first: every control is at least 44px tall. */
+
+.cc-page { max-width: 760px; margin: 0 auto; padding: 8px 20px 96px; }
+.cc-page-wide { max-width: 1040px; }
+
+.cc-h1 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: clamp(34px, 7vw, 52px); line-height: 1.08; letter-spacing: -0.015em; color: var(--fg); text-wrap: balance; }
+.cc-lede { margin: 12px 0 0; font-size: 19px; line-height: 1.55; color: var(--fg-muted); max-width: 34em; }
+.cc-h2 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 26px; line-height: 1.2; color: var(--fg); }
+.cc-section { padding: 26px 0; border-top: 1px solid var(--line); }
+.cc-section:first-of-type { border-top: 0; }
+
+/* The card: a gold double rule around the prompt; the reveal turns it over. */
+.cc-card {
+  position: relative; border: 1px solid var(--gold); padding: 4px;
+  background: var(--bg);
+}
+.cc-card-inner {
+  border: 1px solid rgba(201, 161, 74, 0.55); padding: clamp(22px, 5vw, 36px);
+  min-height: 220px; display: flex; flex-direction: column; justify-content: center; gap: 14px;
+}
+.cc-prompt { margin: 0; font-family: var(--font-display); font-size: clamp(24px, 5.6vw, 34px); line-height: 1.25; color: var(--fg); text-wrap: balance; overflow-wrap: anywhere; }
+.cc-card-meta { font-family: var(--font-display); font-style: italic; font-size: 15px; color: var(--fg-dim); }
+.cc-reveal-head { display: flex; align-items: center; gap: 18px; }
+.cc-glyph { font-size: 64px; line-height: 1; color: var(--fg-glyph); font-family: var(--font-display); }
+.cc-sign { margin: 0; font-family: var(--font-display); font-size: 34px; line-height: 1.1; color: var(--fg); }
+.cc-trait { margin: 0; font-family: var(--font-display); font-size: 22px; color: var(--fg); }
+.cc-facts { margin: 0; display: flex; flex-wrap: wrap; gap: 6px 18px; font-family: var(--font-display); font-style: italic; font-size: 16px; color: var(--fg-muted); }
+.cc-recipient { margin: 0; font-family: var(--font-display); font-size: 20px; color: var(--fg-muted); }
+.cc-recipient strong { color: var(--rubric); font-weight: 500; }
+@keyframes cc-turn { from { opacity: 0; transform: translateY(6px); filter: blur(3px); } to { opacity: 1; transform: none; filter: none; } }
+.cc-turn { animation: cc-turn .5s cubic-bezier(.16, 1, .3, 1) both; }
+@media (prefers-reduced-motion: reduce) { .cc-turn { animation: none; } }
+
+/* Choosing a player: full-width rows, a ruled list of names. */
+.cc-choices { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.cc-choice {
+  width: 100%; min-height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 10px 6px; background: none; border: 0; border-bottom: 1px solid var(--line);
+  font-family: var(--font-display); font-size: 20px; color: var(--fg); text-align: left; cursor: pointer;
+}
+.cc-choice:hover:not(:disabled) { background: rgba(201, 161, 74, 0.06); }
+.cc-choice[aria-checked="true"] { color: var(--rubric); }
+.cc-choice[aria-checked="true"] .cc-mark { border-color: var(--rubric); background: var(--rubric); box-shadow: inset 0 0 0 3px var(--bg); }
+.cc-choice:disabled { color: var(--fg-dim); cursor: not-allowed; }
+.cc-mark { width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--fg-dim); flex-shrink: 0; }
+.cc-tag { font-style: italic; font-size: 15px; color: var(--fg-dim); }
+
+.cc-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 14px 22px; margin-top: 18px; }
+.cc-actions .nm-cast { min-height: 48px; }
+.cc-actions .nm-link, .cc-link-btn { min-height: 44px; display: inline-flex; align-items: center; }
+.cc-status { margin: 0; font-family: var(--font-display); font-style: italic; font-size: 16px; color: var(--fg-muted); }
+.cc-error { margin: 0; font-family: var(--font-display); font-size: 17px; color: var(--rubric); }
+.cc-figure { font-family: var(--font-mono); font-size: 14px; color: var(--fg-glyph); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* Settings: radio rows written as sentences. */
+.cc-field { display: grid; gap: 6px; margin: 0; padding: 0; border: 0; }
+.cc-field legend, .cc-label { font-family: var(--font-display); font-style: italic; font-size: 16px; color: var(--fg-dim); padding: 0; margin-bottom: 6px; }
+.cc-options { display: flex; flex-wrap: wrap; gap: 4px 20px; }
+.cc-option { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-family: var(--font-display); font-size: 18px; color: var(--fg-muted); cursor: pointer; }
+.cc-option input { accent-color: var(--vermilion); width: 18px; height: 18px; margin: 0; }
+.cc-option:has(input:checked) { color: var(--fg); }
+
+/* Roster editing in scorekeeper mode */
+.cc-roster { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.cc-roster li { display: flex; align-items: center; gap: 12px; min-height: 52px; border-bottom: 1px solid var(--line); }
+.cc-roster input { flex: 1; min-width: 0; }
+
+/* Results */
+.cc-bars { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.cc-bar { display: grid; grid-template-columns: 26px minmax(84px, 120px) 1fr 92px; align-items: center; gap: 10px; font-family: var(--font-display); font-size: 16px; color: var(--fg-muted); }
+.cc-bar-track { position: relative; height: 1px; background: var(--line); }
+.cc-bar-fill { position: absolute; left: 0; top: -1px; height: 3px; background: var(--gold); }
+.cc-bar[data-zero="true"] { color: var(--fg-dim); }
+.cc-received { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.cc-received li { padding: 12px 0; border-bottom: 1px solid var(--line); }
+
+.cc-code { font-family: var(--font-mono); font-size: clamp(30px, 9vw, 44px); letter-spacing: 0.16em; color: var(--fg); }
+.cc-qr { background: #e9dcc0; padding: 10px; width: 176px; height: 176px; }
+.cc-qr svg { width: 100%; height: 100%; display: block; }
+
+@media (max-width: 560px) {
+  .cc-page { padding: 4px 16px 80px; }
+  .cc-bar { grid-template-columns: 22px 92px 1fr 78px; font-size: 15px; column-gap: 8px; }
+  .cc-bar .cc-figure { font-size: 12.5px; }
+  .cc-glyph { font-size: 52px; }
+}
