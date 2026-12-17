@@ -15,7 +15,7 @@ import { computeVedicLens } from './vedic';
 import { computeHumanDesignLens } from './human-design';
 import {
   averageAccessibility, blendedCapacityScore, buildBasis, capacityFromScore, computeDomainStyles,
-  confidenceFromFactorCount, DOMAIN_META, expressionFromAccessibility, factorsFromConditions, profileStyleLabel, styleTraitsFromScores, withArticle,
+  confidenceFromFactorCount, DOMAIN_META, expressionFromAccessibility, factorsFromConditions, profileStyleLabel, styleTraitsFromScores,
 } from './domain-common';
 
 function cap(s: string): string { return s.charAt(0).toUpperCase() + s.slice(1); }
@@ -53,7 +53,7 @@ export function analyzeIntellectual(chart: ChartInput, sect: SectContext, hdChar
       });
     }
     if (mercury.dignity === 'domicile' || mercury.dignity === 'exaltation') {
-      strengths.push({ text: 'A mind that operates cleanly in its own preferred mode — direct access to how you naturally reason.', confidence: 'high', sourceFactors: [{ label: `Mercury ${mercury.dignity}`, system: 'western', weight: 0.6, polarity: 'supportive', sourcePlanet: 'mercury' }] });
+      strengths.push({ text: 'A mind that operates cleanly in its own preferred mode -- direct access to how you naturally reason.', confidence: 'high', sourceFactors: [{ label: `Mercury ${mercury.dignity}`, system: 'western', weight: 0.6, polarity: 'supportive', sourcePlanet: 'mercury' }] });
     }
   }
   if (styles[0]) strengths.push({ text: styleFlavor(styles[0].id), confidence: styles[0].strength === 'emphasized' ? 'high' : 'moderate', sourceFactors: styles[0].evidence });
@@ -79,7 +79,7 @@ export function analyzeIntellectual(chart: ChartInput, sect: SectContext, hdChar
   const optimalConditions = [
     'Time to process before being asked to conclude',
     'Contact with real complexity rather than oversimplified problems',
-    ease === 'natural' ? 'Few special conditions needed — this tends to work reliably' : 'Enough quiet or structure to let a thought finish before the next one arrives',
+    ease === 'natural' ? 'Few special conditions needed -- this tends to work reliably' : 'Enough quiet or structure to let a thought finish before the next one arrives',
   ];
 
   const factors = factorsFromConditions(mercury ? [mercury, ...modifiers] : modifiers);
@@ -104,12 +104,12 @@ export function analyzeIntellectual(chart: ChartInput, sect: SectContext, hdChar
 
 function mercuryPairStrength(other: string): string {
   const table: Record<string, string> = {
-    uranus: 'Originality and rapid association — your mind can jump between ideas in ways that feel obvious to you but surprising to others.',
-    saturn: 'Structured reasoning — precision, deliberation, and the patience to concentrate on one problem until it actually resolves.',
-    pluto: 'Investigative depth — a mechanistic, root-cause style of thinking that keeps going past where most people stop.',
-    neptune: 'Imagination and pattern-sensing — picking up on undercurrents and possibilities before they are explicit.',
-    jupiter: 'Conceptual breadth — synthesis across domains and comfort holding the big picture.',
-    mars: 'Fast, decisive processing — thinking that converts quickly into speech or action.',
+    uranus: 'Originality and rapid association -- your mind can jump between ideas in ways that feel obvious to you but surprising to others.',
+    saturn: 'Structured reasoning -- precision, deliberation, and the patience to concentrate on one problem until it actually resolves.',
+    pluto: 'Investigative depth -- a mechanistic, root-cause style of thinking that keeps going past where most people stop.',
+    neptune: 'Imagination and pattern-sensing -- picking up on undercurrents and possibilities before they are explicit.',
+    jupiter: 'Conceptual breadth -- synthesis across domains and comfort holding the big picture.',
+    mars: 'Fast, decisive processing -- thinking that converts quickly into speech or action.',
   };
   return table[other] ?? `A distinct thinking style shaped by Mercury's connection to ${cap(other)}.`;
 }
@@ -118,7 +118,7 @@ function styleFlavor(styleId: string): string {
   const table: Record<string, string> = {
     investigativeAnalyst: 'Comfort staying with a hard question long after most people would move on.',
     systemsThinker: 'Seeing how parts connect into a whole, and translating structural insight into workable ideas.',
-    deliberativeReasoner: 'Precision and methodical follow-through — conclusions that are carefully built rather than guessed at.',
+    deliberativeReasoner: 'Precision and methodical follow-through -- conclusions that are carefully built rather than guessed at.',
     conceptualSynthesizer: 'Weaving broad understanding across different fields into one coherent picture.',
     intuitivePatternReader: 'Sensing a pattern before it can be fully articulated, then finding the language for it.',
     rapidAssociativeThinker: 'Quick, efficient thinking that performs well under real-time pressure.',
@@ -137,13 +137,13 @@ function expressionDescription(ease: string, mercury: ReturnType<typeof planetCo
   if (!mercury) return 'Expression here depends more on context than on one obvious chart signature.';
   if (ease === 'natural') return 'Ideas tend to move from perception to articulation without much friction.';
   if (ease === 'conditional') return 'Clear thinking is available reliably, but works best under the right conditions rather than automatically.';
-  if (ease === 'variable') return 'This mind can be sharp in one context and foggy in another — consistency depends more on circumstance than capacity.';
-  return 'Real intellectual capacity is present, but it often has to work through real resistance — pressure, self-doubt, or a harder external environment — to reach clean expression.';
+  if (ease === 'variable') return 'This mind can be sharp in one context and foggy in another -- consistency depends more on circumstance than capacity.';
+  return 'Real intellectual capacity is present, but it often has to work through real resistance -- pressure, self-doubt, or a harder external environment -- to reach clean expression.';
 }
 
 function buildSynthesis(label: string, mercury: ReturnType<typeof planetCondition>, ease: string, capacity: string): string {
-  const base = `Your Intellectual Intelligence shows up primarily as ${withArticle(label)}.`;
-  const capNote = capacity === 'emphasized' ? ' This is one of the more chart-emphasized ways you process the world.' : capacity === 'less_emphasized' ? ' This domain is quieter in the chart than the others — not absent, just less structurally emphasized.' : '';
+  const base = `Your Intellectual Intelligence shows up primarily as a ${label}.`;
+  const capNote = capacity === 'emphasized' ? ' This is one of the more chart-emphasized ways you process the world.' : capacity === 'less_emphasized' ? ' This domain is quieter in the chart than the others -- not absent, just less structurally emphasized.' : '';
   const easeNote = mercury ? ` Expression tends to be ${ease.replace('_', ' ')}.` : '';
   return `${base}${capNote}${easeNote}`;
 }

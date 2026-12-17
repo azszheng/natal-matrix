@@ -1,6 +1,80 @@
 /* Cosmic Callout and the games pages, in the Night Folio vocabulary:
    ink ground, Newsreader type, gold rules, one vermilion action, mono for
-   figures only. Phone-first: every control is at least 44px tall. */
+   figures only. Phone-first: every control is at least 44px tall.
+
+   Everything here is scoped to .cc-scope (the /games layout), so the rest
+   of the site keeps its own look and tokens. */
+
+.cc-scope {
+  --bg: #15100c;
+  --bg-raised: #1b1510;
+  --line: #3a2e22;
+  --line-chart: #4d3d2c;
+  --fg: #e9dcc0;
+  --fg-muted: #c4b594;
+  --fg-dim: #a8987c;
+  --fg-glyph: #e2cd96;
+  --gold: #c9a14a;
+  --vermilion: #a83a28;
+  --rubric: #e0745c;
+  --accent: var(--rubric);
+  --font-display: var(--font-newsreader), Georgia, 'Songti SC', serif;
+  --font-mono: var(--font-ibm-plex-mono), ui-monospace, 'PingFang SC', monospace;
+  background-color: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+  font-size: 17px;
+  caret-color: var(--rubric);
+  accent-color: var(--vermilion);
+}
+html:has(.cc-scope), body:has(.cc-scope) { background-color: #15100c; }
+.cc-scope ::selection { background: var(--vermilion); color: var(--fg); }
+.cc-scope :focus-visible { outline: 1px solid var(--gold); outline-offset: 3px; }
+.cc-scope a { text-underline-offset: 0.18em; text-decoration-thickness: 1px; }
+.cc-scope input::placeholder { color: var(--fg-dim); opacity: 1; }
+.cc-scope button, .cc-scope input, .cc-scope select, .cc-scope textarea { border-radius: 0; }
+
+.cc-scope .nm-gloss { font-family: var(--font-display); font-style: italic; font-size: 15px; color: var(--fg-dim); }
+.cc-scope .nm-cast {
+  font-family: var(--font-display); font-size: 20px; line-height: 1;
+  color: var(--fg); background: var(--vermilion);
+  border: 1px solid var(--gold); padding: 13px 26px; cursor: pointer;
+  transition: background .2s cubic-bezier(.16,1,.3,1), color .2s;
+}
+.cc-scope .nm-cast:hover:not(:disabled) { background: #8f2f1f; }
+.cc-scope .nm-cast:disabled { background: transparent; color: var(--rubric); border-color: var(--vermilion); cursor: not-allowed; }
+.cc-scope .nm-link {
+  font-family: var(--font-display); font-size: 16px; color: var(--fg-muted);
+  background: none; border: none; padding: 4px 0; cursor: pointer;
+  text-decoration: underline; text-decoration-color: var(--line-chart); text-underline-offset: 0.22em;
+}
+.cc-scope .nm-link:hover { color: var(--fg); text-decoration-color: var(--gold); }
+.cc-scope .nm-fill {
+  font-family: var(--font-display); font-size: 22px; color: var(--fg);
+  background: transparent; border: none; border-bottom: 1px solid var(--gold);
+  padding: 2px 2px 4px; outline: none; color-scheme: dark; min-width: 0; width: 100%;
+}
+.cc-scope .nm-fill:focus { border-bottom-color: var(--rubric); }
+.cc-scope .nm-fill:focus-visible { outline: none; box-shadow: 0 1px 0 0 var(--rubric); }
+.cc-scope .nm-tab {
+  font-family: var(--font-display); font-size: 18px; color: var(--fg-muted);
+  background: none; border: none; border-bottom: 1px solid transparent;
+  padding: 10px 2px 9px; cursor: pointer; white-space: nowrap; transition: color .15s;
+}
+.cc-scope .nm-tab:hover { color: var(--fg); }
+.cc-scope .nm-tab[aria-current="page"], .cc-scope .nm-tab[aria-selected="true"] { color: var(--rubric); border-bottom-color: var(--rubric); }
+
+.cc-disclosure {
+  display: inline-flex; align-items: center; gap: 7px; min-height: 44px;
+  background: none; border: none; cursor: pointer; padding: 4px 0;
+  font-family: var(--font-display); font-style: italic; font-size: 17px; color: var(--rubric);
+}
+.cc-chevron { flex-shrink: 0; transition: transform .2s cubic-bezier(.16,1,.3,1); }
+.cc-disclosure-panel { display: grid; transition: grid-template-rows .22s ease; }
+.cc-disclosure-body { margin-top: 10px; font-size: 17px; line-height: 1.7; color: var(--fg-muted); max-width: 680px; }
+@media (prefers-reduced-motion: reduce) { .cc-disclosure-panel, .cc-chevron { transition: none; } }
+@media (max-width: 720px) { .cc-scope .am-masthead { padding: 12px 16px 10px !important; } }
 
 .cc-page { max-width: 760px; margin: 0 auto; padding: 8px 20px 96px; }
 .cc-page-wide { max-width: 1040px; }

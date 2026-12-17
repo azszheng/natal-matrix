@@ -1,7 +1,5 @@
 'use client';
 
-import { friendlyInterpretError } from '@/lib/ai/friendlyError';
-
 import { useState, useEffect, useRef } from 'react';
 import type { NatalChart } from '@/lib/astro/types';
 import type { InterpretSection, InterpretMode } from '@/lib/ai/prompts';
@@ -65,10 +63,10 @@ function StreamPane({
       </div>
       <div style={{ flex: 1, overflowY: 'auto', padding: '16px 18px' }}>
         {loading && !text && (
-          <p className="nm-gloss">Reading…</p>
+          <p style={{ color: 'var(--fg-dim)', fontFamily: 'var(--font-mono)', fontSize: 11 }}>Thinking…</p>
         )}
         {error && (
-          <p role="status" style={{ color: 'var(--rubric)', fontFamily: 'var(--font-display)', fontStyle: 'italic', fontSize: 16 }}>{friendlyInterpretError(error)}</p>
+          <p style={{ color: 'var(--aspect-dynamic)', fontFamily: 'var(--font-mono)', fontSize: 11 }}>Error: {error}</p>
         )}
         {title && (
           <p style={{ margin: '0 0 14px', fontSize: 14, fontWeight: 600, color: 'var(--accent)', fontFamily: 'var(--font-sans)', lineHeight: 1.3 }}>
@@ -76,6 +74,9 @@ function StreamPane({
           </p>
         )}
         {body && <SimpleMarkdown text={body} />}
+        {!done && !loading && !error && (
+          <span style={{ display: 'inline-block', width: 7, height: 13, background: 'var(--accent)', opacity: 0.7, verticalAlign: 'middle', animation: 'blink 1s step-end infinite' }} />
+        )}
       </div>
     </div>
   );

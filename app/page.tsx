@@ -9,8 +9,8 @@ export default async function Home() {
 
   return (
     <main className="flex flex-col min-h-screen" style={{ backgroundColor: 'var(--bg)', color: 'var(--fg)' }}>
-      <header>
-        <div className="am-masthead" style={{ maxWidth: 1240, margin: '0 auto', padding: '18px 40px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 14, flexWrap: 'wrap' }}>
+      <header style={{ borderBottom: '1px solid var(--line)' }}>
+        <div className="am-masthead" style={{ maxWidth: 1040, margin: '0 auto', padding: '18px 28px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 14, flexWrap: 'wrap' }}>
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 14 }}>
             {/* Plain <a>, not next/link, is intentional: Dashboard's cast
                 chart lives in local client state, and a same-route <Link>
@@ -26,8 +26,13 @@ export default async function Home() {
               Natal Matrix
             </a>
           </div>
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: 22 }}>
-            <Link href="/games" className="nm-link">Games</Link>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <Link
+              href="/games"
+              style={{ fontSize: 11, fontFamily: 'var(--font-mono)', textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--fg-dim)', textDecoration: 'none', border: '1px solid var(--line)', borderRadius: 4, padding: '3px 10px' }}
+            >
+              Games
+            </Link>
             <AuthHeader initialUser={user} />
           </div>
         </div>

@@ -1,4 +1,4 @@
-import Disclosure from '@/components/ui/Disclosure';
+import Disclosure from './Disclosure';
 
 export default function HowToPlay() {
   return (

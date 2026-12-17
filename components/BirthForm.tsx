@@ -1,13 +1,10 @@
 'use client';
 
-import { useState, useEffect, useRef, useCallback, useId } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import type { BirthInput, GeoResult, ResolvedBirth, NatalChart } from '@/lib/astro/types';
 
 type Props = {
   onResolved: (birth: ResolvedBirth, chart: NatalChart) => void;
-  /** Prefill from an already-cast chart so Edit never wipes what was entered. */
-  initial?: ResolvedBirth | null;
-  onCancel?: () => void;
 };
 
 const EMPTY_FORM: BirthInput = {
@@ -19,17 +16,11 @@ const EMPTY_FORM: BirthInput = {
   country: '',
 };
 
-export default function BirthForm({ onResolved, initial, onCancel }: Props) {
-  const uid = useId();
-  const [form, setForm] = useState<BirthInput>(() => initial
-    ? { name: initial.name ?? '', date: initial.date, time: initial.time, city: initial.city, region: initial.region, country: initial.country }
-    : EMPTY_FORM);
-  const [cityQuery, setCityQuery] = useState(initial?.city ?? '');
+export default function BirthForm({ onResolved }: Props) {
+  const [form, setForm] = useState<BirthInput>(EMPTY_FORM);
+  const [cityQuery, setCityQuery] = useState('');
   const [suggestions, setSuggestions] = useState<GeoResult[]>([]);
-  const [selectedGeo, setSelectedGeo] = useState<GeoResult | null>(() => initial
-    ? { displayName: [initial.city, initial.region, initial.country].filter(Boolean).join(', '), lat: initial.lat, lng: initial.lng,
-        city: initial.city, region: initial.region, country: initial.country, countryCode: '' }
-    : null);
+  const [selectedGeo, setSelectedGeo] = useState<GeoResult | null>(null);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [loadingSuggestions, setLoadingSuggestions] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -72,10 +63,7 @@ export default function BirthForm({ onResolved, initial, onCancel }: Props) {
   }, []);
 
   useEffect(() => {
-    // A place already chosen (or prefilled) needs no lookup for its own name.
-    if (selectedGeo && cityQuery === (selectedGeo.city || selectedGeo.displayName.split(',')[0])) return;
     fetchSuggestions(cityQuery);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cityQuery, fetchSuggestions]);
 
   // Close suggestions when clicking outside
@@ -151,120 +139,177 @@ export default function BirthForm({ onResolved, initial, onCancel }: Props) {
     }
   }
 
-  const missing = [
-    !form.date && 'birth date',
-    !form.time && 'birth time',
-    !selectedGeo && (cityQuery ? 'a birthplace chosen from the list' : 'birthplace'),
-    selectedGeo && !form.country.trim() && 'country',
-  ].filter(Boolean) as string[];
-
-  const lineStyle: React.CSSProperties = {
-    display: 'grid', gridTemplateColumns: '76px minmax(0, 1fr)', alignItems: 'baseline', columnGap: 10,
-    fontFamily: 'var(--font-display)', fontSize: 22, color: 'var(--fg-muted)', lineHeight: 1.4,
-  };
-  const smallLabel: React.CSSProperties = { fontFamily: 'var(--font-display)', fontStyle: 'italic', fontSize: 15, color: 'var(--fg-dim)' };
+  const inputClass = `
+    w-full bg-transparent border px-3 py-2 text-sm outline-none
+    transition-colors placeholder:text-[var(--fg-dim)]
+    focus:border-[var(--accent)]
+  `;
+  const labelClass = 'block text-xs uppercase tracking-widest text-[var(--fg-muted)] mb-1';
 
   return (
-    <form onSubmit={handleCast} noValidate className="nm-form" style={{ display: 'flex', flexDirection: 'column' }}>
+    <form onSubmit={handleCast} noValidate>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
 
-      <div style={lineStyle}>
-        <label htmlFor={`${uid}-date`} >Born on</label>
-        <span style={{ position: 'relative', display: 'block' }}>
-          <input id={`${uid}-date`} type="date" required value={form.date} data-empty={!form.date}
+        {/* Name */}
+        <div>
+          <label className={labelClass}>Name <span className="normal-case text-[var(--fg-dim)]">(optional)</span></label>
+          <input
+            type="text"
+            placeholder="Full name"
+            value={form.name ?? ''}
+            onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
+            autoComplete="off"
+            className={inputClass}
+            style={{ borderColor: 'var(--line)', borderRadius: 'var(--radius)', color: 'var(--fg)' }}
+          />
+        </div>
+
+        {/* Date */}
+        <div>
+          <label className={labelClass}>Birth Date <span className="text-[var(--aspect-dynamic)]">*</span></label>
+          <input
+            type="date"
+            required
+            value={form.date}
             onChange={(e) => setForm((f) => ({ ...f, date: e.target.value }))}
-            className="nm-fill nm-fill-dt" />
-          {!form.date && <span className="nm-fill-hint" aria-hidden="true">day, month, year</span>}
-        </span>
-      </div>
-
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-        <div style={lineStyle}>
-          <label htmlFor={`${uid}-time`} >at</label>
-          <span style={{ position: 'relative', display: 'block' }}>
-            <input id={`${uid}-time`} type="time" required value={form.time} data-empty={!form.time}
-              aria-describedby={`${uid}-time-help`}
-              onChange={(e) => setForm((f) => ({ ...f, time: e.target.value }))}
-              className="nm-fill nm-fill-dt" />
-            {!form.time && <span className="nm-fill-hint" aria-hidden="true">hour and minute</span>}
-          </span>
+            className={inputClass}
+            style={{ borderColor: 'var(--line)', borderRadius: 'var(--radius)', color: 'var(--fg)', colorScheme: 'dark' }}
+          />
         </div>
-        <p id={`${uid}-time-help`} style={{ ...smallLabel, margin: '0 0 0 86px' }}>
-          Local clock time. Ten minutes moves the Ascendant about 2.5°.
-        </p>
-      </div>
 
-      <div style={{ position: 'relative' }}>
-        <div style={lineStyle}>
-          <label htmlFor={`${uid}-city`} >in</label>
-          <input id={`${uid}-city`} type="text" placeholder="town or city" value={cityQuery}
-            role="combobox" aria-autocomplete="list" aria-expanded={showSuggestions && suggestions.length > 0}
-            aria-controls={`${uid}-places`}
-            onChange={(e) => { setCityQuery(e.target.value); setSelectedGeo(null); }}
-            onFocus={() => suggestions.length > 0 && setShowSuggestions(true)}
-            autoComplete="off" className="nm-fill" />
+        {/* Time */}
+        <div>
+          <label className={labelClass}>
+            Birth Time <span className="text-[var(--aspect-dynamic)]">*</span>
+            <span
+              className="ml-2 normal-case text-[var(--fg-dim)] cursor-help"
+              title="Required — even a 10-minute difference can change the Ascendant by 2.5°. If you don't know your time, you cannot get an accurate chart."
+            >(?)</span>
+          </label>
+          <input
+            type="time"
+            required
+            value={form.time}
+            onChange={(e) => setForm((f) => ({ ...f, time: e.target.value }))}
+            className={inputClass}
+            style={{ borderColor: 'var(--line)', borderRadius: 'var(--radius)', color: 'var(--fg)', colorScheme: 'dark' }}
+          />
         </div>
-        {loadingSuggestions && (
-          <p aria-live="polite" style={{ ...smallLabel, margin: '4px 0 0 86px' }}>Looking up places…</p>
-        )}
-        {showSuggestions && suggestions.length > 0 && (
-          <ul id={`${uid}-places`} role="listbox" ref={suggestionsRef}
-            style={{ position: 'absolute', zIndex: 50, left: 86, right: 0, marginTop: 6, padding: 0, listStyle: 'none',
-              background: 'var(--bg-raised)', border: '1px solid var(--gold)', boxShadow: '0 12px 28px rgba(0,0,0,0.45)' }}>
-            {suggestions.map((geo, i) => (
-              <li key={i} role="option" aria-selected={false}>
-                <button type="button" onClick={() => selectGeo(geo)} className="am-planet-row"
-                  style={{ width: '100%', textAlign: 'left', padding: '10px 14px', background: 'none', border: 'none',
-                    borderTop: i ? '1px solid var(--line)' : 'none', cursor: 'pointer', color: 'var(--fg)', fontFamily: 'var(--font-display)', fontSize: 18 }}>
-                  {geo.city || geo.displayName.split(',')[0]}
-                  {(geo.region || geo.country) && (
-                    <span style={{ ...smallLabel, marginLeft: 10 }}>{[geo.region, geo.country].filter(Boolean).join(', ')}</span>
-                  )}
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
 
-      {selectedGeo && (
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginLeft: 86 }}>
-        <label style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-          <span style={smallLabel}>Region</span>
-          <input type="text" value={form.region} autoComplete="off"
-            onChange={(e) => setForm((f) => ({ ...f, region: e.target.value }))}
-            className="nm-fill" style={{ fontSize: 17 }} />
-        </label>
-        <label style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-          <span style={smallLabel}>Country</span>
-          <input type="text" value={form.country} autoComplete="off"
-            onChange={(e) => setForm((f) => ({ ...f, country: e.target.value }))}
-            className="nm-fill" style={{ fontSize: 17 }} />
-        </label>
-      </div>
-      )}
+        {/* Birth Location — city, state/region, country grouped under one label */}
+        <div className="sm:col-span-2 lg:col-span-3">
+          <label className={labelClass}>Birth Location <span className="text-[var(--aspect-dynamic)]">*</span></label>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
 
-      <div style={{ ...lineStyle, fontSize: 17 }}>
-        <label htmlFor={`${uid}-name`} style={smallLabel}>Name</label>
-        <input id={`${uid}-name`} type="text" placeholder="optional" value={form.name ?? ''} autoComplete="off"
-          onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-          className="nm-fill" style={{ fontSize: 17 }} />
+            {/* City autocomplete */}
+            <div className="relative">
+              <label className="block text-[10px] normal-case text-[var(--fg-dim)] mb-1">City</label>
+              <input
+                type="text"
+                placeholder="e.g. Santa Monica"
+                value={cityQuery}
+                onChange={(e) => {
+                  setCityQuery(e.target.value);
+                  setSelectedGeo(null);
+                }}
+                onFocus={() => suggestions.length > 0 && setShowSuggestions(true)}
+                autoComplete="off"
+                className={inputClass}
+                style={{ borderColor: 'var(--line)', borderRadius: 'var(--radius)', color: 'var(--fg)' }}
+              />
+              {loadingSuggestions && (
+                <div className="absolute right-3 top-8 text-[var(--fg-dim)] text-xs">…</div>
+              )}
+              {showSuggestions && suggestions.length > 0 && (
+                <ul
+                  ref={suggestionsRef}
+                  className="absolute z-50 w-full mt-1 border overflow-hidden"
+                  style={{
+                    backgroundColor: 'var(--bg-raised)',
+                    borderColor: 'var(--line)',
+                    borderRadius: 'var(--radius)',
+                  }}
+                >
+                  {suggestions.map((geo, i) => (
+                    <li key={i}>
+                      <button
+                        type="button"
+                        className="w-full text-left px-3 py-2 text-sm hover:bg-[var(--line)] transition-colors"
+                        style={{ color: 'var(--fg)' }}
+                        onClick={() => selectGeo(geo)}
+                      >
+                        <span>{geo.city || geo.displayName.split(',')[0]}</span>
+                        {(geo.region || geo.country) && (
+                          <span className="ml-2 text-xs" style={{ color: 'var(--fg-muted)' }}>
+                            {[geo.region, geo.country].filter(Boolean).join(', ')}
+                          </span>
+                        )}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+
+            {/* Region */}
+            <div>
+              <label className="block text-[10px] normal-case text-[var(--fg-dim)] mb-1">State / Region</label>
+              <input
+                type="text"
+                placeholder="e.g. California"
+                value={form.region}
+                onChange={(e) => setForm((f) => ({ ...f, region: e.target.value }))}
+                autoComplete="off"
+                className={inputClass}
+                style={{ borderColor: 'var(--line)', borderRadius: 'var(--radius)', color: 'var(--fg)' }}
+              />
+            </div>
+
+            {/* Country */}
+            <div>
+              <label className="block text-[10px] normal-case text-[var(--fg-dim)] mb-1">Country</label>
+              <input
+                type="text"
+                placeholder="e.g. United States"
+                value={form.country}
+                onChange={(e) => setForm((f) => ({ ...f, country: e.target.value }))}
+                autoComplete="off"
+                className={inputClass}
+                style={{ borderColor: 'var(--line)', borderRadius: 'var(--radius)', color: 'var(--fg)' }}
+              />
+            </div>
+
+          </div>
+        </div>
       </div>
 
       {error && (
-        <p role="alert" style={{ margin: 0, fontFamily: 'var(--font-display)', fontSize: 17, color: 'var(--rubric)' }}>
-          The chart could not be cast: {error}. Check the date, time and place, then try again.
-        </p>
+        <p className="mt-3 text-sm" style={{ color: 'var(--aspect-dynamic)' }}>{error}</p>
       )}
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: 18, flexWrap: 'wrap', marginTop: 8 }}>
-        <button type="submit" disabled={!canCast || submitting} className="nm-cast">
-          {submitting ? 'Casting the chart…' : 'Cast the chart'}
+      <div className="mt-5 flex items-center gap-4">
+        <button
+          type="submit"
+          disabled={!canCast || submitting}
+          className="px-6 py-2 text-sm uppercase tracking-widest transition-opacity disabled:opacity-30"
+          style={{
+            backgroundColor: 'var(--accent)',
+            color: 'var(--bg)',
+            borderRadius: 'var(--radius)',
+            fontFamily: 'var(--font-mono)',
+          }}
+        >
+          {submitting ? 'Casting…' : 'Cast Chart'}
         </button>
-        {onCancel && (
-          <button type="button" onClick={onCancel} className="nm-link">Keep the current chart</button>
+        {!form.time && (
+          <span className="text-xs" style={{ color: 'var(--fg-dim)' }}>
+            Birth time required to cast
+          </span>
         )}
-        {missing.length > 0 && !submitting && (
-          <span aria-live="polite" style={smallLabel}>Still needed: {missing.join(', ')}.</span>
+        {form.time && !selectedGeo && cityQuery && (
+          <span className="text-xs" style={{ color: 'var(--fg-dim)' }}>
+            Select a city from the dropdown
+          </span>
         )}
       </div>
     </form>

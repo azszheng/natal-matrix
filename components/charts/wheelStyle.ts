@@ -1,20 +1,19 @@
 import type { AspectKind } from '@/lib/astro/types';
 
-// Folio inks for aspect lines: vellum for the easy aspects, vermilion for the
-// hard ones, dim vellum for conjunctions, gold for the quincunx. Lapis stays
-// in the sky frieze only. Shared by
-// WesternWheel and NowZodiacWheel so both wheels draw in one hand.
+// Deliberately bold, saturated hues independent of the app's usual muted
+// parchment theme vars -- shared by WesternWheel (the real birth chart) and
+// NowZodiacWheel (the "right now" widget) so both wheels use an identical
+// visual language.
 export const ASPECT_COLOR: Record<AspectKind, string> = {
-  trine:       '#e9dcc0',
-  sextile:     '#e9dcc0',
-  conjunction: '#8f8068',
-  opposition:  '#e0745c',
-  square:      '#e0745c',
-  quincunx:    '#c9a14a',
+  trine:       '#5fae7a',
+  sextile:     '#5fae7a',
+  conjunction: '#9a9a9a',
+  opposition:  '#d6554a',
+  square:      '#d6554a',
+  quincunx:    '#c9a44c',
 };
 
-// The sign ring is ink, not a rainbow: alternate signs carry a faint gilt
-// wash so the twelve divisions read without colour-coding.
+// One vivid hue per zodiac sign, evenly spaced around the color wheel.
 export function signColor(i: number): string {
-  return i % 2 === 0 ? '#1b1510' : '#211a13';
+  return `hsl(${i * 30}, 62%, 38%)`;
 }

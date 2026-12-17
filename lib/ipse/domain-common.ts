@@ -64,15 +64,8 @@ export function profileStyleLabel(styles: StyleTrait[], fallback: string): strin
   if (styles.length === 0) return fallback;
   if (styles.length === 1) return styles[0].label;
   const [first, second] = styles;
-  // Keep hyphenated compounds intact ("Somatic-Affective"), so the result
-  // reads "Somatic-Affective-Oriented …" only when the source is one word.
-  const firstWord = first.label.split(' ')[0].replace(/[^A-Za-z-]/g, '');
+  const firstWord = first.label.split(' ')[0].replace(/[^A-Za-z]/g, '');
   return `${firstWord}-Oriented ${second.label}`;
-}
-
-// English indefinite article for a generated label ("an Investigative …").
-export function withArticle(label: string): string {
-  return `${/^[aeiou]/i.test(label) ? 'an' : 'a'} ${label}`;
 }
 
 export function computeDomainStyles(chart: ChartInput, domain: keyof typeof IPSE_STYLE_CATALOG) {
@@ -145,7 +138,7 @@ export const DOMAIN_META: Record<IPSEDomainId, { shortCode: 'I' | 'P' | 'S' | 'E
   },
   practical: {
     shortCode: 'P', label: 'Practical Intelligence',
-    definition: 'How you translate understanding and intention into effective action — judgment, initiative, execution, and follow-through.',
+    definition: 'How you translate understanding and intention into effective action -- judgment, initiative, execution, and follow-through.',
     fallbackStyle: 'Applied Problem-Solver',
   },
   spiritual: {
