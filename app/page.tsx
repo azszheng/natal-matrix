@@ -9,8 +9,8 @@ export default async function Home() {
 
   return (
     <main className="flex flex-col min-h-screen" style={{ backgroundColor: 'var(--bg)', color: 'var(--fg)' }}>
-      <header style={{ borderBottom: '1px solid var(--line)' }}>
-        <div className="am-masthead" style={{ maxWidth: 1040, margin: '0 auto', padding: '18px 28px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 14, flexWrap: 'wrap' }}>
+      <header>
+        <div className="am-masthead" style={{ maxWidth: 1240, margin: '0 auto', padding: '18px 40px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 14, flexWrap: 'wrap' }}>
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 14 }}>
             {/* Plain <a>, not next/link, is intentional: Dashboard's cast
                 chart lives in local client state, and a same-route <Link>

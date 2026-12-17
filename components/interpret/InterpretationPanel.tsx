@@ -1,5 +1,7 @@
 'use client';
 
+import { friendlyInterpretError } from '@/lib/ai/friendlyError';
+
 import { useState, useEffect, useRef } from 'react';
 import type { NatalChart } from '@/lib/astro/types';
 import type { InterpretSection, InterpretMode } from '@/lib/ai/prompts';
@@ -69,7 +71,7 @@ export default function InterpretationPanel({ chart, section, onClose, mode = 'd
 
         if (!res.ok) {
           const err = await res.json().catch(() => ({ error: `HTTP ${res.status}` }));
-          setError(err.error ?? `HTTP ${res.status}`);
+          setError(friendlyInterpretError(err.error, res.status));
           setLoading(false);
           return;
         }
@@ -100,7 +102,7 @@ export default function InterpretationPanel({ chart, section, onClose, mode = 'd
             }
             try {
               const { token, error: e } = JSON.parse(payload);
-              if (e) { setError(e); return; }
+              if (e) { setError(friendlyInterpretError(e)); return; }
               if (token) { accumulated += token; setText(prev => prev + token); }
             } catch { /* ignore malformed line */ }
           }
@@ -109,7 +111,7 @@ export default function InterpretationPanel({ chart, section, onClose, mode = 'd
         onCached?.(accumulated);
       } catch (err) {
         if ((err as Error).name !== 'AbortError') {
-          setError((err as Error).message);
+          setError(friendlyInterpretError((err as Error).message));
         }
       } finally {
         setLoading(false);
@@ -125,8 +127,11 @@ export default function InterpretationPanel({ chart, section, onClose, mode = 'd
     setLoading(false);
   }
 
+  const [copied, setCopied] = useState(false);
   async function handleCopy() {
     await navigator.clipboard.writeText(text);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1800);
   }
 
   return (
@@ -142,7 +147,7 @@ export default function InterpretationPanel({ chart, section, onClose, mode = 'd
         position: 'fixed', top: 0, right: 0, bottom: 0,
         width: 'min(max(55vw, 320px), 500px)',
         background: 'var(--bg-raised)',
-        borderLeft: '1px solid var(--line)',
+        borderLeft: '1px solid var(--gold)',
         zIndex: 70,
         display: 'flex', flexDirection: 'column',
       }}>
@@ -151,7 +156,7 @@ export default function InterpretationPanel({ chart, section, onClose, mode = 'd
           <div style={{ minWidth: 0 }}>
             {section.frontTitle ? (
               <>
-                <h3 style={{ margin: '0 0 4px', fontSize: 16, fontWeight: 600, color: 'var(--fg)', fontFamily: 'var(--font-display)', lineHeight: 1.2 }}>
+                <h3 style={{ margin: '0 0 4px', fontSize: 22, fontWeight: 400, color: 'var(--fg)', fontFamily: 'var(--font-display)', lineHeight: 1.2 }}>
                   {section.frontTitle}
                 </h3>
                 {section.anchor && (
@@ -162,28 +167,25 @@ export default function InterpretationPanel({ chart, section, onClose, mode = 'd
               </>
             ) : (
               <>
-                <p style={{ margin: '0 0 3px', fontSize: 9, fontFamily: 'var(--font-mono)', color: 'var(--fg-dim)', textTransform: 'uppercase', letterSpacing: '0.1em' }}>
-                  AI Interpretation
-                </p>
-                <h3 style={{ margin: 0, fontSize: 13, color: 'var(--fg)', fontFamily: 'var(--font-sans)' }}>
+                <h3 style={{ margin: 0, fontSize: 22, fontWeight: 400, color: 'var(--fg)', fontFamily: 'var(--font-display)' }}>
                   {section.label}
                 </h3>
               </>
             )}
           </div>
-          <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--fg-dim)', fontSize: 18, padding: '2px 6px', flexShrink: 0 }}>×</button>
+          <button onClick={onClose} aria-label="Close interpretation" className="nm-link" style={{ flexShrink: 0 }}>Close</button>
         </div>
 
         {/* Content */}
         <div style={{ flex: 1, overflowY: 'auto', padding: '20px 24px' }}>
           {loading && (
-            <p style={{ color: 'var(--fg-dim)', fontFamily: 'var(--font-mono)', fontSize: 11 }}>
-              Thinking…
+            <p className="nm-gloss" style={{ fontSize: 17 }}>
+              Reading {section.label}…
             </p>
           )}
           {error && (
-            <p style={{ color: 'var(--aspect-dynamic)', fontFamily: 'var(--font-mono)', fontSize: 11 }}>
-              Error: {error}
+            <p role="status" style={{ color: 'var(--rubric)', fontFamily: 'var(--font-display)', fontStyle: 'italic', fontSize: 18, lineHeight: 1.5 }}>
+              {error}
             </p>
           )}
           {text && (() => {
@@ -196,12 +198,11 @@ export default function InterpretationPanel({ chart, section, onClose, mode = 'd
                 {title && (
                   <p style={{
                     margin: '0 0 16px',
-                    fontSize: 15,
-                    fontWeight: 600,
-                    color: 'var(--accent)',
-                    fontFamily: 'var(--font-sans)',
-                    letterSpacing: '-0.01em',
-                    lineHeight: 1.3,
+                    fontSize: 24,
+                    fontWeight: 400,
+                    color: 'var(--fg)',
+                    fontFamily: 'var(--font-display)',
+                    lineHeight: 1.2,
                   }}>
                     {title}
                   </p>
@@ -210,9 +211,6 @@ export default function InterpretationPanel({ chart, section, onClose, mode = 'd
               </>
             );
           })()}
-          {!done && !loading && !error && (
-            <span style={{ display: 'inline-block', width: 8, height: 14, background: 'var(--accent)', opacity: 0.7, verticalAlign: 'middle', animation: 'blink 1s step-end infinite' }} />
-          )}
         </div>
 
         {/* Footer */}
@@ -230,7 +228,7 @@ export default function InterpretationPanel({ chart, section, onClose, mode = 'd
               onClick={handleCopy}
               style={{ fontSize: 11, fontFamily: 'var(--font-mono)', color: 'var(--fg-muted)', background: 'none', border: '1px solid var(--line)', borderRadius: 2, padding: '4px 12px', cursor: 'pointer' }}
             >
-              Copy
+              {copied ? 'Copied' : 'Copy'}
             </button>
           )}
           <span style={{ marginLeft: 'auto', fontSize: 10, color: 'var(--fg-dim)', fontFamily: 'var(--font-mono)' }}>

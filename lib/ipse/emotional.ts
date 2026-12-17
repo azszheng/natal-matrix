@@ -20,19 +20,19 @@ import { computeVedicLens } from './vedic';
 import { computeHumanDesignLens } from './human-design';
 import {
   averageAccessibility, blendedCapacityScore, buildBasis, capacityFromScore, computeDomainStyles,
-  confidenceFromFactorCount, DOMAIN_META, expressionFromAccessibility, factorsFromConditions, profileStyleLabel, styleTraitsFromScores,
+  confidenceFromFactorCount, DOMAIN_META, expressionFromAccessibility, factorsFromConditions, profileStyleLabel, styleTraitsFromScores, withArticle,
 } from './domain-common';
 
 function cap(s: string): string { return s.charAt(0).toUpperCase() + s.slice(1); }
 
 function moonPairFlavor(other: string): { sensitivity: string; regulationRisk: string } | null {
   const table: Record<string, { sensitivity: string; regulationRisk: string }> = {
-    neptune: { sensitivity: 'Extreme sensitivity and permeability to atmosphere and others\' feelings.', regulationRisk: 'Boundaries can blur -- it may be hard to tell which feelings are yours.' },
+    neptune: { sensitivity: 'Extreme sensitivity and permeability to atmosphere and others\' feelings.', regulationRisk: 'Boundaries can blur — it may be hard to tell which feelings are yours.' },
     saturn: { sensitivity: 'Deep feeling held under real containment.', regulationRisk: 'Containment can tip into suppression rather than genuine processing.' },
     mercury: { sensitivity: 'Feelings that get articulated clearly, almost as they happen.', regulationRisk: 'Articulation can substitute for actually feeling something, rather than expressing it.' },
     pluto: { sensitivity: 'Emotional depth and real psychological insight into yourself and others.', regulationRisk: 'Intensity can turn into obsession or difficulty letting a feeling (or a person) go.' },
     venus: { sensitivity: 'Warm, relationally attuned feeling.', regulationRisk: 'Harmony can be prioritized over honesty about what is actually felt.' },
-    mars: { sensitivity: 'Feeling that moves quickly into action or expression.', regulationRisk: 'Reactivity -- feeling and acting can happen almost simultaneously, before reflection.' },
+    mars: { sensitivity: 'Feeling that moves quickly into action or expression.', regulationRisk: 'Reactivity — feeling and acting can happen almost simultaneously, before reflection.' },
   };
   return table[other] ?? null;
 }
@@ -74,7 +74,7 @@ export function analyzeEmotional(chart: ChartInput, sect: SectContext, hdChart: 
     }
   }
   if (styles[0]) strengths.push({ text: emotionalStyleFlavor(styles[0].id), confidence: styles[0].strength === 'emphasized' ? 'high' : 'moderate', sourceFactors: styles[0].evidence });
-  if (regulationStrong) strengths.push({ text: 'A real capacity for containment -- feeling deeply without being immediately overtaken by it.', confidence: 'moderate', sourceFactors: saturnCondition ? [{ label: `Saturn ${saturnCondition.dignity}`, system: 'western', weight: 0.4, polarity: 'supportive', sourcePlanet: 'saturn' }] : [] });
+  if (regulationStrong) strengths.push({ text: 'A real capacity for containment — feeling deeply without being immediately overtaken by it.', confidence: 'moderate', sourceFactors: saturnCondition ? [{ label: `Saturn ${saturnCondition.dignity}`, system: 'western', weight: 0.4, polarity: 'supportive', sourcePlanet: 'saturn' }] : [] });
   if (strengths.length === 0) strengths.push({ text: 'Emotional processing here is even rather than organized around one dominant signature.', confidence: 'low', sourceFactors: [] });
 
   const shadows: ShadowTrait[] = [];
@@ -84,7 +84,7 @@ export function analyzeEmotional(chart: ChartInput, sect: SectContext, hdChart: 
     // folded generically into "Moon shadow."
     if (sensitivityLevel === 'emphasized' && !regulationStrong) {
       shadows.push({
-        trait: 'High sensitivity without a strong containment structure -- feelings (your own and others\') may arrive faster than they can be sorted through.',
+        trait: 'High sensitivity without a strong containment structure — feelings (your own and others\') may arrive faster than they can be sorted through.',
         domain: 'emotional', confidence: 'moderate',
         sourceFactors: [{ label: 'Moon carries multiple significant aspects', system: 'western', weight: 0.5, polarity: 'challenging', sourcePlanet: 'moon' }],
         counterEvidence: [],
@@ -122,7 +122,7 @@ export function analyzeEmotional(chart: ChartInput, sect: SectContext, hdChart: 
     expression: { ease, description: expressionDescription(ease) },
     shadows: shadows.slice(0, 4), compensators,
     optimalConditions,
-    synthesis: `Your Emotional Intelligence shows up primarily as a ${label}. Sensitivity and regulation are tracked separately here: high sensitivity does not automatically mean strong regulation, and vice versa.`,
+    synthesis: `Your Emotional Intelligence shows up primarily as ${withArticle(label)}. Sensitivity and regulation are tracked separately here: high sensitivity does not automatically mean strong regulation, and vice versa.`,
     basis: buildBasis(chart, sect, ['moon', 'venus', 'mercury', 'saturn', 'mars', 'neptune', 'pluto'], vedicLens, Boolean(vibrationalSummary), hdLens),
   };
 }

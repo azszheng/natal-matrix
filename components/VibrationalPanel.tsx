@@ -26,16 +26,10 @@ function ordinal(n: number): string {
   }
 }
 
-function strengthColor(strength: number): string {
-  if (strength >= 80) return '#a83232';
-  if (strength >= 55) return '#c46f38';
-  if (strength >= 30) return '#8a7a4a';
-  return 'var(--fg-dim)';
-}
+// ── Harmonic row ──────────────────────────────────────────────────────────────
+// Strength is a figure and a single-ink bar, never a colour code.
 
-// ── Harmonic card ─────────────────────────────────────────────────────────────
-
-function HarmonicCard({
+function HarmonicRow({
   harmonic, chart, mode, onInterpret,
 }: {
   harmonic: VibrationalHarmonic;
@@ -47,28 +41,24 @@ function HarmonicCard({
   const section = () => buildVibrationalHarmonicSection(harmonic, chart, mode);
 
   return (
-    <div style={{
-      border: '1px solid var(--line)', background: 'var(--bg-raised)',
-      padding: '14px 18px', marginBottom: 6,
-    }}>
-      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, marginBottom: 8, flexWrap: 'wrap' }}>
-        <div style={{ flex: '1 1 240px' }}>
-          <p style={{ margin: '0 0 4px', fontFamily: 'var(--font-display)', fontWeight: 500, fontSize: 15, color: 'var(--fg)' }}>
+    <li style={{ padding: '16px 0', borderTop: '1px solid var(--line)' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', columnGap: 24, alignItems: 'baseline' }}>
+        <div style={{ minWidth: 0 }}>
+          <h3 style={{ margin: 0, fontFamily: 'var(--font-display)', fontWeight: hasHits ? 500 : 400, fontSize: 20, lineHeight: 1.25, color: hasHits ? 'var(--fg)' : 'var(--fg-muted)' }}>
             {harmonic.label}
-          </p>
-          <p style={{ margin: 0, fontSize: 12, color: 'var(--fg-muted)', fontFamily: 'var(--font-sans)', lineHeight: 1.6, maxWidth: 520 }}>
-            {harmonic.theme}
-          </p>
+          </h3>
+          <p className="nm-gloss" style={{ margin: '4px 0 0', maxWidth: 620 }}>{harmonic.theme}</p>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+        <div style={{ display: 'flex', alignItems: 'baseline', gap: 18 }}>
           {hasHits && (
-            <span style={{
-              fontSize: 9.5, fontFamily: 'var(--font-mono)', textTransform: 'uppercase', letterSpacing: '0.08em',
-              color: strengthColor(harmonic.strength),
-              border: `1px solid ${strengthColor(harmonic.strength)}`,
-              borderRadius: 2, padding: '2px 6px', whiteSpace: 'nowrap',
-            }}>
-              {harmonic.strength}% strength
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}
+              aria-label={`Strength ${harmonic.strength} percent`}>
+              <span aria-hidden="true" style={{ position: 'relative', width: 72, height: 1, background: 'var(--line)', display: 'inline-block' }}>
+                <span style={{ position: 'absolute', left: 0, top: -1, height: 3, width: `${Math.max(4, harmonic.strength)}%`, background: 'var(--gold)' }} />
+              </span>
+              <span style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--fg-glyph)', minWidth: '4ch', textAlign: 'right' }}>
+                {harmonic.strength}%
+              </span>
             </span>
           )}
           <InterpretButton section={section()} onInterpret={onInterpret} />
@@ -76,31 +66,27 @@ function HarmonicCard({
       </div>
 
       {hasHits ? (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+        <ul style={{ margin: '10px 0 0', padding: 0, listStyle: 'none' }}>
           {/* Keep in sync with the top-5 cap the AI prompt uses (lib/ai/vibrationalPrompts.ts) so the interpretation never omits something shown here. */}
           {harmonic.conjunctions.slice(0, 5).map((c, i) => (
-            <div key={i} style={{
-              display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10,
-              padding: '5px 8px', fontSize: 12, fontFamily: 'var(--font-mono)',
-              color: 'var(--fg)', borderTop: i > 0 ? '1px solid var(--line)' : 'none',
-            }}>
-              <span style={{ color: 'var(--fg-glyph)' }}>
-                {PLANET_GLYPH[c.bodyA] ?? ''} {BODY_NAME[c.bodyA] ?? c.bodyA}
-                {' conjunct '}
-                {PLANET_GLYPH[c.bodyB] ?? ''} {BODY_NAME[c.bodyB] ?? c.bodyB}
+            <li key={i} style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 16, padding: '4px 0', fontFamily: 'var(--font-display)', fontSize: 17, color: 'var(--fg)' }}>
+              <span>
+                <span style={{ color: 'var(--fg-glyph)' }}>{PLANET_GLYPH[c.bodyA] ?? ''}</span> {BODY_NAME[c.bodyA] ?? c.bodyA}
+                <em style={{ color: 'var(--fg-dim)' }}> conjunct </em>
+                <span style={{ color: 'var(--fg-glyph)' }}>{PLANET_GLYPH[c.bodyB] ?? ''}</span> {BODY_NAME[c.bodyB] ?? c.bodyB}
               </span>
-              <span style={{ color: 'var(--fg-muted)', fontSize: 11, whiteSpace: 'nowrap' }}>
-                orb {c.orb.toFixed(2)}°
+              <span className="nm-gloss" style={{ whiteSpace: 'nowrap' }}>
+                orb <span style={{ fontFamily: 'var(--font-mono)', fontStyle: 'normal', fontSize: 13 }}>{c.orb.toFixed(2)}°</span>
               </span>
-            </div>
+            </li>
           ))}
-        </div>
+        </ul>
       ) : (
-        <p style={{ margin: 0, fontSize: 11.5, color: 'var(--fg-dim)', fontFamily: 'var(--font-mono)', fontStyle: 'italic' }}>
-          No conjunction within {HARMONIC_CONJUNCTION_ORB}° orb — not strongly activated in this chart.
+        <p className="nm-gloss" style={{ margin: '6px 0 0' }}>
+          No conjunction within <span style={{ fontFamily: 'var(--font-mono)', fontStyle: 'normal', fontSize: 13 }}>{HARMONIC_CONJUNCTION_ORB}°</span>, so this harmonic is not strongly activated in this chart.
         </p>
       )}
-    </div>
+    </li>
   );
 }
 
@@ -118,41 +104,32 @@ export default function VibrationalPanel({ chart, mode, onInterpret }: Props) {
   const profileSection = () => buildVibrationalProfileSection(profile, chart, mode);
 
   return (
-    <section style={{ border: '1px solid var(--line)', background: 'var(--bg-raised)', overflow: 'hidden' }}>
-      <div style={{
-        padding: '14px 20px 13px', borderBottom: '1px solid var(--line)',
-        display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap',
-      }}>
-        <p style={{ margin: 0, fontFamily: 'var(--font-mono)', fontSize: 11.5, color: 'var(--fg-muted)', lineHeight: 1.6, maxWidth: 620 }}>
-          This is real, exact math — computed from the same ephemeris data as the rest of your chart, not a metaphor.
+    <section>
+      <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 20, flexWrap: 'wrap', padding: '0 0 12px' }}>
+        <p className="nm-gloss" style={{ margin: 0 }}>
+          Reckoned from the same ephemeris positions as the Western chart, with a flat{' '}
+          <span style={{ fontFamily: 'var(--font-mono)', fontStyle: 'normal', fontSize: 13 }}>{HARMONIC_CONJUNCTION_ORB}°</span> orb in every harmonic.
+          {dominant && dominant.strength > 0 && <> Strongest: the {ordinal(dominant.number)} harmonic.</>}
         </p>
-        {dominant && dominant.strength > 0 && (
-          <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10, letterSpacing: '0.08em', color: 'var(--fg-dim)', whiteSpace: 'nowrap' }}>
-            Dominant: {ordinal(dominant.number)} harmonic
-          </span>
-        )}
+        <InterpretButton section={profileSection()} onInterpret={onInterpret} />
       </div>
 
-      <div style={{ padding: '14px 20px' }}>
-        <Disclosure label="How the math works">
-          <p style={{ margin: '0 0 10px', fontSize: 13, lineHeight: 1.7 }}>
+      <div style={{ borderTop: '1px solid var(--line)', padding: '12px 0' }}>
+        <Disclosure label="How the harmonics are computed">
+          <p style={{ margin: '0 0 10px' }}>
             Harmonic astrology was pioneered by John Addey and later developed into &ldquo;Vibrational Astrology&rdquo; by David Cochrane. The technique is simple to state and exact to compute: take every planet&apos;s ecliptic longitude, multiply it by a whole number N (the &ldquo;harmonic&rdquo;), and reduce the result modulo 360°. Any aspect of order N in your natal chart — a trine in the 3rd harmonic, a quintile in the 5th — collapses into an exact <strong>conjunction</strong> in that harmonic chart. A tight conjunction there means two planets share a genuine, precise Nth-harmonic relationship in your birth data.
           </p>
-          <p style={{ margin: 0, fontSize: 13, lineHeight: 1.7 }}>
+          <p style={{ margin: 0 }}>
             A tighter orb represents a stronger &ldquo;current.&rdquo; There&apos;s no single universally published orb standard for harmonic conjunctions — practitioners vary this by preference — so this reading uses a conservative, flat {HARMONIC_CONJUNCTION_ORB}° orb across every harmonic below rather than presenting one convention as an absolute rule.
           </p>
         </Disclosure>
       </div>
 
-      <div style={{ padding: '0 20px 8px', display: 'flex', justifyContent: 'flex-end' }}>
-        <InterpretButton section={profileSection()} onInterpret={onInterpret} />
-      </div>
-
-      <div style={{ padding: '4px 20px 18px' }}>
+      <ul style={{ margin: 0, padding: 0, listStyle: 'none', borderBottom: '1px solid var(--line)' }}>
         {profile.map(h => (
-          <HarmonicCard key={h.number} harmonic={h} chart={chart} mode={mode} onInterpret={onInterpret} />
+          <HarmonicRow key={h.number} harmonic={h} chart={chart} mode={mode} onInterpret={onInterpret} />
         ))}
-      </div>
+      </ul>
     </section>
   );
 }

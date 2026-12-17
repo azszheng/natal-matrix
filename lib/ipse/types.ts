@@ -48,7 +48,7 @@ export type SectStatus = 'in_sect' | 'contrary_to_sect' | 'neutral';
 export type AstroFactor = {
   label: string; // "Mercury square Uranus (2.1 deg orb)"
   system: IPSESystem;
-  weight: number; // 0-1, internal only -- never shown raw to the user
+  weight: number; // 0-1, internal only — never shown raw to the user
   polarity: Polarity;
   sourcePlanet?: BodyId;
   sourceHouse?: number;

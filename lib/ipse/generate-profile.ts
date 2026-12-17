@@ -28,8 +28,8 @@ function hasWesternChartData(chart: NatalChart | null | undefined): boolean {
 const SECTION_TITLE = 'IPSE Profile';
 const SECTION_SUBTITLE = 'How you think, execute, find meaning, and process emotion';
 const INTRO = 'IPSE describes four complementary forms of intelligence: Intellectual, Practical, Spiritual, and Emotional. It is not an IQ test or a ranking of how intelligent you are. Instead, it explores how different forms of intelligence are expressed, where your natural strengths lie, what can interfere with their expression, and the conditions under which they work best.';
-const DISCLAIMER = 'IPSE describes styles, capacities, and conditions for expression -- it does not measure intelligence, ability, fixed potential, or personal worth.';
-const MINOR_SUBTITLE = "Supportive insight into a child's natural learning, feeling, and growth patterns -- not a measure of ability or potential.";
+const DISCLAIMER = 'IPSE describes styles, capacities, and conditions for expression — it does not measure intelligence, ability, fixed potential, or personal worth.';
+const MINOR_SUBTITLE = "Supportive insight into a child's natural learning, feeling, and growth patterns — not a measure of ability or potential.";
 const MINOR_DISCLAIMER = 'This profile is for supportive reflection only. It does not measure intelligence, ability, personality, or potential. Children should never be labeled, limited, compared, or judged based on a chart. A chart is a symbolic map. A child is a living person. Always trust the child in front of you more than any interpretation.';
 
 function levelOrdinal(level: CapacityLevel): number {
@@ -64,13 +64,13 @@ function describePattern(domains: IPSEDomainProfile[], pattern: IPSEOverallPatte
     case 'intellect-led': case 'practicality-led': case 'spirit-led': case 'emotion-led':
       return `${name(top)}-led, with ${name(second)} offering support.`;
     case 'dual-led':
-      return `Dual-led -- ${name(top)} and ${name(second)} work closely together rather than one leading alone.`;
+      return `Dual-led — ${name(top)} and ${name(second)} work closely together rather than one leading alone.`;
     case 'blended':
-      return 'Blended rather than dominated by one mode -- all four forms of intelligence have meaningful presence.';
+      return 'Blended rather than dominated by one mode — all four forms of intelligence have meaningful presence.';
     case 'polarized':
-      return `Polarized -- ${name(top)} and ${name(second)} are much more emphasized than ${name(third)} and ${name(fourth)}.`;
+      return `Polarized — ${name(top)} and ${name(second)} are much more emphasized than ${name(third)} and ${name(fourth)}.`;
     case 'subtle':
-      return 'Subtle overall -- no single form strongly dominates; these capacities may develop through lived experience more than one obvious chart signature.';
+      return 'Subtle overall — no single form strongly dominates; these capacities may develop through lived experience more than one obvious chart signature.';
   }
 }
 

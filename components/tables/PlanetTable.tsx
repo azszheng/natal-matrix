@@ -1,3 +1,4 @@
+import { ArrowRightIcon } from '@/components/ui/Icon';
 import type { NatalChart, BodyId } from '@/lib/astro/types';
 import { toDMS, signLabel, ASPECT_COLOR } from './tableUtils';
 import { PLANET_GLYPH } from '@/components/charts/glyphs';
@@ -19,8 +20,8 @@ const BODY_NAME: Record<string, string> = {
 };
 
 const DIGNITY_COLOR: Record<string, string> = {
-  domicile:   'var(--aspect-harmonious)',
-  exaltation: 'var(--aspect-harmonious)',
+  domicile:   'var(--fg)',
+  exaltation: 'var(--fg)',
   detriment:  'var(--aspect-dynamic)',
   fall:       'var(--aspect-dynamic)',
   peregrine:  'var(--fg-dim)',
@@ -75,12 +76,12 @@ export default function PlanetTable({ chart, onInterpret }: { chart: NatalChart;
                   {body.house}
                 </td>
                 {/* Dignity */}
-                <td style={{ ...td, color: digLabel ? DIGNITY_COLOR[digLabel] : 'var(--fg-dim)' }}>
+                <td style={{ ...td, fontFamily: 'var(--font-display)', fontStyle: digLabel && digLabel !== 'peregrine' ? 'italic' : 'normal', color: digLabel ? DIGNITY_COLOR[digLabel] : 'var(--fg-dim)' }}>
                   {digLabel ? digLabel.charAt(0).toUpperCase() + digLabel.slice(1) : '—'}
                 </td>
                 {onInterpret && (
-                  <td style={{ ...td, textAlign: 'right', paddingRight: 14, color: 'var(--fg-dim)', fontSize: 11, fontFamily: 'var(--font-mono)' }}>
-                    →
+                  <td style={{ ...td, textAlign: 'right', paddingRight: 14, color: 'var(--fg-dim)' }}>
+                    <ArrowRightIcon />
                   </td>
                 )}
               </tr>
