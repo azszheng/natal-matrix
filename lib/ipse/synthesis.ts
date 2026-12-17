@@ -31,9 +31,9 @@ export function crossDomainSynthesis(domains: IPSEDomainProfile[]): string[] {
       notes.push('Vision may outpace implementation: conceptual ability here likely runs ahead of how consistently it gets turned into finished, real-world results.');
       I.crossDomainNote = 'Your Intellectual Intelligence is stronger than your execution consistency, so ideas may develop faster than they are implemented.';
     } else if (isHigh(I.capacity.level) && isHigh(P.capacity.level)) {
-      notes.push('Builder-Thinker pattern: real capacity to both conceptualize a system and actually execute it — ideas here are not just theoretical.');
+      notes.push('Builder-Thinker pattern: real capacity to both conceptualize a system and actually execute it -- ideas here are not just theoretical.');
     } else if (!isHigh(I.capacity.level) && isHigh(P.capacity.level)) {
-      notes.push('Operational achiever pattern: results here are more likely to come through consistency and resourcefulness than through conceptual complexity — and that is a genuinely different, equally real form of intelligence.');
+      notes.push('Operational achiever pattern: results here are more likely to come through consistency and resourcefulness than through conceptual complexity -- and that is a genuinely different, equally real form of intelligence.');
     }
   }
 
@@ -42,7 +42,7 @@ export function crossDomainSynthesis(domains: IPSEDomainProfile[]): string[] {
   }
 
   if (S && E && isHigh(S.capacity.level) && isHigh(E.capacity.level)) {
-    notes.push('Experiential, empathic meaning-maker pattern: meaning and feeling are tightly linked here — insight tends to arrive through direct experience rather than abstraction.');
+    notes.push('Experiential, empathic meaning-maker pattern: meaning and feeling are tightly linked here -- insight tends to arrive through direct experience rather than abstraction.');
   }
 
   if (E && P && isHigh(E.capacity.level) && isHigh(P.capacity.level)) {
@@ -50,7 +50,7 @@ export function crossDomainSynthesis(domains: IPSEDomainProfile[]): string[] {
   }
 
   if (I && E && isHigh(I.capacity.level) && (E.capacity.level === 'less_emphasized' || isVariable(E.expression.ease))) {
-    notes.push('Systems and logic may be easier to hold with confidence here than emotional ambiguity — not a deficit, just a difference in which kind of complexity feels more native.');
+    notes.push('Systems and logic may be easier to hold with confidence here than emotional ambiguity -- not a deficit, just a difference in which kind of complexity feels more native.');
   }
 
   return notes;

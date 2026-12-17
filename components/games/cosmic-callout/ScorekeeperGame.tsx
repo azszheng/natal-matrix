@@ -14,7 +14,7 @@ import Confirm from './Confirm';
 import PlayerChoices from './PlayerChoices';
 import SocialProfiles from './SocialProfiles';
 import { DeckField, RoundsField } from './Settings';
-import Disclosure from '@/components/ui/Disclosure';
+import Disclosure from './Disclosure';
 
 // Scorekeeper mode: one device, passed around or held by one person. Every
 // change is saved to this browser, so a refresh picks up where play stopped.

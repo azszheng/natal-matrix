@@ -1,38 +1,30 @@
 @import "tailwindcss";
 
 :root {
-  /* Night Folio: oak-gall ink-dark vellum, gold leaf rules, vermilion
-     rubrics, lapis only in the sky frieze. One world for the whole app;
-     day/night lives inside the sky frieze only, never the page. */
-  --bg: #15100c;
-  --bg-raised: #1b1510;
-  --bg-chart: #120e0a;
-  --line: #3a2e22;
-  --line-chart: #4d3d2c;
-  --rule: #2a2018;            /* folio ruling hairline */
-  --fg: #e9dcc0;              /* vellum */
-  --fg-muted: #c4b594;
-  --fg-dim: #a8987c;          /* >= 5:1 on --bg-raised */
-  --fg-glyph: #e2cd96;        /* gilded glyphs */
-  --gold: #c9a14a;            /* gold leaf: rules and frames only */
-  --vermilion: #a83a28;       /* rubric fill (primary action, initials) */
-  --rubric: #e0745c;          /* rubric text on ink, >= 4.5:1 */
-  --lapis: #2c4a7a;           /* sky frieze only */
-  --accent: var(--rubric);
-  --aspect-harmonious: #e9dcc0;
-  --aspect-dynamic: #e0745c;
-  --aspect-neutral: #8f8068;
-  --aspect-minor: #c9a14a;
-  --retro: #c4b594;           /* retrograde is a state, not a warning */
+  /* Celestial Almanac — warm ink night (default) */
+  --bg: #0c0a08;
+  --bg-raised: #14110d;
+  --bg-chart: #100d0a;
+  --line: #2a241b;
+  --line-chart: #3a3225;
+  --fg: #ece4d3;
+  --fg-muted: #b0a48c;
+  --fg-dim: #7c715c;
+  --fg-glyph: #d9b774;
+  --accent: #c9a44c;
+  --aspect-harmonious: #7ba6b8;
+  --aspect-dynamic: #c96a52;
+  --aspect-neutral: #b0a48c;
+  --aspect-minor: #c9a44c;
+  --retro: #c96a52;
 
-  /* typography: Newsreader carries headings, prose and controls;
-     IBM Plex Mono is reserved for numerals, degrees and data */
-  --font-display: var(--font-newsreader), Georgia, 'Songti SC', serif;
-  --font-sans: var(--font-display);
-  --font-mono: var(--font-ibm-plex-mono), ui-monospace, 'PingFang SC', monospace;
+  /* typography — Celestial Almanac stack */
+  --font-sans: var(--font-hanken), system-ui, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  --font-mono: var(--font-ibm-plex-mono), ui-monospace, 'PingFang SC', 'Hiragino Sans GB', monospace;
+  --font-display: var(--font-newsreader), Georgia, serif;
 
   /* layout */
-  --radius: 0px;
+  --radius: 1px;
   --grid: 4px;
 }
 
@@ -57,154 +49,15 @@ html {
 body {
   background-color: var(--bg);
   color: var(--fg);
-  font-family: var(--font-display);
-  font-optical-sizing: auto;
-  font-size: 17px;
+  font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  caret-color: var(--rubric);
-  accent-color: var(--vermilion);
-  scrollbar-color: var(--line-chart) var(--bg);
 }
-
-/* ── Browser surfaces, themed from the folio ─────────────────────────────── */
-
-::selection { background: var(--vermilion); color: var(--fg); }
-:focus-visible { outline: 1px solid var(--gold); outline-offset: 3px; }
-::-webkit-scrollbar { width: 10px; height: 10px; }
-::-webkit-scrollbar-track { background: var(--bg); }
-::-webkit-scrollbar-thumb { background: var(--line-chart); border: 2px solid var(--bg); }
-a { text-underline-offset: 0.18em; text-decoration-thickness: 1px; }
-input::placeholder { color: var(--fg-dim); opacity: 1; }
-button, input, select, textarea { border-radius: 0; }
-
-/* Numerals in data read as tabular figures */
-[style*="--font-mono"], code, td { font-variant-numeric: tabular-nums; }
-
-/* Small tracked uppercase labels were the template signature of the old
-   look. Any remaining inline uppercase label renders as a plain folio
-   label instead: sentence case, serif, readable size. */
-[style*="text-transform: uppercase"], [style*="text-transform:uppercase"] {
-  text-transform: none !important;
-  letter-spacing: 0.005em !important;
-  font-family: var(--font-display) !important;
-  font-size: max(15px, 1em) !important;
-}
-[style*="border-radius: 4px"], [style*="border-radius: 2px"], [style*="border-radius: 3px"],
-[style*="border-radius:4px"], [style*="border-radius:2px"], [style*="border-radius:3px"] { border-radius: 0 !important; }
-
-/* ── Folio primitives ────────────────────────────────────────────────────── */
-
-/* Double gold rule: the frame of every illuminated element */
-.nm-frame {
-  border-top: 1px solid var(--gold);
-  border-bottom: 1px solid var(--gold);
-  box-shadow: inset 0 4px 0 -3px var(--gold), inset 0 -4px 0 -3px var(--gold);
-}
-
-/* Section heading: serif, with a rubricated gloss beside it */
-.nm-h2 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 30px; line-height: 1.15; color: var(--fg); letter-spacing: -0.005em; }
-.nm-gloss { font-family: var(--font-display); font-style: italic; font-size: 15px; color: var(--fg-dim); }
-.nm-rubric { color: var(--rubric); }
-
-/* Primary action: vermilion fill inside a gold hairline */
-.nm-cast {
-  font-family: var(--font-display); font-size: 20px; line-height: 1;
-  color: var(--fg); background: var(--vermilion);
-  border: 1px solid var(--gold); padding: 13px 26px; cursor: pointer;
-  transition: background .2s cubic-bezier(.16,1,.3,1), color .2s;
-}
-.nm-cast:hover:not(:disabled) { background: #8f2f1f; }
-.nm-cast:disabled { background: transparent; color: var(--rubric); border-color: var(--vermilion); cursor: not-allowed; }
-
-/* Quiet text action (Edit, Save, Export) */
-.nm-link {
-  font-family: var(--font-display); font-size: 16px; color: var(--fg-muted);
-  background: none; border: none; padding: 4px 0; cursor: pointer;
-  text-decoration: underline; text-decoration-color: var(--line-chart); text-underline-offset: 0.22em;
-}
-.nm-link:hover { color: var(--fg); text-decoration-color: var(--gold); }
-
-/* Native date and time fields: browser chrome themed into the folio */
-.nm-fill::-webkit-calendar-picker-indicator {
-  cursor: pointer; opacity: 0.85;
-  filter: invert(72%) sepia(46%) saturate(520%) hue-rotate(2deg) brightness(92%);
-}
-.nm-fill[data-empty="true"]:not(:focus)::-webkit-datetime-edit { color: transparent; }
-.nm-fill-dt:focus + .nm-fill-hint { display: none; }
-.nm-fill-hint {
-  position: absolute; left: 4px; bottom: 6px; pointer-events: none;
-  font-family: var(--font-display); font-style: italic; font-size: 20px; color: var(--fg-dim);
-}
-
-/* Fill-in line: an input written into the page */
-.nm-fill {
-  font-family: var(--font-display); font-size: 22px; color: var(--fg);
-  background: transparent; border: none; border-bottom: 1px solid var(--gold);
-  padding: 2px 2px 4px; outline: none; color-scheme: dark; min-width: 0; width: 100%;
-}
-.nm-fill:focus { border-bottom-color: var(--rubric); }
-.nm-fill:focus-visible { outline: none; box-shadow: 0 1px 0 0 var(--rubric); }
-
-/* Interpret: a rubricated word, an invitation rather than a feature badge */
-.nm-interpret {
-  font-family: var(--font-display); font-size: 16px; font-style: italic; color: var(--rubric);
-  background: none; border: 1px solid transparent; border-bottom-color: rgba(224,116,92,0.45);
-  padding: 2px 4px; cursor: pointer; white-space: nowrap; flex-shrink: 0;
-  transition: color .15s, border-color .15s;
-}
-.nm-interpret:hover { color: var(--fg); border-bottom-color: var(--gold); }
-
-/* Chapter tabs: serif words on the rule, the open one rubricated */
-.nm-tab {
-  font-family: var(--font-display); font-size: 18px; color: var(--fg-muted);
-  background: none; border: none; border-bottom: 1px solid transparent;
-  padding: 10px 2px 9px; cursor: pointer; white-space: nowrap;
-  transition: color .15s;
-}
-.nm-tab:hover { color: var(--fg); }
-.nm-tab[aria-current="page"], .nm-tab[aria-selected="true"] { color: var(--rubric); border-bottom-color: var(--rubric); }
-
-/* Folio layout: gloss margin | promise | the written form */
-.nm-folio { display: grid; grid-template-columns: 170px minmax(0, 1fr) minmax(340px, 420px); gap: 44px; align-items: start; }
-.nm-folio-gloss { border-right: 1px solid var(--line); padding-right: 22px; line-height: 1.5; }
-.nm-folio-form { border-left: 1px solid var(--line); padding-left: 36px; }
-.nm-promise { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: clamp(34px, 3.4vw, 48px); line-height: 1.12; letter-spacing: -0.012em; color: var(--fg); text-wrap: balance; }
-.nm-initial {
-  float: left; font-weight: 500; font-size: 2.45em; line-height: 0.86; color: var(--rubric);
-  border: 1px solid var(--gold); box-shadow: inset 0 0 0 3px var(--bg), inset 0 0 0 4px var(--gold);
-  padding: 0.1em 0.16em 0.06em; margin: 0.06em 0.2em 0 0;
-}
-.nm-form { gap: 18px; }
-.nm-lede-narrow { display: none; }
-.nm-lede { clear: both; margin: 0; padding-top: 22px; font-size: 21px; line-height: 1.6; color: var(--fg-muted); max-width: 34em; }
-
-@media (max-width: 1080px) {
-  .nm-folio { grid-template-columns: minmax(0, 1fr) minmax(320px, 400px); gap: 36px; }
-  .nm-folio-gloss { grid-column: 1 / -1; grid-row: 2; border-right: none; border-top: 1px solid var(--line); padding: 18px 0 0; display: flex; gap: 32px; flex-wrap: wrap; }
-  .nm-folio-gloss p { margin: 0 !important; }
-}
-@media (max-width: 720px) {
-  .nm-folio { grid-template-columns: 1fr; gap: 22px; }
-  .nm-folio-form { border-left: none; padding-left: 0; }
-  .nm-folio-gloss { grid-row: auto; order: 3; gap: 14px; }
-  .nm-lede { display: none; }
-  .nm-lede-narrow { display: block; margin: 18px 0 0; font-size: 17px; line-height: 1.5; color: var(--fg-muted); }
-  .nm-hide-narrow { display: none !important; }
-  .nm-form { gap: 10px; }
-  .nm-folio-wrap { padding-top: 22px !important; }
-  .am-masthead { padding-top: 12px !important; padding-bottom: 10px !important; }
-  .nm-promise { font-size: 30px; }
-  .nm-initial { font-size: 2.1em; }
-}
-
-@keyframes nm-ink-in { from { opacity: 0; filter: blur(3px); } to { opacity: 1; filter: blur(0); } }
-@media (prefers-reduced-motion: reduce) { .nm-ink-in { animation: none !important; } }
 
 /* ── Clickable planet rows ───────────────────────────────────────────────────── */
 
 .am-planet-row:hover {
-  background: rgba(201,161,74,0.07) !important;
+  background: rgba(201,164,76,0.06) !important;
 }
 
 /* ── Section nav buttons ────────────────────────────────────────────────────── */
@@ -224,12 +77,17 @@ button, input, select, textarea { border-radius: 0; }
 /* ── Responsive — am-* utility classes ─────────────────────────────────────── */
 
 /* Wheel SVG always scales to container */
-.am-wheel svg { width: 100%; height: auto; max-width: 600px; }
+.am-wheel svg { width: 100%; height: auto; max-width: 460px; }
+
+@keyframes blink {
+  0%, 100% { opacity: 0.6; }
+  50%       { opacity: 0; }
+}
 
 @media (max-width: 720px) {
   /* Tighter gutters on main column and masthead */
-  .am-main    { padding-left: 16px !important; padding-right: 16px !important; }
-  .am-masthead { padding-left: 16px !important; padding-right: 16px !important; }
+  .am-main    { padding-left: 14px !important; padding-right: 14px !important; }
+  .am-masthead { padding-left: 14px !important; padding-right: 14px !important; }
 
   /* Hero strip: collapse vertical space before the sky band */
   .am-hero-pad { padding: 10px 14px 10px !important; }

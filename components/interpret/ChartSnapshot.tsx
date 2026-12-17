@@ -1,7 +1,5 @@
 'use client';
 
-import { friendlyInterpretError } from '@/lib/ai/friendlyError';
-
 import { useState, useEffect, useRef } from 'react';
 import type { NatalChart } from '@/lib/astro/types';
 import { PROMPT_VERSION } from '@/lib/ai/interpretationInput';
@@ -70,7 +68,7 @@ export default function ChartSnapshot({ chart, savedText, onPersist }: Props) {
 
         if (!res.ok) {
           const err = await res.json().catch(() => ({ error: `HTTP ${res.status}` }));
-          setError(friendlyInterpretError(err.error, res.status));
+          setError(err.error ?? `HTTP ${res.status}`);
           setLoading(false);
           return;
         }
@@ -100,7 +98,7 @@ export default function ChartSnapshot({ chart, savedText, onPersist }: Props) {
             }
             try {
               const { token, error: e } = JSON.parse(payload);
-              if (e) { setError(friendlyInterpretError(e)); return; }
+              if (e) { setError(e); return; }
               if (token) {
                 accumulated += token;
                 setText(prev => prev + token);
@@ -110,7 +108,7 @@ export default function ChartSnapshot({ chart, savedText, onPersist }: Props) {
         }
         setDone(true);
       } catch (err) {
-        if ((err as Error).name !== 'AbortError') setError(friendlyInterpretError((err as Error).message));
+        if ((err as Error).name !== 'AbortError') setError((err as Error).message);
       } finally {
         setLoading(false);
       }
@@ -131,14 +129,14 @@ export default function ChartSnapshot({ chart, savedText, onPersist }: Props) {
     <section style={{ padding: '8px 2px 8px', position: 'relative' }}>
       {/* Loading state */}
       {loading && (
-        <p className="nm-gloss" style={{ margin: 0, fontSize: 17 }}>
-          Reading the chart…
+        <p style={{ margin: 0, fontSize: 12, color: 'var(--fg-dim)', fontFamily: 'var(--font-mono)' }}>
+          Reading your chart…
         </p>
       )}
 
       {/* Error state */}
       {error && (
-        <p role="status" style={{ margin: 0, fontSize: 18, color: 'var(--rubric)', fontFamily: 'var(--font-display)', fontStyle: 'italic', maxWidth: 640 }}>
+        <p style={{ margin: 0, fontSize: 12, color: 'var(--aspect-dynamic)', fontFamily: 'var(--font-mono)' }}>
           {error}
         </p>
       )}
@@ -163,19 +161,37 @@ export default function ChartSnapshot({ chart, savedText, onPersist }: Props) {
       {body && (
         <p style={{ margin: 0, fontSize: 16, lineHeight: 1.85, color: 'var(--fg)', maxWidth: 680, opacity: 0.95 }}>
           {dropChar && (
-            <span className="nm-initial" style={{ fontSize: 58, lineHeight: 0.86 }}>
+            <span style={{
+              float: 'left',
+              fontFamily: 'var(--font-display)',
+              fontSize: 62,
+              lineHeight: 0.78,
+              fontWeight: 500,
+              color: 'var(--fg-glyph)',
+              padding: '6px 12px 0 0',
+            }}>
               {dropChar}
             </span>
           )}
           {bodyRest}
+          {/* Blinking cursor while streaming */}
+          {!done && !error && (
+            <span style={{
+              display: 'inline-block', width: 7, height: 14,
+              background: 'var(--accent)', opacity: 0.6,
+              verticalAlign: 'middle', marginLeft: 2,
+              animation: 'blink 1s step-end infinite',
+            }} />
+          )}
         </p>
       )}
 
       {/* Post-stream footer */}
       {done && !error && (
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 22, paddingTop: 16, borderTop: '1px solid var(--line)', clear: 'both' }}>
-          <p className="nm-gloss" style={{ margin: 0 }}>
-            Select any planet, house or aspect below to have it interpreted.
+          <span style={{ color: 'var(--fg-glyph)', fontFamily: 'var(--font-mono)', fontSize: 14 }}>↓</span>
+          <p style={{ margin: 0, fontSize: 12.5, fontFamily: 'var(--font-mono)', color: 'var(--fg-muted)', letterSpacing: '0.02em' }}>
+            Choose a reading style to explore the full depth of your chart
           </p>
         </div>
       )}

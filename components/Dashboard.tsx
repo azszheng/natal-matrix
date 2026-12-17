@@ -29,8 +29,8 @@ import IPSEPanel from '@/components/IPSEPanel';
 import { isMinorChart } from '@/lib/ai/childhoodImprints';
 import ChildhoodImprintsSection from '@/components/childhood/ChildhoodImprintsSection';
 import Disclosure from '@/components/ui/Disclosure';
-import { CaretDownIcon } from '@/components/ui/Icon';
-import { SIGN_GLYPH } from '@/components/charts/glyphs';
+import PinGate from '@/components/ui/PinGate';
+import { SIGN_GLYPH, PLANET_GLYPH } from '@/components/charts/glyphs';
 import { createClient } from '@/lib/supabase/client';
 import type { ResolvedBirth, NatalChart } from '@/lib/astro/types';
 import type { HdChart } from '@/lib/astro/humandesign-constants';
@@ -82,7 +82,7 @@ const TAB_DESC: Record<TableTab, string> = {
   planets:   'Where each planet sat in the sky the moment you were born. The Sun describes your conscious self-expression, the Moon your emotional patterns, Mercury how you think and communicate — the sign colors how that energy expresses, the house shows where it plays out.',
   houses:    'The birth chart is divided into 12 houses, each governing a different area of life — from your appearance (1st) to the subconscious (12th). The house a planet falls in shows where its energy is most active in your day-to-day life.',
   aspects:   'When two planets sit at a precise angle they form an aspect. Trines and sextiles flow easily; squares and oppositions create the tension that drives growth; conjunctions fuse two energies into one.',
-  dignities: 'Each planet has signs where it is at home (Domicile, Exaltation) and signs where it is weakened (Detriment, Fall). Traditional astrology reads this as how readily the planet can act on its significations.',
+  dignities: 'Each planet has signs where it is at home (Domicile, Exaltation) and signs where it struggles (Detriment, Fall). This shapes how cleanly its energy expresses — not better or worse, just easier or harder.',
 };
 
 // Educational copy for the Vedic tab's "Learn More" disclosure — kept as data
@@ -152,10 +152,10 @@ const SIGN_NAME: Record<string, string> = {
 
 function SectionHead({ title, note, action }: { title: string; note?: string; action?: React.ReactNode }) {
   return (
-    <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 18, margin: '44px 0 12px', flexWrap: 'wrap', borderBottom: '1px solid var(--line)', paddingBottom: 10 }}>
-      <h2 className="nm-h2">{title}</h2>
-      <div style={{ display: 'flex', alignItems: 'baseline', gap: 18, marginLeft: 'auto' }}>
-        {note && <span className="nm-gloss">{note}</span>}
+    <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 14, margin: '20px 2px 2px', flexWrap: 'wrap' }}>
+      <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '0.2em', textTransform: 'uppercase', color: 'var(--fg-muted)', whiteSpace: 'nowrap' }}>{title}</span>
+      <div style={{ display: 'flex', alignItems: 'baseline', gap: 14, marginLeft: 'auto' }}>
+        {note && <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10, letterSpacing: '0.08em', color: 'var(--fg-dim)', whiteSpace: 'nowrap' }}>{note}</span>}
         {action}
       </div>
     </div>
@@ -164,22 +164,14 @@ function SectionHead({ title, note, action }: { title: string; note?: string; ac
 
 function PdfExportButton({ onClick, busy }: { onClick: () => void; busy: boolean }) {
   return (
-    <button onClick={onClick} disabled={busy} className="nm-link" style={{ opacity: busy ? 0.6 : 1 }}>
-      {busy ? 'Preparing the PDF…' : 'Export PDF'}
+    <button onClick={onClick} disabled={busy} style={{
+      fontSize: 10, fontFamily: 'var(--font-mono)', textTransform: 'uppercase', letterSpacing: '0.08em',
+      color: 'var(--fg-muted)', background: 'none', border: '1px solid var(--line)', borderRadius: 1,
+      padding: '5px 10px', cursor: busy ? 'default' : 'pointer', whiteSpace: 'nowrap', opacity: busy ? 0.6 : 1,
+    }}>
+      {busy ? 'Preparing…' : '⭳ Export PDF'}
     </button>
   );
-}
-
-function dms(deg: number): string {
-  const d = Math.floor(deg);
-  const m = Math.floor((deg - d) * 60);
-  return `${d}°${String(m).padStart(2, '0')}′`;
-}
-
-function formatBirthDate(date: string, time: string): string {
-  const [y, mo, d] = date.split('-').map(Number);
-  const day = new Date(Date.UTC(y, mo - 1, d)).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
-  return `${day}, ${time}`;
 }
 
 // ── Big Three ─────────────────────────────────────────────────────────────────
@@ -189,25 +181,26 @@ function BigThree({ chart }: { chart: NatalChart }) {
   const moon = chart.western.bodies.moon;
   const asc  = chart.western.bodies.asc;
   const cards = [
-    { role: 'Sun',       body: sun  },
-    { role: 'Moon',      body: moon },
-    { role: 'Ascendant', body: asc  },
+    { role: 'Sun',    sub: 'Core identity', body: sun  },
+    { role: 'Moon',   sub: 'Inner world',   body: moon },
+    { role: 'Rising', sub: 'The mask',      body: asc  },
   ];
   return (
     <div className="am-grid-3" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', borderTop: '1px solid var(--line)', borderBottom: '1px solid var(--line)' }}>
       {cards.map((c, i) => (
-        <div key={c.role} className={`am-big3-cell am-big3-cell-${i}`} style={{ display: 'flex', alignItems: 'center', gap: 18, padding: '22px 24px', borderLeft: i === 0 ? 'none' : '1px solid var(--line)' }}>
-          <span aria-hidden="true" style={{ fontSize: 46, color: 'var(--fg-glyph)', fontFamily: 'var(--font-display)', lineHeight: 1 }}>
+        <div key={c.role} className={`am-big3-cell am-big3-cell-${i}`} style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '20px 22px', borderLeft: i === 0 ? 'none' : '1px solid var(--line)' }}>
+          <span style={{ fontSize: 44, color: 'var(--fg-glyph)', fontFamily: 'serif', lineHeight: 1 }}>
             {SIGN_GLYPH[c.body.sign]}
           </span>
           <div>
-            <p className="nm-gloss" style={{ margin: 0 }}>{c.role} in</p>
-            <p style={{ margin: '2px 0 0', fontFamily: 'var(--font-display)', fontWeight: 500, fontSize: 26, color: 'var(--fg)', lineHeight: 1.05 }}>
+            <p style={{ margin: 0, fontSize: 10, letterSpacing: '0.14em', textTransform: 'uppercase', fontFamily: 'var(--font-mono)', color: 'var(--fg-dim)' }}>
+              {c.role} · {c.sub}
+            </p>
+            <p style={{ margin: '5px 0 0', fontFamily: 'var(--font-display)', fontWeight: 500, fontSize: 22, color: 'var(--fg)', lineHeight: 1.05 }}>
               {SIGN_NAME[c.body.sign]}
             </p>
-            <p style={{ margin: '6px 0 0', fontSize: 13, fontFamily: 'var(--font-mono)', color: 'var(--fg-muted)' }}>
-              {dms(c.body.signDegree)}
-              {c.role !== 'Ascendant' && <span style={{ fontFamily: 'var(--font-display)', fontStyle: 'italic', fontSize: 15, color: 'var(--fg-dim)' }}> in house <span style={{ fontFamily: 'var(--font-mono)', fontStyle: 'normal', fontSize: 13 }}>{c.body.house}</span></span>}
+            <p style={{ margin: '4px 0 0', fontSize: 11.5, fontFamily: 'var(--font-mono)', color: 'var(--fg-muted)' }}>
+              {c.body.signDegree.toFixed(1)}° {SIGN_ABBR[c.body.sign]}{c.role !== 'Rising' ? ` · H${c.body.house}` : ''}
             </p>
           </div>
         </div>
@@ -216,25 +209,41 @@ function BigThree({ chart }: { chart: NatalChart }) {
   );
 }
 
+const SIGN_ABBR: Record<string, string> = {
+  aries: 'Ar', taurus: 'Ta', gemini: 'Ge', cancer: 'Cn', leo: 'Le', virgo: 'Vi',
+  libra: 'Li', scorpio: 'Sc', sagittarius: 'Sg', capricorn: 'Cp', aquarius: 'Aq', pisces: 'Pi',
+};
+
 // ── Top-level section nav ────────────────────────────────────────────────────
 
 type PageSection = 'chart' | 'topics' | 'compare' | 'vedic' | 'vibrational' | 'humandesign' | 'childhood' | 'ipse';
 
 const TOPICS_MENU: { id: PageSection; label: string }[] = [
-  { id: 'topics',    label: 'Life Topics' },
+  { id: 'topics',    label: 'Life Themes' },
   { id: 'childhood', label: 'Childhood'   },
 ];
 
-function SectionNavButton({ label, active, onClick, expanded }: {
-  label: React.ReactNode; active: boolean; onClick: () => void; expanded?: boolean;
+function SectionNavButton({ label, active, secondary, onClick }: {
+  label: string; active: boolean; secondary?: boolean; onClick: () => void;
 }) {
   return (
-    <button onClick={onClick} className="nm-tab" aria-current={active ? 'page' : undefined}
-      aria-expanded={expanded}>{label}</button>
+    <button onClick={onClick} className="am-nav-btn" style={{
+      cursor: 'pointer', whiteSpace: 'nowrap',
+      fontFamily: 'var(--font-mono)', textTransform: 'uppercase', letterSpacing: '0.07em',
+      fontSize: secondary ? 12 : 13,
+      padding: secondary ? '8px 14px' : '9px 16px',
+      borderRadius: 4,
+      border: `1px solid ${active ? 'var(--fg-glyph)' : 'var(--line-chart)'}`,
+      background: active ? 'rgba(201,164,76,0.14)' : 'var(--bg-raised)',
+      color: active ? 'var(--fg-glyph)' : (secondary ? 'var(--fg-dim)' : 'var(--fg-muted)'),
+      fontWeight: active ? 600 : 400,
+      boxShadow: active ? '0 0 0 1px rgba(201,164,76,0.25)' : 'none',
+      transition: 'color 0.12s, border-color 0.12s, background 0.12s',
+    }}>{label}</button>
   );
 }
 
-function SectionNav({ section, onChange, chart, preview }: { section: PageSection; onChange: (s: PageSection) => void; chart: NatalChart; preview: boolean }) {
+function SectionNav({ section, onChange, chart }: { section: PageSection; onChange: (s: PageSection) => void; chart: NatalChart }) {
   const [topicsOpen, setTopicsOpen] = useState(false);
   const topicsRef = useRef<HTMLDivElement>(null);
   const topicsActive = section === 'topics' || section === 'childhood';
@@ -249,17 +258,17 @@ function SectionNav({ section, onChange, chart, preview }: { section: PageSectio
   }, []);
 
   return (
-    <nav aria-label="Chart sections" style={{ display: 'flex', alignItems: 'flex-end', columnGap: 26, rowGap: 0, flexWrap: 'wrap', borderBottom: '1px solid var(--gold)', marginTop: 8 }}>
+    <nav style={{ display: 'flex', alignItems: 'center', gap: 7, flexWrap: 'wrap', padding: '2px 2px 4px' }}>
       <SectionNavButton label="Western" active={section === 'chart'} onClick={() => onChange('chart')} />
       <SectionNavButton label="Vedic" active={section === 'vedic'} onClick={() => onChange('vedic')} />
 
       <div ref={topicsRef} style={{ position: 'relative' }}>
-        <SectionNavButton label={<span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, whiteSpace: 'nowrap' }}>Topics <CaretDownIcon /></span>} active={topicsActive} expanded={topicsOpen} onClick={() => setTopicsOpen(o => !o)} />
+        <SectionNavButton label="Topics" active={topicsActive} onClick={() => setTopicsOpen(o => !o)} />
         {topicsOpen && (
           <div style={{
             position: 'absolute', top: '100%', left: 0, marginTop: 4, zIndex: 10, minWidth: 160,
             display: 'flex', flexDirection: 'column',
-            border: '1px solid var(--gold)', background: 'var(--bg-raised)', boxShadow: '0 12px 28px rgba(0,0,0,0.45)',
+            border: '1px solid var(--line)', background: 'var(--bg-raised)', boxShadow: '0 6px 18px rgba(0,0,0,0.25)',
           }}>
             {TOPICS_MENU.map((item, i) => {
               const isSelected = section === item.id;
@@ -268,10 +277,11 @@ function SectionNav({ section, onChange, chart, preview }: { section: PageSectio
                   textAlign: 'left', cursor: 'pointer', whiteSpace: 'nowrap',
                   padding: '10px 14px',
                   borderTop: 'none', borderRight: 'none', borderBottom: i < TOPICS_MENU.length - 1 ? '1px solid var(--line)' : 'none',
-                  borderLeft: 'none',
-                  background: 'transparent',
-                  fontFamily: 'var(--font-display)', fontSize: 17,
-                  color: isSelected ? 'var(--rubric)' : 'var(--fg-muted)',
+                  borderLeft: isSelected ? '3px solid var(--fg-glyph)' : '3px solid transparent',
+                  background: isSelected ? 'rgba(201,164,76,0.18)' : 'transparent',
+                  fontFamily: 'var(--font-mono)', fontSize: 11, textTransform: 'uppercase', letterSpacing: '0.06em',
+                  fontWeight: isSelected ? 700 : 400,
+                  color: isSelected ? 'var(--fg-glyph)' : 'var(--fg-muted)',
                 }}>{item.label}</button>
               );
             })}
@@ -279,8 +289,8 @@ function SectionNav({ section, onChange, chart, preview }: { section: PageSectio
         )}
       </div>
 
-      {preview && <SectionNavButton label="Compatibility" active={section === 'compare'} onClick={() => onChange('compare')} />}
-      {preview && <SectionNavButton label="Human Design" active={section === 'humandesign'} onClick={() => onChange('humandesign')} />}
+      <SectionNavButton label="Compatibility" active={section === 'compare'} onClick={() => onChange('compare')} />
+      <SectionNavButton label="Human Design" active={section === 'humandesign'} onClick={() => onChange('humandesign')} />
       <SectionNavButton label="Vibrational" active={section === 'vibrational'} onClick={() => onChange('vibrational')} />
       <SectionNavButton label={ipseLabel} active={section === 'ipse'} onClick={() => onChange('ipse')} />
     </nav>
@@ -301,25 +311,38 @@ function FeatureCard({
 }) {
   return (
     <div style={{
-      borderTop: '1px solid var(--line)', borderBottom: '1px solid var(--line)', padding: '20px 0',
+      border: '1px solid var(--line)', background: 'var(--bg-raised)', padding: '18px 20px',
       display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 20, flexWrap: 'wrap',
     }}>
       <div style={{ flex: '1 1 260px' }}>
         {tag && (
-          <span className="nm-gloss" style={{ display: 'inline-block', marginBottom: 6 }}>{tag}</span>
+          <span style={{ fontFamily: 'var(--font-mono)', fontSize: 9.5, letterSpacing: '0.08em', color: 'var(--fg-dim)', textTransform: 'uppercase', border: '1px solid var(--line)', padding: '2px 8px', display: 'inline-block', marginBottom: 8 }}>
+            {tag}
+          </span>
         )}
-        <p style={{ margin: '0 0 6px', fontFamily: 'var(--font-display)', fontSize: 22, fontWeight: 500, color: 'var(--fg)' }}>
+        <p style={{ margin: '0 0 6px', fontFamily: 'var(--font-display)', fontSize: 15, fontWeight: 500, color: 'var(--fg)' }}>
           {title}
         </p>
-        <p style={{ margin: '0 0 10px', fontFamily: 'var(--font-display)', fontSize: 17, color: 'var(--fg-muted)', lineHeight: 1.55, maxWidth: 620 }}>
+        <p style={{ margin: '0 0 10px', fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--fg-dim)', lineHeight: 1.6 }}>
           {description}
         </p>
         {tags && (
-          <p className="nm-gloss" style={{ margin: 0 }}>Includes {tags.join(', ').toLowerCase()}.</p>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
+            {tags.map(t => (
+              <span key={t} style={{ fontFamily: 'var(--font-mono)', fontSize: 9.5, letterSpacing: '0.08em', color: 'var(--fg-dim)', border: '1px solid var(--line)', padding: '2px 8px', textTransform: 'uppercase' }}>
+                {t}
+              </span>
+            ))}
+          </div>
         )}
       </div>
-      <button onClick={onOpen} className="nm-cast" style={{ flexShrink: 0, alignSelf: 'flex-start', fontSize: 17, padding: '10px 20px' }}>
-        {ctaLabel ?? 'Open'}
+      <button onClick={onOpen} style={{
+        flexShrink: 0, alignSelf: 'flex-start',
+        fontSize: 11, fontFamily: 'var(--font-mono)', textTransform: 'uppercase',
+        letterSpacing: '0.08em', color: 'var(--fg-muted)', background: 'transparent',
+        border: '1px solid var(--line)', borderRadius: 1, padding: '8px 16px', cursor: 'pointer',
+      }}>
+        {ctaLabel ?? 'Open →'}
       </button>
     </div>
   );
@@ -337,21 +360,6 @@ export default function Dashboard({ initialLoggedIn = false }: { initialLoggedIn
   const [hdDrawerOpen, setHdDrawerOpen] = useState(false);
   const [formOpen,  setFormOpen]  = useState(true);
   const [section,   setSection]   = useState<PageSection>('chart');
-  // Sections under testing appear only for browsers the server has granted
-  // preview access (see app/api/preview). A tester opens /?preview=<code> once.
-  const [preview, setPreview] = useState(false);
-  useEffect(() => {
-    const url = new URL(window.location.href);
-    const code = url.searchParams.get('preview');
-    const req = code
-      ? fetch('/api/preview', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code }) })
-      : fetch('/api/preview');
-    if (code) {
-      url.searchParams.delete('preview');
-      window.history.replaceState(null, '', url.pathname + url.search + url.hash);
-    }
-    req.then(r => r.json()).then(d => setPreview(!!d.access)).catch(() => {});
-  }, []);
   const [tab,       setTab]       = useState<TableTab>('planets');
   const [modal,     setModal]     = useState<ModalId | null>(null);
   const [interpSection,  setInterpSection]  = useState<InterpretSection | null>(null);
@@ -367,6 +375,7 @@ export default function Dashboard({ initialLoggedIn = false }: { initialLoggedIn
   const [savedChartId, setSavedChartId] = useState<number | null>(null);
   const [savedCharts,  setSavedCharts]  = useState<SavedChart[]>([]);
   const [printTarget,  setPrintTarget]  = useState<'tropical' | 'vedic' | null>(null);
+  const [todaySkyReady, setTodaySkyReady] = useState(false);
 
   async function loadChartInterpretations(chartId: number) {
     try {
@@ -562,106 +571,94 @@ export default function Dashboard({ initialLoggedIn = false }: { initialLoggedIn
     fetchHdChart(b);
   }
 
+  // ── Styles ──
+  const barBtn = (primary: boolean): React.CSSProperties => ({
+    fontSize: 10.5, fontFamily: 'var(--font-mono)', textTransform: 'uppercase',
+    letterSpacing: '0.08em',
+    color: primary ? 'var(--fg-glyph)' : 'var(--fg-muted)',
+    background: 'none',
+    border: `1px solid ${primary ? 'var(--fg-glyph)' : 'var(--line)'}`,
+    borderRadius: 1, padding: '6px 14px', cursor: 'pointer',
+  });
+
   return (
     <>
     <div className="flex-1 w-full am-app-shell" style={{ display: 'flex', flexDirection: 'column' }}>
 
-      {/* ── Frieze: the sky now on arrival, the birth sky once cast ── */}
-      {chart ? <BirthAtmosphereHero chart={chart} /> : <TodaySky />}
-
-      {/* ── Folio: the promise and the birth form, written into the page ── */}
-      {(!chart || formOpen) && (
-        <section className="am-main nm-folio-wrap" style={{ maxWidth: 1240, width: '100%', margin: '0 auto', padding: '36px 40px 72px' }}>
-          <div className="nm-folio">
-            <aside className="nm-gloss nm-folio-gloss" aria-label="How charts are reckoned">
-              <p style={{ margin: 0 }}><span className="nm-rubric" style={{ fontStyle: 'normal' }}>Reckoned by</span><br />the Swiss Ephemeris, to the second of arc</p>
-              <p style={{ margin: '18px 0 0' }}><span className="nm-rubric" style={{ fontStyle: 'normal' }}>Traditions</span><br />tropical and Lahiri sidereal, read side by side</p>
-              <p style={{ margin: '18px 0 0' }}><span className="nm-rubric" style={{ fontStyle: 'normal' }}>From the same moment</span><br />{preview ? 'Human Design, vibrational harmonics, IPSE' : 'vibrational harmonics, IPSE'}</p>
-            </aside>
-            <div className="nm-folio-promise">
-              <h1 className="nm-promise">
-                <span className="nm-initial" aria-hidden="true">{chart ? 'R' : 'Y'}</span>
-                <span className="sr-only">{chart ? 'R' : 'Y'}</span>{chart ? 'ecast the chart with corrected birth details.' : 'our birth sky, read in two traditions and drawn to the second of arc.'}
-              </h1>
-              {!chart && (
-                <p className="nm-lede">
-                  Western and Vedic charts side by side, with every other system reckoned from the same moment.
-                  Interpretations are written only when you ask for them.
-                </p>
-              )}
-            </div>
-            <div className="nm-folio-form">
-              <BirthForm onResolved={handleResolved} initial={chart ? birth : null} onCancel={chart ? () => setFormOpen(false) : undefined} />
-              {!chart && (
-                <p className="nm-lede-narrow">Western and Vedic side by side. Interpretations are written only when you ask.</p>
-              )}
-            </div>
-          </div>
-        </section>
-      )}
+      {/* ── Full-bleed Hero (atmosphere + sky band) ── */}
+      {chart ? <BirthAtmosphereHero chart={chart} /> : <TodaySky onReady={() => setTodaySkyReady(true)} />}
 
       {/* ── Content column ── */}
       <main className="am-main" style={{
-        maxWidth: 1240, width: '100%', margin: '0 auto',
-        padding: '0 40px 96px',
-        marginTop: 0,
+        maxWidth: 1040, width: '100%', margin: '0 auto',
+        padding: '0 28px 72px',
+        marginTop: (chart || todaySkyReady) ? 24 : 32,
         position: 'relative', zIndex: 3,
         display: 'flex', flexDirection: 'column', gap: 10,
       }}>
 
-        {/* Birth line */}
-        {chart && birth && !formOpen && (
-          <section style={{ borderBottom: '1px solid var(--line)', padding: '16px 0', display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 14, flexWrap: 'wrap' }}>
-            <p style={{ margin: 0, fontSize: 18, color: 'var(--fg-muted)', fontFamily: 'var(--font-display)', lineHeight: 1.5 }}>
-              {birth.name ? <span style={{ color: 'var(--fg)' }}>{birth.name} · </span> : null}
-              {formatBirthDate(birth.date, birth.time)}
+        {/* Birth bar / form */}
+        {chart && birth && !formOpen ? (
+          <section style={{ borderTop: '1px solid var(--line)', borderBottom: '1px solid var(--line)', padding: '13px 18px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', background: 'var(--bg)' }}>
+            <span style={{ fontSize: 12, color: 'var(--fg-muted)', fontFamily: 'var(--font-mono)', lineHeight: 1.5 }}>
+              {SIGN_GLYPH[chart.western.bodies.sun.sign]}︎ {SIGN_NAME[chart.western.bodies.sun.sign]} Sun
+              {' · '}{SIGN_GLYPH[chart.western.bodies.moon.sign]}︎ {SIGN_NAME[chart.western.bodies.moon.sign]} Moon
+              {' · '}{SIGN_GLYPH[chart.western.bodies.asc.sign]}︎ {SIGN_NAME[chart.western.bodies.asc.sign]} rising
+              {' · '}{birth.date}
               {(birth.city || birth.region) && ` · ${[birth.city, birth.region].filter(Boolean).join(', ')}`}
-            </p>
-            <div style={{ display: 'flex', gap: 22, alignItems: 'baseline' }}>
+            </span>
+            <div style={{ display: 'flex', gap: 8 }}>
               {isLoggedIn && saveStatus !== 'saved' && (
-                <button onClick={saveChart} disabled={saveStatus === 'saving'} className="nm-link">
-                  {saveStatus === 'saving' ? 'Saving…' : saveStatus === 'error' ? 'Saving failed. Try again' : 'Save this chart'}
+                <button onClick={saveChart} disabled={saveStatus === 'saving'} style={barBtn(true)}>
+                  {saveStatus === 'saving' ? 'Saving…' : saveStatus === 'error' ? 'Retry' : 'Save'}
                 </button>
               )}
-              {saveStatus === 'saved' && <span className="nm-gloss">Saved to your charts</span>}
-              <button onClick={() => setFormOpen(true)} className="nm-link">Edit birth details</button>
+              {saveStatus === 'saved' && (
+                <span style={{ ...barBtn(false), cursor: 'default', opacity: 0.6 }}>✓ Saved</span>
+              )}
+              <button onClick={() => setFormOpen(true)} style={barBtn(false)}>Edit</button>
             </div>
+          </section>
+        ) : (
+          <section style={{ border: '1px solid var(--line)', background: 'var(--bg-raised)', padding: '20px 24px', marginTop: chart ? 0 : 0 }}>
+            <p style={{ margin: '0 0 18px', fontSize: 20, fontFamily: 'var(--font-display)', fontWeight: 600, letterSpacing: '0.01em', color: 'var(--fg)' }}>Birth Data</p>
+            <BirthForm onResolved={handleResolved} />
           </section>
         )}
 
-        {chart && !formOpen && (
+        {chart && (
           <>
-            <SectionNav section={section} onChange={setSection} chart={chart} preview={preview} />
+            <SectionNav section={section} onChange={setSection} chart={chart} />
 
             {section === 'chart' && (
               <>
                 {/* Introduction */}
                 <SectionHead title="Western Astrology" note="Tropical zodiac · Placidus houses" />
-                <p style={{ margin: '4px 0 12px', fontSize: 19, color: 'var(--fg-muted)', fontFamily: 'var(--font-display)', lineHeight: 1.6, maxWidth: 680 }}>
+                <p style={{ margin: '4px 2px 10px', fontSize: 15, color: 'var(--fg-muted)', fontFamily: 'var(--font-sans)', lineHeight: 1.65, maxWidth: 640 }}>
                   Western astrology is the system most widely practiced across Europe and the Americas, built on the tropical zodiac — twelve signs measured from the spring equinox rather than from the fixed positions of background stars. Its natal chart maps exactly where the Sun, Moon, and planets stood against this zodiac, and against the twelve houses fixed by your precise birth time and location, at the moment you were born.
                 </p>
-                <p style={{ margin: '0 0 16px', fontSize: 19, color: 'var(--fg-muted)', fontFamily: 'var(--font-display)', lineHeight: 1.6, maxWidth: 680 }}>
+                <p style={{ margin: '0 2px 14px', fontSize: 15, color: 'var(--fg-muted)', fontFamily: 'var(--font-sans)', lineHeight: 1.65, maxWidth: 640 }}>
                   Everything below — the Big Three, the chart wheel, and the detailed tables — is read from that same chart, through the lens this system is built for: personality, psychological pattern, and the way someone relates to themselves and others.
                 </p>
 
-                <div style={{ borderTop: '1px solid var(--line)', borderBottom: '1px solid var(--line)', padding: '12px 0', margin: '0 0 16px' }}>
-                  <Disclosure label="More on how a Western chart is built">
-                    <p style={{ margin: '0 0 12px', fontFamily: 'var(--font-display)', fontWeight: 500, fontSize: 21, color: 'var(--fg)' }}>
+                <div style={{ border: '1px solid var(--line)', background: 'var(--bg-raised)', padding: '14px 18px', margin: '0 0 16px' }}>
+                  <Disclosure label="Learn More About Western Astrology">
+                    <p style={{ margin: '0 0 12px', fontFamily: 'var(--font-display)', fontWeight: 500, fontSize: 15, color: 'var(--fg)' }}>
                       {WESTERN_LEARN_MORE.heading}
                     </p>
                     {WESTERN_LEARN_MORE.intro.map((para, i) => (
-                      <p key={i} style={{ margin: '0 0 12px', fontSize: 17, lineHeight: 1.7 }}>{para}</p>
+                      <p key={i} style={{ margin: '0 0 12px', fontSize: 13, lineHeight: 1.7 }}>{para}</p>
                     ))}
-                    <p style={{ margin: '0 0 8px', fontSize: 17, lineHeight: 1.7 }}>{WESTERN_LEARN_MORE.listIntro}</p>
+                    <p style={{ margin: '0 0 8px', fontSize: 13, lineHeight: 1.7 }}>{WESTERN_LEARN_MORE.listIntro}</p>
                     <ul style={{ margin: '0 0 16px', padding: '0 0 0 18px', display: 'flex', flexDirection: 'column', gap: 9 }}>
                       {WESTERN_LEARN_MORE.items.map(item => (
-                        <li key={item.term} style={{ fontSize: 17, lineHeight: 1.7 }}>
+                        <li key={item.term} style={{ fontSize: 13, lineHeight: 1.7 }}>
                           <strong>{item.term}:</strong> {item.description}
                         </li>
                       ))}
                     </ul>
                     {WESTERN_LEARN_MORE.outro.map((para, i) => (
-                      <p key={i} style={{ margin: i === 0 ? '0 0 12px' : 0, fontSize: 17, lineHeight: 1.7 }}>{para}</p>
+                      <p key={i} style={{ margin: i === 0 ? '0 0 12px' : 0, fontSize: 13, lineHeight: 1.7 }}>{para}</p>
                     ))}
                   </Disclosure>
                 </div>
@@ -677,13 +674,13 @@ export default function Dashboard({ initialLoggedIn = false }: { initialLoggedIn
                   note="Western · Tropical · Placidus"
                   action={<PdfExportButton busy={printTarget === 'tropical'} onClick={() => setPrintTarget('tropical')} />}
                 />
-                <section>
-                  <div style={{ padding: '10px 0 16px' }}>
-                    <p className="nm-gloss" style={{ margin: '0 0 14px', textAlign: 'center' }}>
-                      Select a sign or house to read about it; select a planet to have it interpreted.
+                <section style={{ border: '1px solid var(--line)', background: 'var(--bg-raised)', overflow: 'hidden' }}>
+                  <div style={{ padding: '22px 22px 16px' }}>
+                    <p style={{ margin: '0 0 14px', textAlign: 'center', fontSize: 11, color: 'var(--fg-dim)', fontFamily: 'var(--font-mono)', letterSpacing: '0.04em' }}>
+                      Click any sign, house, or planet to explore what it means
                     </p>
                     <div style={{ display: 'flex', justifyContent: 'center', padding: '0 0 18px' }}>
-                      <div className="am-wheel" style={{ maxWidth: 600, width: '100%' }}>
+                      <div className="am-wheel" style={{ maxWidth: 460, width: '100%' }}>
                         <WesternWheel chart={chart} onInterpret={setInterpSection} />
                       </div>
                     </div>
@@ -697,7 +694,7 @@ export default function Dashboard({ initialLoggedIn = false }: { initialLoggedIn
                       ].map(l => (
                         <div key={l.label} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                           <span style={{ width: 20, height: 2, background: l.color, flexShrink: 0, display: 'inline-block' }} />
-                          <span style={{ fontSize: 15, color: 'var(--fg-muted)', fontFamily: 'var(--font-display)' }}>{l.label}</span>
+                          <span style={{ fontSize: 11, color: 'var(--fg-muted)', fontFamily: 'var(--font-mono)' }}>{l.label}</span>
                         </div>
                       ))}
                     </div>
@@ -716,28 +713,33 @@ export default function Dashboard({ initialLoggedIn = false }: { initialLoggedIn
                 />
 
                 {/* Reading style — compact, no section header of its own */}
-                <section style={{ padding: '18px 0 2px', display: 'flex', flexDirection: 'column', gap: 12 }}>
+                <section style={{ padding: '4px 2px 2px', display: 'flex', flexDirection: 'column', gap: 10 }}>
                   <ModeSelector mode={interpMode} onChange={handleModeChange} />
                   <ProviderSelector value={interpProvider} onChange={setInterpProvider} />
                 </section>
 
                 {/* The Tables */}
                 <SectionHead title="The Tables" note="Ephemeris data" />
-                <section>
+                <section style={{ border: '1px solid var(--line)', background: 'var(--bg-raised)', overflow: 'hidden' }}>
                   {/* Tab bar */}
-                  <div role="tablist" aria-label="Ephemeris tables" style={{ display: 'flex', gap: 24, borderBottom: '1px solid var(--line)', overflowX: 'auto' }}>
+                  <div style={{ display: 'flex', borderBottom: '1px solid var(--line)', padding: '0 8px', overflowX: 'auto' }}>
                     {TABS.map(t => (
-                      <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)} className="nm-tab">{t.label}</button>
+                      <button key={t.id} onClick={() => setTab(t.id)} style={{
+                        background: 'none', border: 'none', cursor: 'pointer', padding: '14px 16px',
+                        fontSize: 12, fontFamily: 'var(--font-mono)', textTransform: 'uppercase', letterSpacing: '0.07em',
+                        borderBottom: tab === t.id ? '2px solid var(--fg-glyph)' : '2px solid transparent',
+                        marginBottom: -1, color: tab === t.id ? 'var(--fg-glyph)' : 'var(--fg-muted)',
+                      }}>{t.label}</button>
                     ))}
                   </div>
                   {/* Collapsible description */}
-                  <div style={{ padding: '14px 0 6px' }}>
-                    <Disclosure label={`About ${TABS.find(t => t.id === tab)!.label.toLowerCase()}`}>
+                  <div style={{ padding: '16px 22px 6px' }}>
+                    <Disclosure label={`About ${TABS.find(t => t.id === tab)!.label}`}>
                       {TAB_DESC[tab]}
                     </Disclosure>
                   </div>
                   {/* Table content */}
-                  <div style={{ padding: '4px 0 14px', overflowX: 'auto' }}>
+                  <div style={{ padding: '4px 8px 14px', overflowX: 'auto' }}>
                     {tab === 'planets'   && <PlanetTable    chart={chart} onInterpret={setInterpSection} />}
                     {tab === 'houses'    && <HouseTable     chart={chart} onInterpret={setInterpSection} />}
                     {tab === 'aspects'   && <AspectTable    chart={chart} onInterpret={setInterpSection} />}
@@ -749,22 +751,24 @@ export default function Dashboard({ initialLoggedIn = false }: { initialLoggedIn
 
             {section === 'topics' && (
               <>
-                <SectionHead title="Life Topics" note="Ranked by chart emphasis" />
+                <SectionHead title="Life Topics" note="14 areas · ranked by chart emphasis" />
                 <TopicsPanel chart={chart} onInterpret={setInterpSection} />
               </>
             )}
 
 
-            {section === 'compare' && preview && (
+            {section === 'compare' && (
               <>
                 <SectionHead title="Compatibility" note="Synastry" />
                 <section style={{ padding: '4px 2px 0' }}>
+                  <PinGate storageKey="natal:wip-unlocked" pin="8420" title="Compatibility is under testing — enter code to continue">
                     <FeatureCard
                       title="Synastry"
                       description="Add a second birth chart to see how your placements interact — overlapping houses, cross-aspects, and where the friction and ease actually sit."
-                      ctaLabel="Add a second chart"
+                      ctaLabel="Add a second chart →"
                       onOpen={() => setModal('synastry')}
                     />
+                  </PinGate>
                 </section>
               </>
             )}
@@ -776,43 +780,43 @@ export default function Dashboard({ initialLoggedIn = false }: { initialLoggedIn
                   note="Sidereal · Lahiri ayanamsa · Whole Sign houses"
                   action={<PdfExportButton busy={printTarget === 'vedic'} onClick={() => setPrintTarget('vedic')} />}
                 />
-                <p style={{ margin: '4px 0 12px', fontSize: 19, color: 'var(--fg-muted)', fontFamily: 'var(--font-display)', lineHeight: 1.6, maxWidth: 680 }}>
-                  Vedic astrology (jyotiṣa) reads the same birth moment against the sidereal zodiac, anchored to the fixed stars, and gives particular weight to how life themes unfold over time. While Western astrology primarily explores your personality, inner psychology, motivations, and potential, Vedic astrology places greater emphasis on life direction, karmic lessons, planetary strength, and the timing of significant periods of growth and change. It also analyzes unique techniques such as house rulers, nakshatras (lunar constellations), yogas (powerful planetary combinations), and planetary cycles to provide additional insight into areas such as relationships, career, purpose, and spiritual development.
+                <p style={{ margin: '4px 2px 10px', fontSize: 15, color: 'var(--fg-muted)', fontFamily: 'var(--font-sans)', lineHeight: 1.65, maxWidth: 640 }}>
+                  Vedic astrology offers a complementary lens to your birth chart, focusing on how your life&apos;s deeper patterns unfold over time. While Western astrology primarily explores your personality, inner psychology, motivations, and potential, Vedic astrology places greater emphasis on life direction, karmic lessons, planetary strength, and the timing of significant periods of growth and change. It also analyzes unique techniques such as house rulers, nakshatras (lunar constellations), yogas (powerful planetary combinations), and planetary cycles to provide additional insight into areas such as relationships, career, purpose, and spiritual development.
                 </p>
-                <p style={{ margin: '0 0 16px', fontSize: 19, color: 'var(--fg-muted)', fontFamily: 'var(--font-display)', lineHeight: 1.6, maxWidth: 680 }}>
+                <p style={{ margin: '0 2px 14px', fontSize: 15, color: 'var(--fg-muted)', fontFamily: 'var(--font-sans)', lineHeight: 1.65, maxWidth: 640 }}>
                   Rather than replacing your Western chart, Vedic astrology adds another layer of understanding. Together, these two traditions offer complementary perspectives—one helping you understand <em>who you are</em>, and the other illuminating <em>how your life&apos;s journey may unfold</em>.
                 </p>
 
-                <div style={{ borderTop: '1px solid var(--line)', borderBottom: '1px solid var(--line)', padding: '12px 0', margin: '0 0 16px' }}>
-                  <Disclosure label="More on how Vedic astrology differs">
-                    <p style={{ margin: '0 0 12px', fontFamily: 'var(--font-display)', fontWeight: 500, fontSize: 21, color: 'var(--fg)' }}>
+                <div style={{ border: '1px solid var(--line)', background: 'var(--bg-raised)', padding: '14px 18px', margin: '0 0 16px' }}>
+                  <Disclosure label="Learn More About Vedic Astrology">
+                    <p style={{ margin: '0 0 12px', fontFamily: 'var(--font-display)', fontWeight: 500, fontSize: 15, color: 'var(--fg)' }}>
                       {VEDIC_LEARN_MORE.heading}
                     </p>
                     {VEDIC_LEARN_MORE.intro.map((para, i) => (
-                      <p key={i} style={{ margin: '0 0 12px', fontSize: 17, lineHeight: 1.7 }}>{para}</p>
+                      <p key={i} style={{ margin: '0 0 12px', fontSize: 13, lineHeight: 1.7 }}>{para}</p>
                     ))}
-                    <p style={{ margin: '0 0 8px', fontSize: 17, lineHeight: 1.7 }}>{VEDIC_LEARN_MORE.listIntro}</p>
+                    <p style={{ margin: '0 0 8px', fontSize: 13, lineHeight: 1.7 }}>{VEDIC_LEARN_MORE.listIntro}</p>
                     <ul style={{ margin: '0 0 16px', padding: '0 0 0 18px', display: 'flex', flexDirection: 'column', gap: 9 }}>
                       {VEDIC_LEARN_MORE.items.map(item => (
-                        <li key={item.term} style={{ fontSize: 17, lineHeight: 1.7 }}>
+                        <li key={item.term} style={{ fontSize: 13, lineHeight: 1.7 }}>
                           <strong>{item.term}:</strong> {item.description}
                         </li>
                       ))}
                     </ul>
                     {VEDIC_LEARN_MORE.outro.map((para, i) => (
-                      <p key={i} style={{ margin: i === 0 ? '0 0 12px' : 0, fontSize: 17, lineHeight: 1.7 }}>{para}</p>
+                      <p key={i} style={{ margin: i === 0 ? '0 0 12px' : 0, fontSize: 13, lineHeight: 1.7 }}>{para}</p>
                     ))}
                   </Disclosure>
                 </div>
 
-                <section>
-                  <div style={{ padding: '12px 0 6px' }}>
-                    <Disclosure label="Ayanamsa and nakshatras, in more detail">
+                <section style={{ border: '1px solid var(--line)', background: 'var(--bg-raised)', overflow: 'hidden' }}>
+                  <div style={{ padding: '16px 22px 6px' }}>
+                    <Disclosure label="Ayanamsa & Nakshatras, in more detail">
                       The <strong>ayanamsa</strong> is the angular offset between the tropical and sidereal zodiacs for a given date — this chart uses the Lahiri ayanamsa, the most widely used standard in Vedic astrology. Each planet&apos;s <strong>Nakshatra</strong> (lunar mansion) and <strong>pada</strong> (quarter-division) refine its placement further, and each Nakshatra has its own ruling planet, much like signs have ruling planets in the Western system.
                     </Disclosure>
                   </div>
-                  <p className="nm-gloss" style={{ margin: '0 0 4px' }}>
-                    Lahiri ayanamsa <span style={{ fontFamily: 'var(--font-mono)', fontStyle: 'normal', fontSize: 14 }}>{chart.vedic.ayanamsa.toFixed(4)}°</span>
+                  <p style={{ margin: '0 22px 4px', fontSize: 12, fontFamily: 'var(--font-mono)', color: 'var(--fg-dim)' }}>
+                    Lahiri ayanamsa {chart.vedic.ayanamsa.toFixed(4)}°
                   </p>
                   <div style={{ padding: '8px 16px 16px' }}>
                     <div style={{ maxWidth: 420, margin: '0 auto' }}>
@@ -826,17 +830,19 @@ export default function Dashboard({ initialLoggedIn = false }: { initialLoggedIn
               </>
             )}
 
-            {section === 'humandesign' && preview && (
+            {section === 'humandesign' && (
               <>
                 <SectionHead title="Human Design" />
                 <section style={{ padding: '4px 2px 0' }}>
+                  <PinGate storageKey="natal:wip-unlocked" pin="8420" title="Human Design is under testing — enter code to continue">
                     <FeatureCard
                       title="Human Design"
                       description="A synthesis of astrology, the I Ching, and the chakra system that maps your energy type, decision-making authority, and life purpose — calculated from your exact birth data."
                       tags={['Energy Type', 'Inner Authority', 'Profile', 'Bodygraph', 'Gates']}
-                      ctaLabel="Open the bodygraph"
+                      ctaLabel="Open Chart →"
                       onOpen={() => setHdDrawerOpen(true)}
                     />
+                  </PinGate>
                 </section>
               </>
             )}
@@ -847,14 +853,14 @@ export default function Dashboard({ initialLoggedIn = false }: { initialLoggedIn
                   title="Vibrational Astrology"
                   note="Harmonic charts · D. Cochrane"
                 />
-                <p style={{ margin: '4px 0 12px', fontSize: 19, color: 'var(--fg-muted)', fontFamily: 'var(--font-display)', lineHeight: 1.6, maxWidth: 680 }}>
+                <p style={{ margin: '4px 2px 10px', fontSize: 15, color: 'var(--fg-muted)', fontFamily: 'var(--font-sans)', lineHeight: 1.65, maxWidth: 640 }}>
                   Vibrational astrology — also called harmonic astrology — retunes your birth chart to a specific numeric frequency and asks a simple question: at this frequency, which planets line up? Doing this reveals concentrated pockets of energy that are invisible in a standard chart reading but resolve into an exact, tight conjunction once the chart is viewed through the right harmonic. Where your Western chart maps the overall architecture of your personality and your Vedic chart traces how your life&apos;s themes unfold over time, harmonic astrology zooms in on specific frequencies to show <em>where</em> your energy concentrates most intensely.
                 </p>
-                <p style={{ margin: '0 0 12px', fontSize: 19, color: 'var(--fg-muted)', fontFamily: 'var(--font-display)', lineHeight: 1.6, maxWidth: 680 }}>
+                <p style={{ margin: '0 2px 10px', fontSize: 15, color: 'var(--fg-muted)', fontFamily: 'var(--font-sans)', lineHeight: 1.65, maxWidth: 640 }}>
                   This section focuses on the eleven frequencies the researcher David Cochrane&apos;s own work identifies as especially significant: the 5th (creativity &amp; play), 7th (introversion, focus &amp; skill), 8th (self-motivation &amp; central life themes), 9th (community &amp; healing), 11th (instability &amp; constant change), 13th (the drive to rise above), 17th (empathy), 19th (production &amp; creation), 23rd &amp; 29th (non-linearity — holding many perspectives at once), and 31st (personal transformation). People use this technique to surface innate talents and drives that a standard reading can miss entirely — someone with no obvious creative emphasis elsewhere in their chart may still carry an exceptionally tight 5th-harmonic conjunction pointing to a real, specific creative gift.
                 </p>
-                <p style={{ margin: '0 0 16px', fontSize: 19, color: 'var(--fg-muted)', fontFamily: 'var(--font-display)', lineHeight: 1.6, maxWidth: 680 }}>
-                  This is not a replacement for your Western or Vedic chart — it&apos;s an additional, more specialized lens for going deeper into where your energy is genuinely concentrated, rather than a full personality or life-path reading on its own. Most charts show strong conjunctions in only a few harmonics; the method reports concentration where it exists rather than assigning a reading to every frequency.
+                <p style={{ margin: '0 2px 14px', fontSize: 15, color: 'var(--fg-muted)', fontFamily: 'var(--font-sans)', lineHeight: 1.65, maxWidth: 640 }}>
+                  This is not a replacement for your Western or Vedic chart — it&apos;s an additional, more specialized lens for going deeper into where your energy is genuinely concentrated, rather than a full personality or life-path reading on its own. Not every harmonic will show a strong hit in every chart, and that&apos;s expected: this method is built to surface real, concentrated energy where it exists, not to force a reading onto every frequency.
                 </p>
                 <VibrationalPanel chart={chart} mode={interpMode} onInterpret={setInterpSection} />
               </>
@@ -882,9 +888,11 @@ export default function Dashboard({ initialLoggedIn = false }: { initialLoggedIn
                     <span style={{ fontFamily: 'var(--font-display)', fontSize: 22, fontWeight: 500, color: 'var(--fg)', lineHeight: 1.2 }}>
                       Childhood &amp; Lineage Imprints
                     </span>
-                    <span className="nm-gloss">Symbolic, for reflection only</span>
+                    <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10, letterSpacing: '0.08em', color: 'var(--fg-dim)', whiteSpace: 'nowrap' }}>
+                      Symbolic · For reflection only
+                    </span>
                   </div>
-                  <p style={{ margin: '6px 0 0', fontSize: 17, color: 'var(--fg-muted)', fontFamily: 'var(--font-sans)', lineHeight: 1.6 }}>
+                  <p style={{ margin: '6px 0 0', fontSize: 13, color: 'var(--fg-muted)', fontFamily: 'var(--font-sans)', lineHeight: 1.6 }}>
                     A symbolic read of early psychological patterns and adaptive strategies suggested by your planetary configuration.
                   </p>
                 </div>

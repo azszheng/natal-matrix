@@ -5,7 +5,7 @@ import Link from 'next/link';
 import type { RoomView } from '@/lib/games/cosmic-callout/room/view';
 import type { RoomSettings } from '@/lib/games/cosmic-callout/room/engine';
 import { MIN_PLAYERS, NAME_MAX, type DeckChoice, type RoundsChoice } from '@/lib/games/cosmic-callout/types';
-import Disclosure from '@/components/ui/Disclosure';
+import Disclosure from './Disclosure';
 import CalloutCard from './CalloutCard';
 import Confirm from './Confirm';
 import InviteQr from './InviteQr';

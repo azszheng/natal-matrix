@@ -21,27 +21,28 @@ export default function AuthHeader({ initialUser }: { initialUser: User | null }
   }
 
   const linkStyle: React.CSSProperties = {
-    fontSize: 16, fontFamily: 'var(--font-display)', color: 'var(--fg-muted)',
-    background: 'none', border: 'none', padding: '4px 0', cursor: 'pointer',
-    textDecoration: 'underline', textDecorationColor: 'var(--line-chart)', textUnderlineOffset: '0.22em',
+    fontSize: 11, fontFamily: 'var(--font-mono)', textTransform: 'uppercase',
+    letterSpacing: '0.06em', color: 'var(--fg-dim)', textDecoration: 'none',
+    background: 'none', border: '1px solid var(--line)', borderRadius: 4,
+    padding: '3px 10px', cursor: 'pointer',
   };
 
   if (!user) {
     return (
-      <a href="/auth" style={linkStyle} title="Optional: sign in to save charts">
-        Sign in to save charts
+      <a href="/auth" style={linkStyle}>
+        Sign In
       </a>
     );
   }
 
   return (
-    <div style={{ display: 'flex', alignItems: 'baseline', gap: 18 }}>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
       <SavedChartsDropdown />
-      <span style={{ fontSize: 14, fontFamily: 'var(--font-display)', fontStyle: 'italic', color: 'var(--fg-dim)', maxWidth: 180, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+      <span style={{ fontSize: 11, fontFamily: 'var(--font-mono)', color: 'var(--fg-dim)', maxWidth: 180, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
         {user.email}
       </span>
       <button onClick={signOut} style={linkStyle}>
-        Sign out
+        Sign Out
       </button>
     </div>
   );

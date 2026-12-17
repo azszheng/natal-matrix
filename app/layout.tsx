@@ -1,14 +1,18 @@
 import type { Metadata, Viewport } from "next";
-import { Newsreader, IBM_Plex_Mono } from "next/font/google";
+import { Newsreader, Hanken_Grotesk, IBM_Plex_Mono } from "next/font/google";
 import "./globals.css";
 
-// Newsreader as a variable font with its optical-size axis, so the same face
-// stays readable from 13px labels up to the 60px folio headline.
 const newsreader = Newsreader({
   variable: "--font-newsreader",
   subsets: ["latin"],
+  weight: ["400", "500"],
   style: ["normal", "italic"],
-  axes: ["opsz"],
+  display: "swap",
+});
+
+const hankenGrotesk = Hanken_Grotesk({
+  variable: "--font-hanken",
+  subsets: ["latin"],
   display: "swap",
 });
 
@@ -56,7 +60,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#15100c",
+  themeColor: "#0c0a08",
 };
 
 export default function RootLayout({
@@ -67,7 +71,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${newsreader.variable} ${ibmPlexMono.variable} h-full`}
+      className={`${newsreader.variable} ${hankenGrotesk.variable} ${ibmPlexMono.variable} h-full`}
     >
       <body className="min-h-full flex flex-col antialiased">
         {children}

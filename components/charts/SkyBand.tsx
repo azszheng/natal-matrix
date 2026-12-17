@@ -1,10 +1,11 @@
 'use client';
 
 import { useEffect, useState, useRef } from 'react';
-import type { NatalChart } from '@/lib/astro/types';
+import type { NatalChart, BodyId } from '@/lib/astro/types';
 import type { BirthAtmosphere } from '@/lib/astro/atmosphere';
 import { illuminationFromPhaseAngle } from '@/lib/astro/moonPhase';
 import { PLANET_GLYPH } from './glyphs';
+import { PLANET_IMAGE, PLANET_SCALE } from './planetImages';
 import MoonPhaseIcon from '@/components/moon/MoonPhaseIcon';
 
 // ── Static data ───────────────────────────────────────────────────────────────
@@ -63,12 +64,41 @@ const ZODIAC_DATA: { sign: string; lon: number; stars: { dl: number; dh: number;
     edges: [[0,1],[1,2],[2,3],[3,4],[4,5]] },
 ];
 
+// Apparent magnitude table (lower = brighter). Sun/Moon always large.
+const PLANET_MAG: Record<string, number> = {
+  mercury: -0.2, venus: -4.3, mars: -1.2,
+  jupiter: -2.4, saturn: 0.6, uranus: 5.7, neptune: 7.8, pluto: 14,
+};
+// 'equal' = symbolic uniform size (default per spec); 'brightness' = sized by apparent magnitude.
+// Sun and Moon use the same uniform size as every other body -- no special-casing.
+function orbRadius(id: string, mode: 'equal' | 'brightness'): number {
+  if (mode === 'equal') return 10;
+  const m = PLANET_MAG[id];
+  if (m == null) return 10;
+  return Math.max(4.0, Math.min(14.4, 8.0 + 1.2 * (-m)));
+}
 
+// c/glow still drive the soft aura halo behind each planet photo; edge is a
+// thin rim stroke around the photo's circular crop.
+type PStyle = { c: string; edge: string; glow: number };
+const PLANET_STYLE: Record<string, PStyle> = {
+  sun:     { c: '#f5c842', edge: '#e08820', glow: 0.30 },
+  moon:    { c: '#f0e6c0', edge: '#bda866', glow: 0.20 },
+  mercury: { c: '#b6a589', edge: '#776a52', glow: 0.16 },
+  venus:   { c: '#ecdca6', edge: '#bda866', glow: 0.20 },
+  mars:    { c: '#c8603a', edge: '#7c2e16', glow: 0.20 },
+  jupiter: { c: '#d6b78c', edge: '#977150', glow: 0.18 },
+  saturn:  { c: '#d8c89a', edge: '#998456', glow: 0.18 },
+  uranus:  { c: '#a6dbe2', edge: '#5c98a4', glow: 0.20 },
+  neptune: { c: '#5a7ad8', edge: '#2c428e', glow: 0.22 },
+  pluto:   { c: '#b09a86', edge: '#6c5a48', glow: 0.14 },
+  chiron:  { c: '#b9a8d9', edge: '#7a6a9c', glow: 0.18 },
+};
 
 const BODY_LABEL: Record<string, string> = {
   sun: 'Sun', moon: 'Moon', mercury: 'Mercury', venus: 'Venus',
   mars: 'Mars', jupiter: 'Jupiter', saturn: 'Saturn', uranus: 'Uranus',
-  neptune: 'Neptune', pluto: 'Pluto', trueNode: 'North Node', southNode: 'South Node',
+  neptune: 'Neptune', pluto: 'Pluto', trueNode: 'N.Node', southNode: 'S.Node',
   chiron: 'Chiron', blackMoonLilith: 'Lilith', partOfFortune: 'Fortune',
 };
 
@@ -78,24 +108,9 @@ const SKY_VISIBLE = [
   'chiron', 'blackMoonLilith', 'partOfFortune',
 ] as const;
 
-// Calculated points read quieter than the bodies themselves
-const POINTS = new Set(['trueNode', 'southNode', 'blackMoonLilith', 'partOfFortune']);
-
 // PLANET_GLYPH already has U+FE0E appended at source
 const G = PLANET_GLYPH as Record<string, string>;
 
-const SIGN_TITLE: Record<string, string> = {
-  aries: 'Aries', taurus: 'Taurus', gemini: 'Gemini', cancer: 'Cancer', leo: 'Leo', virgo: 'Virgo',
-  libra: 'Libra', scorpio: 'Scorpio', sagittarius: 'Sagittarius', capricorn: 'Capricorn', aquarius: 'Aquarius', pisces: 'Pisces',
-};
-
-type Box = { x: number; y: number; w: number; h: number };
-const overlaps = (a: Box, b: Box) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
-
-// Hours the sky turns back through when a chart first opens, settling on
-// the birth moment: the frieze's one authored motion.
-const SETTLE_MINUTES = 180;
-const SETTLE_MS = 1800;
 
 // ── Main component ────────────────────────────────────────────────────────────
 
@@ -106,34 +121,18 @@ type Props = {
   height?: number;
   speed?: number;
   theme: 'night' | 'day';
+  sizeMode?: 'equal' | 'brightness';
 };
 
-export default function SkyBand({ chart, atmo, width = 1600, height = 380, speed = 4, theme }: Props) {
+export default function SkyBand({ chart, atmo, width = 1600, height = 380, speed = 4, theme, sizeMode = 'equal' }: Props) {
   const W = width, H = height;
-  const narrow = W < 720;
-  const mid = H * 0.56;
+  const mid = H * 0.54;
   const amp = H * 0.30;
 
-  const [reduceMotion] = useState(() => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  const [mins, setMins] = useState(reduceMotion ? 0 : SETTLE_MINUTES);
-  const [playing, setPlaying] = useState(false);
+  const [mins, setMins] = useState(0);
+  const [playing, setPlaying] = useState(true);
   const rafRef = useRef<number>(0);
   const lastRef = useRef<number>(0);
-
-  // Settle: the sky turns back from a few hours later to the birth moment
-  useEffect(() => {
-    if (reduceMotion) return;
-    let raf = 0;
-    const t0 = performance.now();
-    function step(ts: number) {
-      const t = Math.min(1, (ts - t0) / SETTLE_MS);
-      const eased = t === 1 ? 1 : 1 - Math.pow(2, -10 * t);
-      setMins(SETTLE_MINUTES * (1 - eased));
-      if (t < 1) raf = requestAnimationFrame(step);
-    }
-    raf = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(raf);
-  }, [chart.input.utc, reduceMotion]);
 
   useEffect(() => {
     if (!playing) { lastRef.current = 0; return; }
@@ -161,14 +160,35 @@ export default function SkyBand({ chart, atmo, width = 1600, height = 380, speed
   const birthMin = bh * 60 + bm;
   const totalMin = ((birthMin + mins) % 1440 + 1440) % 1440;
   const hh = Math.floor(totalMin / 60), mm = Math.floor(totalMin % 60);
-  const clock = `${String(hh).padStart(2, '0')}:${mm.toString().padStart(2, '0')}`;
-  const atBirth = mins < 1;
+  const clock = `${hh % 12 || 12}:${mm.toString().padStart(2, '0')} ${hh < 12 ? 'AM' : 'PM'}`;
+  const atBirth = mins < 3;
 
+  // Theme + weather
   const isDay = theme === 'day';
-  const ink = '#f1e6cc';
-  const gilt = '#e2cd96';
+  const overcast = atmo.weatherCategory === 'rain' || atmo.weatherCategory === 'snow' || atmo.weatherCategory === 'cloudy';
+  const dotFill = isDay ? '#5b6e88' : '#dfe7f5';
 
-  // Static ecliptic ribbon
+  // Fractal-noise clouds (day only) — stitched tiles drift seamlessly, density mask shapes the layer
+  const cloudDrift  = isDay ? (mins * 0.7) % W : 0;
+  const cloudSlope  = overcast ? 3.4 : 3.0;
+  const cloudThresh = overcast ? 0.44 : 0.52;
+  const cloudAlphaRow = `${cloudSlope} 0 0 0 ${(-cloudSlope * cloudThresh).toFixed(3)}`;
+  const tint = overcast ? { r: 0.97, g: 0.98, b: 1 } : { r: 1, g: 1, b: 1 };
+  const cloudLayer = isDay ? (
+    <g mask="url(#cloud-mask)">
+      <g transform={`translate(${-cloudDrift},0)`}>
+        <rect x={0} y={0} width={W} height={H} fill="#fff" filter="url(#pano-clouds)" />
+        <rect x={W} y={0} width={W} height={H} fill="#fff" filter="url(#pano-clouds)" />
+      </g>
+    </g>
+  ) : null;
+
+  // Sun glow (day, when sun above horizon)
+  const sunLon = chart.western.bodies.sun?.longitude ?? 0;
+  const sunP = pos(sunLon);
+  const showSunGlow = isDay && sunP.a < 180;
+
+  // Static sine ribbon
   const wavePts = Array.from({ length: 81 }, (_, i) => {
     const x = (i / 80) * W;
     const a = (i / 80) * 360;
@@ -176,150 +196,193 @@ export default function SkyBand({ chart, atmo, width = 1600, height = 380, speed
   });
   const wave = 'M ' + wavePts.join(' L ');
 
-  // Background stars (night only), small gilt points
+  // Background stars (night only)
   const stars = isDay ? [] : BG_STARS.map((s, i) => {
     const x = (ang(s.lon) / 360) * W;
     const y = H * 0.08 + (1 - s.h) * (mid - H * 0.08);
-    return <circle key={i} cx={x} cy={y} r={s.r * 0.7} fill={gilt} opacity={0.5 * edgeFade(x)} />;
+    const tw = 0.4 + 0.6 * Math.abs(Math.sin(mins / 7 + s.ph));
+    return <circle key={i} cx={x} cy={y} r={s.r} fill="#dfe7f5" opacity={tw * 0.85 * edgeFade(x)} />;
   });
 
-  // Label plane: constellation names are placed first as obstacles, then
-  // every body label finds the nearest free slot above or below its point.
-  const taken: Box[] = [];
+  // Constellations
   const consts = ZODIAC_DATA.map(c => {
     const cp = pos(c.lon, 1);
     const fade = edgeFade(cp.x);
-    if (fade <= 0.02 || cp.x < (narrow ? 70 : 140)) return null;
+    if (fade <= 0.02) return null;
     const CSCALE = 0.32;
-    const pts = c.stars.map(st => {
-      const p = pos((c.lon + st.dl * CSCALE + 360) % 360, 1);
-      return { x: p.x, y: p.y - st.dh * amp * 0.4 * CSCALE, r: st.r * 0.55 };
+    const pts = c.stars.map(s => {
+      const p = pos((c.lon + s.dl * CSCALE + 360) % 360, 1);
+      return { x: p.x, y: p.y - s.dh * amp * 0.4 * CSCALE, r: s.r * 0.55 };
     });
     const segs = c.edges.map(([a, b]) =>
       `M${pts[a].x.toFixed(1)} ${pts[a].y.toFixed(1)}L${pts[b].x.toFixed(1)} ${pts[b].y.toFixed(1)}`
     ).join('');
-    const name = SIGN_TITLE[c.sign];
-    const ly = cp.y + 26;
-    if (!narrow) taken.push({ x: cp.x - name.length * 3.6, y: ly - 11, w: name.length * 7.2, h: 14 });
+    const glyphCol = isDay ? '#b07d1e' : '#d9b774';
     return (
       <g key={c.sign} opacity={fade}>
-        <path d={segs} fill="none" stroke={gilt} strokeWidth={0.8} strokeLinecap="round" opacity={0.45} />
-        {pts.map((p, i) => <circle key={i} cx={p.x} cy={p.y} r={p.r} fill={gilt} opacity={0.75} />)}
-        {!narrow && (
-          <text x={cp.x} y={ly} fontSize={13} fill={gilt} textAnchor="middle" opacity={0.6}
-            style={{ fontFamily: 'var(--font-display)', fontStyle: 'italic' }}>{name}</text>
-        )}
+        <path d={segs} fill="none" stroke={glyphCol} strokeWidth={0.7} strokeLinecap="round" opacity={isDay ? 0.5 : 0.38} />
+        {pts.map((p, i) => <circle key={i} cx={p.x} cy={p.y} r={p.r} fill={glyphCol} opacity={isDay ? 0.65 : 0.82} />)}
+        <text x={cp.x} y={cp.y - 16} fontSize={11} fill={glyphCol} textAnchor="middle"
+          style={{ fontFamily: 'var(--font-mono)', letterSpacing: '0.1em', opacity: isDay ? 0.6 : 0.5 }}>
+          {c.sign.toUpperCase()}
+        </text>
       </g>
     );
   });
 
-  taken.push({ x: 0, y: mid - 24, w: narrow ? 70 : 80, h: 20 }, { x: 0, y: mid + 6, w: narrow ? 120 : 130, h: 20 });
+  // Bodies
+  const bodies = SKY_VISIBLE.map(id => {
+    const body = chart.western.bodies[id as keyof typeof chart.western.bodies];
+    if (!body) return null;
+    const lon = (body as { longitude: number }).longitude;
+    const p = pos(lon, 1);
+    const below = p.a > 180;
+    const fade = edgeFade(p.x) * (below ? 0.62 : 1);
 
-  const bodyList = SKY_VISIBLE
-    .map(id => {
-      const body = chart.western.bodies[id as keyof typeof chart.western.bodies];
-      if (!body) return null;
-      const p = pos((body as { longitude: number }).longitude, 1);
-      return { id: id as string, p };
-    })
-    .filter(Boolean) as { id: string; p: { x: number; y: number; a: number } }[];
-
-  // Points reserve their marks first so labels never sit on another body
-  bodyList.forEach(({ p }) => taken.push({ x: p.x - 6, y: p.y - 6, w: 12, h: 12 }));
-
-  const bodies = bodyList
-    .sort((a, b) => (POINTS.has(a.id) ? 1 : 0) - (POINTS.has(b.id) ? 1 : 0))
-    .map(({ id, p }) => {
-      const below = p.a > 180;
-      const fade = edgeFade(p.x) * (below ? 0.6 : 1);
-      const isPoint = POINTS.has(id);
-      const name = narrow ? '' : (BODY_LABEL[id] ?? id);
-      const glyph = G[id] ?? id;
-      const w = 18 + name.length * 7.4;
-      const h = 18;
-      const offsets = [-26, 26, -44, 44, -62, 62, -80, 80, -98, 98, -116, 116];
-      // On phones the trough is dense: also try sideways shifts, and keep a
-      // small gap so glyphs never touch a neighbour or another body's dot.
-      const shifts = narrow ? [0, -20, 20, -38, 38] : [0];
-      const gap = narrow ? 3 : 0;
-      const pad = (t: Box): Box => ({ x: t.x - gap, y: t.y - gap, w: t.w + gap * 2, h: t.h + gap * 2 });
-      let box: Box = { x: p.x - w / 2, y: p.y - 26 - h / 2, w, h };
-      search: for (const dy of offsets) {
-        for (const dx of shifts) {
-          const cand = { x: Math.min(Math.max(p.x - w / 2 + dx, 2), W - w - 2), y: p.y + dy - h / 2, w, h };
-          if (cand.y < 4 || cand.y + h > H - 4) continue;
-          if (!taken.some(t => overlaps(pad(t), cand))) { box = cand; break search; }
-        }
-      }
-      taken.push(box);
-      const cy = box.y + h / 2;
-      const moved = Math.abs(cy - p.y) > 14;
-      const isMoon = id === 'moon';
+    if (id === 'moon') {
+      const pr = orbRadius(id, sizeMode);
+      const ms = pr * 2;
+      const moonStyle = PLANET_STYLE.moon;
       const { illuminatedFraction, isWaxing } = illuminationFromPhaseAngle(atmo.moonPhase);
       return (
-        <g key={id} opacity={fade}>
-          <title>{`${BODY_LABEL[id] ?? id}${below ? ', below the horizon' : ''}`}</title>
-          {moved && <line x1={p.x} y1={p.y + (cy < p.y ? -7 : 7)} x2={Math.min(Math.max(p.x, box.x + 6), box.x + box.w - 6)} y2={cy + (cy < p.y ? h / 2 - 2 : -h / 2 + 2)} stroke={ink} strokeOpacity={0.35} strokeWidth={1} />}
-          {isMoon ? (
-            <g transform={`translate(${p.x - 8},${p.y - 8})`}>
-              <MoonPhaseIcon illuminatedFraction={illuminatedFraction} isWaxing={isWaxing} size={16} />
-            </g>
-          ) : isPoint ? (
-            <circle cx={p.x} cy={p.y} r={3} fill="none" stroke={gilt} strokeWidth={1.1} />
-          ) : (
-            <circle cx={p.x} cy={p.y} r={4} fill={ink} />
-          )}
-          <text x={box.x + 2} y={cy + 6} fontSize={isPoint ? 15 : 18} fill={isPoint ? gilt : ink}
-            style={{ fontFamily: 'var(--font-display)' }}>
-            {glyph}
-            {name && <tspan dx={5} fontSize={isPoint ? 12.5 : 14} fill={isPoint ? gilt : '#d8ccb0'}>{name}</tspan>}
-          </text>
+        <g key={id} transform={`translate(${p.x - ms / 2},${p.y - ms / 2})`} opacity={fade}>
+          <circle cx={ms / 2} cy={ms / 2} r={pr * 1.755} fill={moonStyle.c} opacity={moonStyle.glow} />
+          <MoonPhaseIcon illuminatedFraction={illuminatedFraction} isWaxing={isWaxing} size={ms} />
+          <text x={ms / 2} y={ms + 14} fontSize={11} fill={isDay ? 'rgba(22,38,55,0.85)' : 'rgba(200,182,148,0.92)'} textAnchor="middle"
+            style={{ fontFamily: 'var(--font-mono)' }}>Moon</text>
         </g>
       );
-    });
+    }
 
-  const capColor = '#c9bfa6';
-  const btn: React.CSSProperties = {
-    fontFamily: 'var(--font-display)', fontSize: 15, cursor: 'pointer', padding: '3px 12px',
-    color: ink, background: 'rgba(18,14,10,0.55)', border: '1px solid rgba(201,161,74,0.6)',
+    const s = PLANET_STYLE[id];
+    if (!s) {
+      // Calculated points — hollow marker + glyph
+      return (
+        <g key={id} opacity={fade}>
+          <circle cx={p.x} cy={p.y} r={2.6} fill="none" stroke="var(--fg-glyph)" strokeWidth={1.1} opacity={0.7} />
+          <text x={p.x} y={p.y - 9} fontSize={13} fill={isDay ? 'rgba(22,38,55,0.9)' : 'rgba(228,210,165,0.92)'} textAnchor="middle"
+            style={{ fontFamily: 'serif' }}>{G[id] ?? id}</text>
+          <text x={p.x} y={p.y + 15} fontSize={9.5} fill={isDay ? 'rgba(30,50,70,0.8)' : 'rgba(195,178,148,0.85)'} textAnchor="middle"
+            style={{ fontFamily: 'var(--font-mono)' }}>{BODY_LABEL[id] ?? id}</text>
+        </g>
+      );
+    }
+
+    const pr = orbRadius(id, sizeMode);
+    const image = PLANET_IMAGE[id as BodyId];
+    const imgR = pr * (PLANET_SCALE[id as BodyId] ?? 1);
+    const clipId = `sky-planet-clip-${id}`;
+    return (
+      <g key={id} opacity={fade}>
+        <circle cx={p.x} cy={p.y} r={pr * 1.755} fill={s.c} opacity={s.glow} />
+        {image ? (
+          <>
+            <defs><clipPath id={clipId}><circle cx={p.x} cy={p.y} r={pr} /></clipPath></defs>
+            <image href={image} x={p.x - imgR} y={p.y - imgR} width={imgR * 2} height={imgR * 2}
+              clipPath={`url(#${clipId})`} preserveAspectRatio="xMidYMid slice" />
+            <circle cx={p.x} cy={p.y} r={pr} fill="none" stroke={s.edge} strokeWidth={0.5} opacity={0.6} />
+          </>
+        ) : (
+          <circle cx={p.x} cy={p.y} r={pr} fill={s.c} stroke={s.edge} strokeWidth={0.5} />
+        )}
+        <text x={p.x} y={p.y - pr - 8} fontSize={15} fill={isDay ? 'rgba(22,38,55,0.92)' : 'rgba(228,210,165,0.95)'} textAnchor="middle"
+          style={{ fontFamily: 'serif' }}>{G[id] ?? id}</text>
+        <text x={p.x} y={p.y + pr + 15} fontSize={10} fill={isDay ? 'rgba(30,50,70,0.82)' : 'rgba(200,182,148,0.9)'} textAnchor="middle"
+          style={{ fontFamily: 'var(--font-mono)' }}>{BODY_LABEL[id] ?? id}</text>
+      </g>
+    );
+  });
+
+  const btnStyle: React.CSSProperties = {
+    fontSize: 12, fontFamily: 'var(--font-mono)', borderRadius: 1,
+    width: 30, height: 26, cursor: 'pointer',
+    color: isDay ? 'rgba(24,36,50,0.9)' : 'rgba(220,235,255,0.9)',
+    background: isDay ? 'rgba(255,255,255,0.5)' : 'rgba(255,255,255,0.08)',
+    border: `1px solid ${isDay ? 'rgba(30,45,65,0.25)' : 'rgba(255,255,255,0.18)'}`,
   };
+  const capColor = isDay ? 'rgba(28,42,58,0.82)' : 'rgba(170,194,230,0.85)';
 
   return (
     <div style={{ position: 'relative', width: '100%' }}>
-      <svg width="100%" height={H} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice" style={{ display: 'block' }}
-        role="img" aria-label={`The sky at birth, ${atBirth ? 'at the birth moment' : clock}: planets above and below the horizon`}>
+      <svg width="100%" height={H} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice" style={{ display: 'block' }}>
         <defs>
           <linearGradient id="pano-sky" x1="0" y1="0" x2="0" y2="1">
-            {isDay
-              ? <><stop offset="0%" stopColor="#2c4a7a" /><stop offset="100%" stopColor="#5d7fae" /></>
-              : <><stop offset="0%" stopColor="#0d1526" /><stop offset="100%" stopColor="#1d3256" /></>}
+            {isDay ? (overcast
+              ? <><stop offset="0%" stopColor="#6f8cb0" /><stop offset="58%" stopColor="#9db4cf" /><stop offset="100%" stopColor="#cddded" /></>
+              : <><stop offset="0%" stopColor="#4f8fd1" /><stop offset="55%" stopColor="#8cb8e6" /><stop offset="100%" stopColor="#d3e8f8" /></>)
+              : <><stop offset="0%" stopColor="#02040c" /><stop offset="55%" stopColor="#06091a" /><stop offset="100%" stopColor="#0a1024" /></>}
           </linearGradient>
+          <linearGradient id="pano-ground" x1="0" y1="0" x2="0" y2="1">
+            {isDay
+              ? <><stop offset="0%" stopColor="#c2d0db" stopOpacity="0.0" /><stop offset="100%" stopColor="#aebcc8" stopOpacity="0.55" /></>
+              : <><stop offset="0%" stopColor="#0a0c16" stopOpacity="0.0" /><stop offset="100%" stopColor="#05060c" stopOpacity="0.7" /></>}
+          </linearGradient>
+          {/* Fractal-noise cloud filter — feColorMatrix derives alpha from noise; stitchTiles = seamless loop */}
+          {isDay && (
+            <filter id="pano-clouds" x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">
+              <feTurbulence type="fractalNoise" baseFrequency="0.004 0.0085" numOctaves={4} seed={11} stitchTiles="stitch" result="n" />
+              <feColorMatrix in="n" type="matrix"
+                values={`0 0 0 0 ${tint.r}  0 0 0 0 ${tint.g}  0 0 0 0 ${tint.b}  ${cloudAlphaRow}`}
+                result="c" />
+              <feGaussianBlur in="c" stdDeviation={0.9} />
+            </filter>
+          )}
+          {isDay && (
+            <>
+              <linearGradient id="cloud-dens" x1="0" y1="0" x2="0" y2="1">
+                {overcast ? (<>
+                  <stop offset="0%"   stopColor="#fff" stopOpacity={0.6} />
+                  <stop offset="50%"  stopColor="#fff" stopOpacity={0.4} />
+                  <stop offset="100%" stopColor="#fff" stopOpacity={0.82} />
+                </>) : (<>
+                  <stop offset="0%"   stopColor="#fff" stopOpacity={0.72} />
+                  <stop offset="40%"  stopColor="#fff" stopOpacity={0.38} />
+                  <stop offset="68%"  stopColor="#fff" stopOpacity={0.5} />
+                  <stop offset="100%" stopColor="#fff" stopOpacity={0.95} />
+                </>)}
+              </linearGradient>
+              <mask id="cloud-mask">
+                <rect x="0" y="0" width={W} height={H} fill="url(#cloud-dens)" />
+              </mask>
+            </>
+          )}
         </defs>
 
-        <rect x="0" y="0" width={W} height={mid} fill="url(#pano-sky)" />
-        <rect x="0" y={mid} width={W} height={H - mid} fill="#120e0a" />
+        <rect x="0" y="0" width={W} height={H} fill="url(#pano-sky)" />
+        {cloudLayer}
+        <rect x="0" y={mid} width={W} height={H - mid} fill="url(#pano-ground)" />
         {stars}
-        <path d={wave} fill="none" stroke={gilt} strokeWidth={1} opacity={0.35} strokeDasharray="2 6" />
-        <line x1="0" y1={mid} x2={W} y2={mid} stroke="#c9a14a" strokeWidth={1} />
+        {showSunGlow && (
+          <g>
+            <circle cx={sunP.x} cy={sunP.y} r={78} fill="#fff4d2" opacity={overcast ? 0.22 : 0.50} />
+            <circle cx={sunP.x} cy={sunP.y} r={42} fill="#ffe9a8" opacity={overcast ? 0.40 : 0.82} />
+          </g>
+        )}
+        <path d={wave} fill="none" stroke="var(--accent)" strokeWidth={1.1} opacity={0.30} strokeDasharray="3 5" />
+        <line x1="0" y1={mid} x2={W} y2={mid} stroke="var(--fg-glyph)" strokeWidth={0.8} opacity={0.28} />
         {consts}
         {bodies}
-        {/* Horizon captions carry a halo in their ground colour, so the
-            ecliptic and edge figures pass behind them, never through */}
-        <text x={narrow ? 10 : 18} y={mid - 8} fontSize={13} fill={capColor} stroke={isDay ? '#5d7fae' : '#1d3256'} strokeWidth={5} paintOrder="stroke"
-          style={{ fontFamily: 'var(--font-display)', fontStyle: 'italic' }}>Horizon</text>
-        <text x={narrow ? 10 : 18} y={mid + 20} fontSize={13} fill="#a8987c" stroke="#120e0a" strokeWidth={5} paintOrder="stroke"
-          style={{ fontFamily: 'var(--font-display)', fontStyle: 'italic' }}>Below the horizon</text>
+        <text x={W * 0.25} y={14} fontSize={10} fill={isDay ? 'rgba(30,50,70,0.65)' : 'rgba(180,162,130,0.72)'} textAnchor="middle"
+          style={{ fontFamily: 'var(--font-mono)', letterSpacing: '0.18em' }}>OVERHEAD</text>
+        <text x={W * 0.75} y={H - 8} fontSize={10} fill={isDay ? 'rgba(30,50,70,0.65)' : 'rgba(180,162,130,0.72)'} textAnchor="middle"
+          style={{ fontFamily: 'var(--font-mono)', letterSpacing: '0.18em' }}>BELOW HORIZON</text>
+        <text x={12} y={mid - 6} fontSize={10} fill={isDay ? 'rgba(30,50,70,0.75)' : 'rgba(195,178,148,0.82)'}
+          style={{ fontFamily: 'var(--font-mono)', letterSpacing: '0.12em' }}>↑ HORIZON</text>
       </svg>
 
-      {/* Controls: turn the sky through the day of birth */}
-      <div style={{ position: 'absolute', top: 10, right: narrow ? 8 : 16, display: 'flex', alignItems: 'center', gap: 10 }}>
-        <span style={{ fontFamily: 'var(--font-mono)', fontSize: 13, color: atBirth ? '#f1e6cc' : capColor }}>
-          {clock}{atBirth ? <span style={{ fontFamily: 'var(--font-display)', fontStyle: 'italic', marginLeft: 6 }}>birth</span> : null}
+      {/* Controls overlay */}
+      <div style={{ position: 'absolute', top: 14, right: 16, display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}>
+          <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--accent)', boxShadow: '0 0 6px var(--accent)' }} />
+          <span className="am-band-cap" style={{ fontSize: 10, fontFamily: 'var(--font-mono)', letterSpacing: '0.08em', textTransform: 'uppercase', color: capColor }}>
+            Your actual birth-time sky · press play to watch it turn
+          </span>
         </span>
-        <button onClick={() => setPlaying(p => !p)} style={btn} aria-pressed={playing}>
-          {playing ? 'Pause' : 'Turn the sky'}
-        </button>
-        {!atBirth && <button onClick={() => { setPlaying(false); setMins(0); }} style={btn}>Back to birth</button>}
+        <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: atBirth ? 'var(--accent)' : capColor, marginLeft: 4 }}>
+          {clock}{atBirth ? ' · birth' : ''}
+        </span>
+        <button onClick={() => setPlaying(p => !p)} style={btnStyle}>{playing ? '❚❚' : '▶'}</button>
+        <button onClick={() => setMins(0)} style={btnStyle}>↺</button>
       </div>
     </div>
   );

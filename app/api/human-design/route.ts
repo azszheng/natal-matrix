@@ -1,15 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import type { ResolvedBirth } from '@/lib/astro/types';
 import { computeHumanDesignChart } from '@/lib/astro/humandesign';
-import { hasPreviewAccess } from '@/lib/preview/access';
 
 export const maxDuration = 60;
 
 export async function POST(req: NextRequest) {
-  // Human Design is still under testing: only preview browsers may compute it.
-  if (!(await hasPreviewAccess())) {
-    return NextResponse.json({ error: 'Not available' }, { status: 404 });
-  }
   let body: ResolvedBirth;
   try {
     body = await req.json();

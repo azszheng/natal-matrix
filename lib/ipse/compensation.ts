@@ -58,7 +58,7 @@ export function findCompensator(
       return {
         weakFactor: `${cap(weakPlanet)} (${weak.dignity})`,
         compensatingFactor: `${cap(alt)} (${altCondition.dignity})`,
-        narrative: `${cap(weakPlanet)} alone is effortful here, but a strong ${cap(alt)} provides real, functional support — ${roleLabel} may be more reliable than ${cap(weakPlanet)}'s condition alone would suggest.`,
+        narrative: `${cap(weakPlanet)} alone is effortful here, but a strong ${cap(alt)} provides real, functional support -- ${roleLabel} may be more reliable than ${cap(weakPlanet)}'s condition alone would suggest.`,
       };
     }
   }

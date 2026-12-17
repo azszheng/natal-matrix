@@ -75,6 +75,6 @@ export function refineStylesWithVibrational(
   return {
     scores: refined,
     available: true,
-    summary: hits.length ? `Harmonic analysis adds a resonance signature refining ${hits.slice(0, 2).join(' and ')}.` : 'No strong harmonic resonance detected for this domain — the Western signal stands on its own.',
+    summary: hits.length ? `Harmonic analysis adds a resonance signature refining ${hits.slice(0, 2).join(' and ')}.` : 'No strong harmonic resonance detected for this domain -- the Western signal stands on its own.',
   };
 }
