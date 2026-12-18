@@ -1,3 +1,4 @@
+import { MIN_PLAYERS } from '../types';
 import { describe, it, expect } from 'vitest';
 import {
   castVote, closeVoting, createRoom, endGame, GameError, hostTiebreak, joinRoom, markSeen, nextCard,
@@ -27,10 +28,10 @@ describe('lobby', () => {
     expect(code(() => joinRoom(s, 'Late', 'x', now()))).toBe('started');
   });
 
-  it('needs three voting players and host rights to start', () => {
-    expect(code(() => startGame(lobby(2), 'p1', now(), rng))).toBe('too_few');
-    expect(code(() => startGame(lobby(3), 'p2', now(), rng))).toBe('not_host');
-    const spectating = updateSettings(lobby(3), 'p1', { hostRole: 'spectator' }, now());
+  it('needs the minimum voting players and host rights to start', () => {
+    expect(code(() => startGame(lobby(MIN_PLAYERS - 1), 'p1', now(), rng))).toBe('too_few');
+    expect(code(() => startGame(lobby(MIN_PLAYERS), 'p2', now(), rng))).toBe('not_host');
+    const spectating = updateSettings(lobby(MIN_PLAYERS), 'p1', { hostRole: 'spectator' }, now());
     expect(code(() => startGame(spectating, 'p1', now(), rng))).toBe('too_few');
   });
 

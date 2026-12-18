@@ -46,7 +46,9 @@ export const DECK_CHOICES: { id: DeckChoice; label: string; size: number }[] = [
 ];
 export const ROUND_CHOICES: RoundsChoice[] = [12, 24, 36, 'unlimited'];
 
-export const MIN_PLAYERS = 3;
+// Temporarily 2 so the game can be tried alone on two devices; the spec
+// minimum is 3. Set back to 3 before inviting groups.
+export const MIN_PLAYERS = 2;
 export const MAX_PLAYERS = 12;
 export const NAME_MAX = 20;
 
