@@ -1,3 +1,4 @@
+import { MIN_PLAYERS } from '../types';
 import { describe, it, expect } from 'vitest';
 import { initialLocalState, localAwards, localProgress, localReducer, parseSavedLocal, type LocalAction, type LocalState } from '../local';
 
@@ -6,11 +7,11 @@ const run = (s: LocalState, ...actions: LocalAction[]) => actions.reduce((acc, a
 const withPlayers = () => run(initialLocalState(), { type: 'addPlayer', name: 'Ana' }, { type: 'addPlayer', name: 'Ben' }, { type: 'addPlayer', name: 'Cy' });
 
 describe('scorekeeper mode', () => {
-  it('validates names and needs three players', () => {
+  it('validates names and needs the minimum players', () => {
     let s = run(initialLocalState(), { type: 'addPlayer', name: 'Ana' });
     expect(localReducer(s, { type: 'addPlayer', name: ' ana ' }, rng).error).toMatch(/already playing/);
     expect(localReducer(s, { type: 'addPlayer', name: '<b>' }, rng).error).toMatch(/letters/);
-    expect(localReducer(s, { type: 'start' }, rng).error).toMatch(/at least 3/);
+    expect(localReducer(s, { type: 'start' }, rng).error).toMatch(new RegExp(`at least ${MIN_PLAYERS}`));
     s = run(s, { type: 'addPlayer', name: 'Ben' }, { type: 'addPlayer', name: 'Cy' }, { type: 'renamePlayer', id: 'p3', name: 'Cyd' });
     expect(s.players.map(p => p.name)).toEqual(['Ana', 'Ben', 'Cyd']);
     expect(run(s, { type: 'removePlayer', id: 'p2' }).players).toHaveLength(2);
