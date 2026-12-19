@@ -4,12 +4,12 @@ import { normalizeCode } from '@/lib/games/cosmic-callout/room/security';
 import { getStore, mutateRoom } from '@/lib/games/cosmic-callout/room/store';
 import { buildView } from '@/lib/games/cosmic-callout/room/view';
 import { cryptoRng } from '@/lib/games/cosmic-callout/rules';
-import { DAILY_CAP, DeckError, generateDeck, openAiCaller, personalAvailable } from '@/lib/games/cosmic-callout/personal/generate';
+import { DeckError, generateDeck, modelForToday, openAiCaller, personalAvailable } from '@/lib/games/cosmic-callout/personal/generate';
 
 // POST: the host asks for the personalized deck to be written.
 //
 // The room is first marked "generating" (one at a time, MAX_ATTEMPTS per room,
-// DAILY_CAP across the site), then the model writes the cards from anonymous
+// daily tiers across the site: see deckTiers), then the model writes the cards from anonymous
 // chart features only, and the checked deck is stored privately in the room.
 // Other devices see the progress by polling. On any failure the room shows an
 // error and the host can retry once or play the classic deck.
@@ -27,7 +27,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ code: s
     const now = Date.now();
     const day = new Date(now).toISOString().slice(0, 10);
 
-    if ((await store.personalAttemptsOn(day)) >= DAILY_CAP()) {
+    const model = modelForToday(await store.personalAttemptsOn(day));
+    if (!model) {
       throw new GameError(429, 'daily_cap', 'Today’s personalized decks have all been written. Play the classic deck, or try again tomorrow.');
     }
 
@@ -41,9 +42,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ code: s
 
     let outcome: { cards: NonNullable<Room['personal']>['cards'] } | { error: string };
     try {
-      const { cards, problems } = await generateDeck({ players, size, rng: cryptoRng(), call: openAiCaller() });
+      const { cards, problems } = await generateDeck({ players, size, rng: cryptoRng(), call: openAiCaller(model) });
       // Counts only: never card text or chart details in logs.
-      console.info(`[cosmic-callout] deck written: ${cards.length}/${size} cards, ${problems.length} rejected`);
+      console.info(`[cosmic-callout] deck written (${model}): ${cards.length}/${size} cards, ${problems.length} rejected`);
       outcome = { cards };
     } catch (e) {
       console.error('[cosmic-callout] deck generation failed:', e instanceof DeckError ? e.message : e instanceof Error ? e.name : 'unknown');

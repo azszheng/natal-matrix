@@ -120,3 +120,28 @@ describe('deck generation', () => {
     await expect(generateDeck({ players, size: 24, rng, call })).rejects.toThrow(/Only 0 of 24/);
   });
 });
+
+describe('daily model tiers', () => {
+  it('uses gpt-5.5 for the first 10 decks, gpt-5.4-mini for the next 20, then nothing', async () => {
+    const { modelForToday } = await import('../personal/generate');
+    expect(modelForToday(0)).toBe('gpt-5.5');
+    expect(modelForToday(9)).toBe('gpt-5.5');
+    expect(modelForToday(10)).toBe('gpt-5.4-mini');
+    expect(modelForToday(29)).toBe('gpt-5.4-mini');
+    expect(modelForToday(30)).toBeNull();
+  });
+
+  it('can be changed in settings, and ignores blank or invalid values', async () => {
+    const { modelForToday } = await import('../personal/generate');
+    process.env.CC_DECK_DAILY_CAP = '0';
+    process.env.CC_DECK_FALLBACK_CAP = '';
+    try {
+      expect(modelForToday(0)).toBe('gpt-5.4-mini');
+      expect(modelForToday(19)).toBe('gpt-5.4-mini');
+      expect(modelForToday(20)).toBeNull();
+    } finally {
+      delete process.env.CC_DECK_DAILY_CAP;
+      delete process.env.CC_DECK_FALLBACK_CAP;
+    }
+  });
+});

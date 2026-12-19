@@ -1,5 +1,6 @@
 import { cardById } from '../deck';
 import type { Award, Card } from '../types';
+import { cardFit, type Fit } from '../personal/fit';
 import { chartFeatures, type PersonalCard, type PersonalCardView, type StableChart, type GenerationStatus } from '../personal/types';
 import {
   choicesFor, generationRunning, isConnected, MAX_ATTEMPTS, minVotes, personalCard, targetRounds,
@@ -50,11 +51,36 @@ export type RoomView = {
   mySelfVotes: string[];
   /** After the game: the chart themes of players who agreed to share them, for profiles. */
   sharedCharts: Record<string, string[]>;
+  /** After a personalized game: how the group's picks matched real charts. */
+  fit: FitSummary | null;
   /** Skipped prompts are not revealed; only their count is shared. */
   serverNow: number;
 };
 
-export type PersonalAward = { roundId: string; playerId: string; card: PersonalCardView; agreement?: { recipientVotes: number; validVotes: number } };
+export type PersonalAward = {
+  roundId: string; playerId: string; card: PersonalCardView; agreement?: { recipientVotes: number; validVotes: number };
+  /** How the card's inspiration fits the recipient's chart (after the game; only if they allow it or it's me). */
+  fit?: Fit;
+};
+
+export type PlayerFit = {
+  /** Cards received that could be compared with this player's chart. */
+  scored: number;
+  strong: number;
+  partial: number;
+  /** How many of those would fit (strongly or partly) if cards had been handed out at random. */
+  expected: number;
+};
+
+export type FitSummary = {
+  /** Cards given to the player whose chart inspired them, against chance. Only with 3+ charts. */
+  group: { matched: number; total: number; expected: number } | null;
+  /** Per player, for me and for players who allow their chart to be shared. */
+  players: Record<string, PlayerFit>;
+};
+
+/** Fewest charts for the group score: with fewer, the total could hint at whose chart a card came from. */
+export const GROUP_FIT_MIN_CHARTS = 3;
 
 export type PersonalStatus = {
   status: GenerationStatus;
@@ -156,6 +182,7 @@ export function buildView(r: Room, version: number, meId: string, now: number): 
     personal: r.settings.mode === 'personal' || r.personal ? personalStatus(r, now) : null,
     myChart: me.personal ? { chart: me.personal.chart, revealSource: me.personal.revealSource } : null,
     mySelfVotes: r.phase === 'finished' ? r.history.filter(h => h.selfVoters?.includes(meId)).map(h => h.id) : [],
+    fit: r.phase === 'finished' && r.personal ? fitSummary(r, meId, personalAwards) : null,
     sharedCharts: r.phase === 'finished'
       ? Object.fromEntries(r.players.filter(p => p.personal?.revealSource).map(p => [p.id, chartFeatures(p.personal!.chart)]))
       : {},
@@ -203,4 +230,43 @@ export function buildLobbyPeek(r: Room) {
     playerCount: r.players.filter(p => p.status === 'active').length,
     maxPlayers: r.settings.maxPlayers,
   };
+}
+
+/** Scores, for the end of a personalized game, how the group's picks match the real charts. */
+function fitSummary(r: Room, meId: string, awards: PersonalAward[]): FitSummary {
+  const deck = r.personal!.cards;
+  const visible = (id: string) => id === meId || !!r.players.find(p => p.id === id)?.personal?.revealSource;
+  const players: Record<string, PlayerFit> = {};
+  for (const p of r.players) {
+    const chart = p.personal?.chart;
+    if (!chart || !visible(p.id)) continue;
+    const mine = awards.filter(a => a.playerId === p.id);
+    let scored = 0, strong = 0, partial = 0;
+    for (const a of mine) {
+      const f = cardFit(a.card.inspiration, chart);
+      if (!f) continue;
+      a.fit = f;
+      scored++;
+      if (f === 'strong') strong++; else if (f === 'partial') partial++;
+    }
+    // Chance: the share of the whole deck that would fit this chart.
+    const deckFits = deck.map(c => cardFit(c.inspiration, chart)).filter((f): f is Fit => f !== null);
+    const rate = deckFits.length ? deckFits.filter(f => f !== 'none').length / deckFits.length : 0;
+    players[p.id] = { scored, strong, partial, expected: Math.round(rate * scored * 10) / 10 };
+  }
+
+  const charts = r.players.filter(p => p.personal && p.role === 'player').length;
+  let group: FitSummary['group'] = null;
+  if (charts >= GROUP_FIT_MIN_CHARTS) {
+    let matched = 0, expected = 0, total = 0;
+    for (const h of r.history) {
+      const c = h.outcome === 'awarded' && h.recipientId ? deck.find(x => x.id === h.cardId) : undefined;
+      if (!c) continue;
+      total++;
+      if (c.sources.includes(h.recipientId!)) matched++;
+      expected += Math.min(1, c.sources.length / Math.max(1, h.eligibleCount ?? 1));
+    }
+    group = { matched, total, expected: Math.round(expected * 10) / 10 };
+  }
+  return { group, players };
 }

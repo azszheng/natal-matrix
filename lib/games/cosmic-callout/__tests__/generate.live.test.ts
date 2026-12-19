@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { generateDeck, openAiCaller } from '../personal/generate';
+import { DECK_MODEL, generateDeck, openAiCaller, usageTotals } from '../personal/generate';
 import { stableChart } from '../personal/stability';
 
 // Calls the real model. Runs only with CC_LIVE=1 (it costs a few cents):
@@ -16,7 +16,7 @@ describe.skipIf(!process.env.CC_LIVE)('live deck generation', () => {
     ];
     const t0 = Date.now();
     const { cards, problems } = await generateDeck({ players, size: 24, rng: Math.random, call: openAiCaller() });
-    const lines = [`${cards.length} cards in ${((Date.now() - t0) / 1000).toFixed(1)}s; problems: ${problems.join('; ') || 'none'}`,
+    const lines = [`${DECK_MODEL()}: tokens in ${usageTotals.input}, out ${usageTotals.output}`, `${cards.length} cards in ${((Date.now() - t0) / 1000).toFixed(1)}s; problems: ${problems.join('; ') || 'none'}`,
       ...cards.map(c => `[${c.polarity}] ${c.prompt}\n   ${c.trait} | ${c.inspiration.join(' + ')} | ${c.sources.join(',')}\n   ${c.explanation}`)];
     if (process.env.CC_LIVE_OUT) writeFileSync(process.env.CC_LIVE_OUT, lines.join('\n'));
     else console.log(lines.join('\n'));
