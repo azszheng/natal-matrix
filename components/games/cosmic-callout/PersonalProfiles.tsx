@@ -20,8 +20,24 @@ export default function PersonalProfiles({ view, players }: { view: RoomView; pl
   }, [view.personalAwards]);
   const open = players.find(p => p.id === openId) ?? players[0];
 
+  const group = view.fit?.group;
   return (
     <div>
+      {group && group.total > 0 && (
+        <section aria-label="How well the group read the charts" style={{ padding: '4px 0 22px' }}>
+          <h3 className="cc-label" style={{ fontWeight: 400, margin: '0 0 6px' }}>Did the group read the charts?</h3>
+          <p style={{ margin: 0, fontSize: 20, lineHeight: 1.5 }}>
+            <span className="cc-figure" style={{ fontSize: 18 }}>{group.matched}</span> of <span className="cc-figure" style={{ fontSize: 18 }}>{group.total}</span> cards
+            went to the person whose chart inspired them.
+          </p>
+          <p className="nm-gloss" style={{ margin: '4px 0 0' }}>
+            Picking at random would land about <span className="cc-figure" style={{ fontSize: 13 }}>{formatCount(group.expected)}</span>.{' '}
+            {group.matched >= group.expected * 1.5 + 1 ? 'The group saw what the charts saw.'
+              : group.matched > group.expected ? 'A little better than chance.'
+                : 'The group saw each other in its own way.'}
+          </p>
+        </section>
+      )}
       <div role="tablist" aria-label="Choose a player" style={{ display: 'flex', flexWrap: 'wrap', gap: '2px 20px', borderBottom: '1px solid var(--line)' }}>
         {players.map(p => (
           <button key={p.id} role="tab" aria-selected={p.id === open?.id} className="nm-tab" style={{ minHeight: 44 }} onClick={() => setOpenId(p.id)}>
@@ -32,6 +48,8 @@ export default function PersonalProfiles({ view, players }: { view: RoomView; pl
       </div>
       {open && <Profile key={open.id} view={view} player={open} received={byPlayer.get(open.id) ?? []} />}
       <p className="nm-gloss" style={{ margin: '28px 0 0' }}>
+        Matches compare each card&rsquo;s placements with a player&rsquo;s chart, leaving out the slow outer-planet signs that
+        people of a similar age share. One game is a small sample.
         These are one game&rsquo;s nominations set beside symbolic chart themes: a mirror for conversation, not a measurement.
         Astrology here is for entertainment and reflection, not a validated personality assessment.
       </p>
@@ -48,6 +66,7 @@ function Profile({ view, player, received }: { view: RoomView; player: Player; r
   const fromOwn = received.filter(ownKnown);
   const light = received.filter(a => a.card.polarity === 'light').length;
 
+  const fit = view.fit?.players[player.id];
   const selfRounds = new Set(isMe ? view.mySelfVotes : []);
   const selfCards = isMe ? view.personalAwards.filter(a => selfRounds.has(a.roundId)) : [];
   const selfAgreed = selfCards.filter(a => a.playerId === player.id).length;
@@ -74,7 +93,8 @@ function Profile({ view, player, received }: { view: RoomView; player: Player; r
                 <p style={{ margin: '2px 0 0', fontSize: 16, color: 'var(--fg-muted)' }}>{a.card.prompt}</p>
                 <p className="nm-gloss" style={{ margin: '4px 0 0' }}>
                   {a.card.inspiration.join(' + ')}
-                  {ownKnown(a) ? ` · from ${isMe ? 'your' : 'their'} own chart` : ''}
+                  {ownKnown(a) ? ` · ${a.card.namedSources.length + a.card.unnamedSources > 1 ? 'partly ' : ''}from ${isMe ? 'your' : 'their'} own chart` : ''}
+                  {a.fit && <> · <span style={{ fontStyle: 'normal', color: a.fit === 'strong' ? 'var(--fg-glyph)' : undefined }}>{FIT_LABEL[a.fit]}</span></>}
                   {a.agreement && a.agreement.validVotes >= 3 && a.agreement.recipientVotes / a.agreement.validVotes >= 0.75 && (
                     <> · strong agreement (<span className="cc-figure" style={{ fontSize: 13 }}>{a.agreement.recipientVotes}/{a.agreement.validVotes}</span>)</>
                   )}
@@ -89,7 +109,17 @@ function Profile({ view, player, received }: { view: RoomView; player: Player; r
         <h4 className="cc-label" style={{ fontWeight: 400, margin: '0 0 8px' }}>Chart and group, side by side</h4>
         {themes ? (
           <div style={{ display: 'grid', gap: 10 }}>
-            <p style={{ margin: 0, fontSize: 17, lineHeight: 1.6, color: 'var(--fg-muted)' }}>{themes.join(' · ')}</p>
+            {fit && fit.scored > 0 && (
+              <p style={{ margin: 0, fontSize: 19, lineHeight: 1.55 }}>
+                {fit.strong + fit.partial === 0
+                  ? <>None of the <span className="cc-figure" style={{ fontSize: 17 }}>{fit.scored}</span> cards fit {isMe ? 'your' : `${player.name}’s`} chart.</>
+                  : <><span className="cc-figure" style={{ fontSize: 17 }}>{fit.strong + fit.partial}</span> of <span className="cc-figure" style={{ fontSize: 17 }}>{fit.scored}</span> cards
+                    {fit.strong === 0 ? ' partly' : ''} fit {isMe ? 'your' : `${player.name}’s`} chart
+                    {fit.strong > 0 && fit.partial > 0 && <> (<span className="cc-figure" style={{ fontSize: 15 }}>{fit.strong}</span> closely)</>}
+                    {fit.strong > 0 && fit.partial === 0 && ' closely'}.</>}{' '}
+                <span className="nm-gloss">Cards handed out at random would fit about <span className="cc-figure" style={{ fontSize: 13 }}>{formatCount(fit.expected)}</span>.</span>
+              </p>
+            )}
             {received.length > 0 && (
               <p style={{ margin: 0, fontSize: 18, lineHeight: 1.6 }}>
                 {fromOwn.length === 0
@@ -99,6 +129,10 @@ function Profile({ view, player, received }: { view: RoomView; player: Player; r
                     : `${fromOwn.length} of ${received.length} cards came from ${isMe ? 'your' : 'their'} own chart (${fromOwn.map(a => a.card.trait.toLowerCase()).join(', ')}); the rest were inspired by other charts, sides of ${isMe ? 'you' : 'them'} the group saw anyway.`}
               </p>
             )}
+            <div style={{ marginTop: 6 }}>
+              <span className="cc-label" style={{ display: 'block', marginBottom: 2 }}>{isMe ? 'Your' : `${player.name}’s`} chart themes</span>
+              <p className="nm-gloss" style={{ margin: 0, lineHeight: 1.6 }}>{themes.join(' · ')}</p>
+            </div>
           </div>
         ) : (
           <p className="nm-gloss" style={{ margin: 0 }}>
@@ -126,4 +160,10 @@ function Profile({ view, player, received }: { view: RoomView; player: Player; r
       )}
     </div>
   );
+}
+
+const FIT_LABEL = { strong: 'close fit to the chart', partial: 'partial fit', none: 'not in the chart' } as const;
+
+function formatCount(n: number) {
+  return Number.isInteger(n) ? String(n) : n.toFixed(1);
 }

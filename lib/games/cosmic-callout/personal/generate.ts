@@ -270,27 +270,58 @@ export async function generateDeck(args: {
 
 // ── OpenAI ──────────────────────────────────────────────────────────────────
 
-export const DECK_MODEL = () => process.env.CC_DECK_MODEL || 'gpt-5.5';
-export const DAILY_CAP = () => {
-  const n = Number(process.env.CC_DECK_DAILY_CAP);
-  return Number.isFinite(n) && n >= 0 ? n : 20;
+const envCount = (name: string, fallback: number) => {
+  const raw = process.env[name];
+  const n = raw === undefined || raw === '' ? NaN : Number(raw);
+  return Number.isInteger(n) && n >= 0 ? n : fallback;
 };
+
+/**
+ * Daily tiers, shared across the site: the first decks of each UTC day are
+ * written by the main model, the next ones by a cheaper model, and after
+ * that only the classic deck is offered until tomorrow. Every generation
+ * request counts, including retries and failures (they cost too).
+ */
+export function deckTiers() {
+  return [
+    { model: process.env.CC_DECK_MODEL || 'gpt-5.5', decks: envCount('CC_DECK_DAILY_CAP', 10) },
+    { model: process.env.CC_DECK_FALLBACK_MODEL || 'gpt-5.4-mini', decks: envCount('CC_DECK_FALLBACK_CAP', 20) },
+  ];
+}
+
+/** The model for the next deck given how many were requested today, or null when today's decks are used up. */
+export function modelForToday(usedToday: number): string | null {
+  let limit = 0;
+  for (const t of deckTiers()) {
+    limit += t.decks;
+    if (usedToday < limit) return t.model;
+  }
+  return null;
+}
+
+/** The main model (used by the live test unless CC_DECK_MODEL overrides it). */
+export const DECK_MODEL = () => deckTiers()[0].model;
 
 export function personalAvailable(): boolean {
   return !!process.env.OPENAI_API_KEY && process.env.CC_PERSONAL_DECKS !== 'off';
 }
 
-export function openAiCaller(): DeckCaller {
+/** Tokens used by this process's deck requests (counts only, for cost checks). */
+export const usageTotals = { input: 0, output: 0 };
+
+export function openAiCaller(model: string = DECK_MODEL()): DeckCaller {
   return async ({ instructions, input }) => {
     const { default: OpenAI } = await import('openai');
     const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY, timeout: 80_000, maxRetries: 1 });
     const res = await client.responses.create({
-      model: DECK_MODEL(),
+      model,
       instructions,
       input,
       reasoning: { effort: 'low' },
       text: { format: { type: 'json_schema', name: 'cosmic_callout_cards', strict: true, schema: SCHEMA as unknown as Record<string, unknown> } },
     });
+    usageTotals.input += res.usage?.input_tokens ?? 0;
+    usageTotals.output += res.usage?.output_tokens ?? 0;
     const parsed = JSON.parse(res.output_text) as { cards: RawCard[] };
     return Array.isArray(parsed.cards) ? parsed.cards : [];
   };
