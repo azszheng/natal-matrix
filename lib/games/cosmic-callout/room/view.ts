@@ -21,7 +21,7 @@ export type RoomView = {
   paused: boolean;
   settings: RoomSettings;
   me: { id: string; name: string; role: 'player' | 'spectator'; isHost: boolean; removed: boolean };
-  players: { id: string; name: string; role: 'player' | 'spectator'; isHost: boolean; active: boolean; connected: boolean }[];
+  players: { id: string; name: string; role: 'player' | 'spectator'; isHost: boolean; active: boolean; connected: boolean; hasChart: boolean }[];
   progress: { round: number; target: number; awarded: number; skipped: number; remaining: number };
   /** The open card: its prompt only. */
   live: null | {
@@ -172,6 +172,8 @@ export function buildView(r: Room, version: number, meId: string, now: number): 
     players: r.players.map(p => ({
       id: p.id, name: p.name, role: p.role, isHost: p.id === r.hostId,
       active: p.status === 'active', connected: p.status === 'active' && isConnected(p, now),
+      // Who has added a chart (never the chart itself), so the group knows who to wait for.
+      hasChart: !!p.personal,
     })),
     progress: {
       round: Math.min(awardedRounds.length + (r.phase === 'reveal' ? 0 : 1), Math.max(target, 1)),

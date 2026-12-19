@@ -58,6 +58,8 @@ export async function GET(req: NextRequest) {
   url.searchParams.set('q', q.trim());
   url.searchParams.set('limit', '5');
   url.searchParams.set('addressdetails', '1');
+  // Opt-in (used by the game's birthplace search): towns and cities only, no streets.
+  if (req.nextUrl.searchParams.get('kind') === 'settlement') url.searchParams.set('featureType', 'settlement');
 
   let raw: NominatimResult[];
   try {
