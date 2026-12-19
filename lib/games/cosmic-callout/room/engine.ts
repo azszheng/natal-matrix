@@ -5,7 +5,10 @@ import { PERSONAL_SIZES, type DeckMode, type GenerationStatus, type PersonalCard
 
 // Server-authoritative state machine for a private multiplayer room.
 //
-//   lobby → voting → (runoff → (hostTiebreak)) → reveal → voting … → finished
+//   lobby → voting → reveal → voting … → finished
+//
+// A tie is shared: every tied player receives the card. (Runoff and host
+// tiebreak stages remain only so rooms already in them can finish.)
 //
 // Every function here is pure: (room, input, now, rng) → new room, or a thrown
 // GameError. Ballots live only in `round.ballots`, which never leaves the
@@ -53,7 +56,7 @@ export type RoomPlayer = {
   personal?: PlayerChart;
 };
 
-export type DecidedBy = 'vote' | 'runoff' | 'host';
+export type DecidedBy = 'vote' | 'runoff' | 'host' | 'tie';
 
 export type LiveRound = {
   id: string;
@@ -72,7 +75,10 @@ export type FinishedRound = {
   number: number | null;     // null for a skipped card
   cardId: string;
   outcome: 'awarded' | 'skipped';
+  /** The recipient, or the first of several when a tie was shared. */
   recipientId?: string;
+  /** Every recipient, present only when a tie was shared. */
+  recipientIds?: string[];
   decidedBy?: DecidedBy;
   /** Valid votes in the deciding vote, and how many chose the recipient. */
   validVotes?: number;
@@ -344,23 +350,22 @@ function tally(r: Room, now: number): Room {
   const leaders = round.candidates.filter(c => totals[c] === top);
 
   if (leaders.length === 1) {
-    return finalize(r, leaders[0], round.stage === 'runoff' ? 'runoff' : 'vote', { validVotes, totals }, now);
+    return finalize(r, leaders, round.stage === 'runoff' ? 'runoff' : 'vote', { validVotes, totals }, now);
   }
-  if (round.stage === 'voting') {
-    // Quick private runoff between the tied players; ballots start fresh.
-    const runoff: LiveRound = { ...round, stage: 'runoff', candidates: leaders, ballots: {}, firstTie: leaders, openedAt: now };
-    return touch({ ...r, phase: 'runoff', round: runoff }, now);
-  }
-  // The runoff tied too: the host chooses among the tied players.
-  const tiebreak: LiveRound = { ...round, stage: 'hostTiebreak', candidates: leaders, ballots: {}, openedAt: now };
-  return touch({ ...r, phase: 'hostTiebreak', round: tiebreak }, now);
+  // A tie: everyone tied shares the card, revealed straight away.
+  return finalize(r, leaders, 'tie', { validVotes, totals }, now);
+}
+
+/** Everyone who received an awarded card (several when a tie was shared). */
+export function recipientsOf(h: FinishedRound): string[] {
+  return h.recipientIds ?? (h.recipientId ? [h.recipientId] : []);
 }
 
 export function hostTiebreak(r: Room, actorId: string, candidateId: unknown, now: number): Room {
   requireHost(r, actorId);
   need(r.phase === 'hostTiebreak' && r.round, 409, 'not_tiebreak', 'There is no tie to break.');
   need(typeof candidateId === 'string' && r.round.candidates.includes(candidateId), 400, 'bad_candidate', 'Choose one of the tied players.');
-  return finalize(r, candidateId, 'host', { validVotes: 0, totals: {} }, now);
+  return finalize(r, [candidateId], 'host', { validVotes: 0, totals: {} }, now);
 }
 
 /**
@@ -368,10 +373,12 @@ export function hostTiebreak(r: Room, actorId: string, candidateId: unknown, now
  * `r.round` is live, and it clears `r.round`, so a retried or concurrent
  * request (rejected by the store's version check) can never award twice.
  */
-function finalize(r: Room, recipientId: string, decidedBy: DecidedBy, t: { validVotes: number; totals: Record<string, number> }, now: number): Room {
+function finalize(r: Room, recipients: string[], decidedBy: DecidedBy, t: { validVotes: number; totals: Record<string, number> }, now: number): Room {
   const round = r.round!;
+  const recipientId = recipients[0];
   const done: FinishedRound = {
     id: round.id, number: round.number, cardId: round.cardId, outcome: 'awarded', recipientId, decidedBy,
+    ...(recipients.length > 1 ? { recipientIds: recipients } : {}),
     eligibleCount: round.eligible.length, finishedAt: now,
     ...(decidedBy === 'host' ? {} : { validVotes: t.validVotes, recipientVotes: t.totals[recipientId] ?? 0 }),
     ...(r.settings.showVoteTotals && decidedBy !== 'host' ? { totals: t.totals } : {}),

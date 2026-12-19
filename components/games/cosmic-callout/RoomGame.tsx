@@ -347,16 +347,19 @@ function Tiebreak({ view, run, busy, names }: { view: RoomView; run: (b: Record<
 function Reveal({ view, run, busy, names }: { view: RoomView; run: (b: Record<string, unknown>) => Promise<void>; busy: boolean; names: Map<string, string> }) {
   const r = view.reveal;
   if (!r) return null;
+  const recipients = (r.recipientIds?.length ? r.recipientIds : [r.recipientId]).map(id => names.get(id) ?? 'Someone');
+  const shared = recipients.length > 1;
+  const recipientText = recipients.length > 2 ? `${recipients.slice(0, -1).join(', ')} and ${recipients.at(-1)}` : recipients.join(' and ');
   const note = r.decidedBy === 'host'
     ? 'The vote and the runoff both tied, so the host broke the tie.'
-    : <>{r.decidedBy === 'runoff' ? 'Decided in a runoff. ' : ''}
+    : <>{r.decidedBy === 'runoff' ? 'Decided in a runoff. ' : ''}{shared ? 'A tie, so the card is shared. ' : ''}
         <span className="cc-figure" style={{ fontSize: 13 }}>{r.validVotes}</span> of <span className="cc-figure" style={{ fontSize: 13 }}>{r.eligibleCount}</span> players voted
         {r.abstentions ? <>; <span className="cc-figure" style={{ fontSize: 13 }}>{r.abstentions}</span> did not</> : ''}.</>;
   const last = view.progress.awarded >= view.progress.target || view.progress.remaining === 0;
   return (
     <>
       <p className="cc-status">{roundStatus(view)}</p>
-      <CalloutCard face="reveal" card={r.card} recipient={names.get(r.recipientId) ?? 'Someone'} note={note} names={names} />
+      <CalloutCard face="reveal" card={r.card} recipient={recipientText} shared={shared} note={note} names={names} />
       {r.totals && (
         <div>
           <span className="cc-label">Vote totals</span>
