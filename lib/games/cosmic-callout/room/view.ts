@@ -229,6 +229,7 @@ export function buildLobbyPeek(r: Room) {
     started: r.phase !== 'lobby',
     playerCount: r.players.filter(p => p.status === 'active').length,
     maxPlayers: r.settings.maxPlayers,
+    personal: r.settings.mode === 'personal',
   };
 }
 

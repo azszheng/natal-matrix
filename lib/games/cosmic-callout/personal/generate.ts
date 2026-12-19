@@ -35,6 +35,8 @@ export type RawCard = {
 export type DeckCaller = (req: { instructions: string; input: string }) => Promise<RawCard[]>;
 
 export const CHUNK = 12;
+/** Fewest charts before some cards are written from two charts together. */
+export const BLEND_MIN_CHARTS = 4;
 export const THEMES = [
   'friendship, group chats and social life',
   'love, crushes, dating and family',
@@ -55,8 +57,9 @@ export function planSlots(anonIds: string[], size: number, rng: Rng): Slot[] {
   const startLight = rng() < 0.5;
   for (let i = 0; i < size; i++) {
     const polarity: Polarity = (i % 2 === 0) === startLight ? 'light' : 'shadow';
-    // About one card in six blends two people's charts, when there are two.
-    if (ids.length >= 2 && i % 6 === 5) {
+    // With 4+ charts, about one card in six blends two people's charts. In
+    // smaller groups a shared card leaves the vote little to decide.
+    if (ids.length >= BLEND_MIN_CHARTS && i % 6 === 5) {
       const a = ids[next % ids.length], b = ids[(next + 1) % ids.length];
       slots.push({ slot: i + 1, sources: [a, b], polarity });
       next += 2;

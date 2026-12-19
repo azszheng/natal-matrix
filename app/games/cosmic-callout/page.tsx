@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import HowToPlay from '@/components/games/cosmic-callout/HowToPlay';
 import StartGame from '@/components/games/cosmic-callout/StartGame';
 import { multiplayerAvailable } from '@/lib/games/cosmic-callout/room/store';
+import { personalAvailable } from '@/lib/games/cosmic-callout/personal/generate';
 
 export const metadata: Metadata = {
   title: 'Cosmic Callout',
@@ -16,7 +17,7 @@ export default function CosmicCalloutPage() {
         Decide who in your group is most likely to do each thing; only then does the card reveal the zodiac archetype behind it.
       </p>
       <div style={{ margin: '18px 0 8px' }}><HowToPlay /></div>
-      <StartGame multiplayer={multiplayerAvailable()} />
+      <StartGame multiplayer={multiplayerAvailable()} personal={personalAvailable()} />
     </div>
   );
 }

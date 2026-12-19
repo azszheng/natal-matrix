@@ -3,6 +3,7 @@ import { fail, guardWrite, ok, readJson } from '@/lib/games/cosmic-callout/room/
 import { newGuestToken, newRoomCode } from '@/lib/games/cosmic-callout/room/security';
 import { getStore } from '@/lib/games/cosmic-callout/room/store';
 import { buildView } from '@/lib/games/cosmic-callout/room/view';
+import { personalAvailable } from '@/lib/games/cosmic-callout/personal/generate';
 
 // POST: create a private room. The creator becomes the host and receives the
 // only copy of their guest token.
@@ -15,7 +16,9 @@ export async function POST(req: Request) {
     await store.purgeExpired(now).catch(() => {});
     const { token, hash } = newGuestToken();
     for (let i = 0; i < 8; i++) {
-      const room = createRoom({ code: newRoomCode(), hostName: body.name, hostTokenHash: hash, settings: body.settings as Partial<RoomSettings>, now });
+      const settings = { ...(body.settings as Partial<RoomSettings> | undefined) };
+      if (settings.mode === 'personal' && !personalAvailable()) settings.mode = 'classic';
+      const room = createRoom({ code: newRoomCode(), hostName: body.name, hostTokenHash: hash, settings, now });
       if (await store.create(room)) {
         return ok({ code: room.code, token, view: buildView(room, 1, room.hostId, now) }, 201);
       }
