@@ -16,7 +16,8 @@ export default function Disclosure({ label, children, defaultOpen = false }: { l
         </svg>
         {label}
       </button>
-      <div id={contentId} className="cc-disclosure-panel" style={{ gridTemplateRows: open ? '1fr' : '0fr' }}>
+      {/* inert while closed: hidden content is neither focusable nor read out. */}
+      <div id={contentId} className="cc-disclosure-panel" style={{ gridTemplateRows: open ? '1fr' : '0fr' }} inert={!open}>
         <div style={{ overflow: 'hidden' }}>
           <div className="cc-disclosure-body">{children}</div>
         </div>

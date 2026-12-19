@@ -30,7 +30,7 @@ export default function StartGame({ multiplayer, personal = false }: { multiplay
         <h2 className="cc-h2">One device for the whole group</h2>
         <p className="cc-lede" style={{ fontSize: 18 }}>Talk it over or point, and one scorekeeper taps the name. Votes aren&rsquo;t secret in this version.</p>
         <div className="cc-actions">
-          <Link href="/games/cosmic-callout/scorekeeper" className="nm-cast" style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center' }}>Keep score on this device</Link>
+          <Link href="/games/cosmic-callout/scorekeeper" className="nm-link" style={{ fontSize: 19 }}>Keep score on this device</Link>
         </div>
       </section>
     </div>
