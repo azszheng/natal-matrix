@@ -133,7 +133,7 @@ html:has(.cc-scope), body:has(.cc-scope) { background-color: #15100c; }
 .cc-field legend, .cc-label { font-family: var(--font-display); font-style: italic; font-size: 16px; color: var(--fg-dim); padding: 0; margin-bottom: 6px; }
 .cc-options { display: flex; flex-wrap: wrap; gap: 4px 20px; }
 .cc-option { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-family: var(--font-display); font-size: 18px; color: var(--fg-muted); cursor: pointer; }
-.cc-option input { accent-color: var(--vermilion); width: 18px; height: 18px; margin: 0; }
+.cc-option input { accent-color: var(--vermilion); width: 18px; height: 18px; margin: 0; flex-shrink: 0; }
 .cc-option:has(input:checked) { color: var(--fg); }
 
 /* Roster editing in scorekeeper mode */

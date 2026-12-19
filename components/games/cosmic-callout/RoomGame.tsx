@@ -70,6 +70,11 @@ function JoinRoom({ code, peek, initialError, join }: { code: string; peek: Peek
               onChange={e => setName(e.target.value)} />
           </label>
           <p className="nm-gloss" style={{ margin: 0 }}>No account or email. The nickname is only seen by this room.</p>
+          {peek?.personal && (
+            <p style={{ margin: 0, fontSize: 17, lineHeight: 1.55, color: 'var(--fg-muted)' }}>
+              This game&rsquo;s cards are written from the players&rsquo; charts. After joining you can add your birth date (optional).
+            </p>
+          )}
           {error && <p className="cc-error" role="alert">{error}</p>}
           <div className="cc-actions" style={{ marginTop: 0 }}>
             <button type="submit" className="nm-cast" disabled={busy || !name.trim()}>{busy ? 'Joining…' : 'Join the game'}</button>
@@ -130,6 +135,7 @@ function Lobby({ view, run, busy, send, personalEnabled }: { view: RoomView; run
   const set = (settings: Partial<RoomSettings>) => run({ type: 'settings', settings });
   const personal = s.mode === 'personal';
   const deckReady = !personal || view.personal?.status === 'ready';
+  const chartSection = <PersonalLobby view={view} send={send} setClassic={() => set({ mode: 'classic' })} />;
 
   return (
     <>
@@ -139,6 +145,8 @@ function Lobby({ view, run, busy, send, personalEnabled }: { view: RoomView; run
           {isHost ? 'Friends join on their own phones with this code or link. No account needed.' : 'Waiting for the host to start the game.'}
         </p>
       </section>
+
+      {personal && !isHost && chartSection}
 
       <section className="cc-section" style={{ display: 'flex', flexWrap: 'wrap', gap: 24, alignItems: 'center', borderTop: '1px solid var(--line)' }}>
         <div style={{ display: 'grid', gap: 6, flex: '1 1 260px' }}>
@@ -177,6 +185,8 @@ function Lobby({ view, run, busy, send, personalEnabled }: { view: RoomView; run
         </ul>
       </section>
 
+      {personal && isHost && chartSection}
+
       <section className="cc-section" style={{ display: 'grid', gap: 18, borderTop: '1px solid var(--line)' }}>
         <h2 className="cc-h2" style={{ fontSize: 22 }}>Settings</h2>
         {isHost ? (
@@ -212,8 +222,6 @@ function Lobby({ view, run, busy, send, personalEnabled }: { view: RoomView; run
           </p>
         )}
       </section>
-
-      {personal && <PersonalLobby view={view} send={send} setClassic={() => set({ mode: 'classic' })} />}
 
       {isHost && (
         <div className="cc-actions">

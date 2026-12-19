@@ -18,10 +18,16 @@ const good = (over: Partial<RawCard> = {}): RawCard => ({
 });
 
 describe('slot planning', () => {
+  it('writes every card from one chart when there are fewer than 4', () => {
+    for (const ids of [['A'], ['A', 'B'], ['A', 'B', 'C']]) {
+      expect(planSlots(ids, 48, rng).every(s => s.sources.length === 1)).toBe(true);
+    }
+  });
+
   it('represents players about equally and alternates light and shadow', () => {
-    const slots = planSlots(['A', 'B', 'C'], 48, rng);
+    const slots = planSlots(['A', 'B', 'C', 'D'], 48, rng);
     const count = (id: string) => slots.filter(s => s.sources.includes(id)).length;
-    const counts = ['A', 'B', 'C'].map(count);
+    const counts = ['A', 'B', 'C', 'D'].map(count);
     expect(Math.max(...counts) - Math.min(...counts)).toBeLessThanOrEqual(2);
     expect(slots.filter(s => s.polarity === 'light')).toHaveLength(24);
     expect(slots.filter(s => s.sources.length === 2).length).toBe(8);
