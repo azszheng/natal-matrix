@@ -9,7 +9,7 @@ import type { PersonalCardView } from '@/lib/games/cosmic-callout/personal/types
 
 type Props =
   | { face: 'prompt'; prompt: string; status?: React.ReactNode }
-  | { face: 'reveal'; card: Card | PersonalCardView; recipient: string; note?: React.ReactNode; names?: Map<string, string> };
+  | { face: 'reveal'; card: Card | PersonalCardView; recipient: string; shared?: boolean; note?: React.ReactNode; names?: Map<string, string> };
 
 export default function CalloutCard(props: Props) {
   if (props.face === 'prompt') {
@@ -22,13 +22,13 @@ export default function CalloutCard(props: Props) {
       </section>
     );
   }
-  const { card, recipient, note } = props;
-  if ('kind' in card) return <PersonalReveal card={card} recipient={recipient} note={note} names={props.names} />;
+  const { card, recipient, note, shared } = props;
+  if ('kind' in card) return <PersonalReveal card={card} recipient={recipient} shared={shared} note={note} names={props.names} />;
   return (
     <section className="cc-card cc-turn" aria-labelledby="cc-reveal-title" aria-live="polite">
       <div className="cc-card-inner">
         <h2 id="cc-reveal-title" className="cc-card-meta" style={{ margin: 0, fontWeight: 400 }}>The Cosmic Reveal</h2>
-        <p className="cc-recipient"><strong>{recipient}</strong> receives this card</p>
+        <p className="cc-recipient"><strong>{recipient}</strong> {shared ? 'share this card' : 'receives this card'}</p>
         <p className="cc-prompt" style={{ fontSize: 'clamp(19px, 4.4vw, 24px)', color: 'var(--fg-muted)' }}>{card.prompt}</p>
         <div className="cc-reveal-head" style={{ marginTop: 6 }}>
           <span className="cc-glyph" aria-hidden="true">{SIGN_GLYPH[card.sign]}</span>
@@ -51,7 +51,7 @@ export default function CalloutCard(props: Props) {
  * A personalized card's reveal: the trait, the placements behind it and why,
  * and whose chart it came from only when that player allowed it.
  */
-function PersonalReveal({ card, recipient, note, names }: { card: PersonalCardView; recipient: string; note?: React.ReactNode; names?: Map<string, string> }) {
+function PersonalReveal({ card, recipient, shared, note, names }: { card: PersonalCardView; recipient: string; shared?: boolean; note?: React.ReactNode; names?: Map<string, string> }) {
   const named = card.namedSources.map(id => names?.get(id)).filter(Boolean) as string[];
   const source = card.fromMyChart
     ? card.namedSources.length + card.unnamedSources > 1 ? 'Written from your chart and another player’s.' : 'Written from your chart.'
@@ -62,7 +62,7 @@ function PersonalReveal({ card, recipient, note, names }: { card: PersonalCardVi
     <section className="cc-card cc-turn" aria-labelledby="cc-reveal-title" aria-live="polite">
       <div className="cc-card-inner">
         <h2 id="cc-reveal-title" className="cc-card-meta" style={{ margin: 0, fontWeight: 400 }}>The Cosmic Reveal</h2>
-        <p className="cc-recipient"><strong>{recipient}</strong> receives this card</p>
+        <p className="cc-recipient"><strong>{recipient}</strong> {shared ? 'share this card' : 'receives this card'}</p>
         <p className="cc-prompt" style={{ fontSize: 'clamp(19px, 4.4vw, 24px)', color: 'var(--fg-muted)' }}>{card.prompt}</p>
         <div style={{ display: 'grid', gap: 4, marginTop: 6 }}>
           <p className="cc-trait" style={{ fontSize: 26 }}>{card.trait}</p>

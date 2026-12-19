@@ -81,25 +81,30 @@ describe('voting', () => {
     expect(v.reveal).toMatchObject({ validVotes: 2, eligibleCount: 4, abstentions: 2 });
   });
 
-  it('runs a private runoff on a tie, then a host tiebreak if it ties again', () => {
+  it('shares the card on a tie and reveals it straight away', () => {
     let r = started(4);
     r = castVote(r, 'p1', 'p2', now());
     r = castVote(r, 'p2', 'p3', now());
     r = castVote(r, 'p3', 'p2', now());
     r = castVote(r, 'p4', 'p3', now());
-    expect(r.phase).toBe('runoff');
-    expect(r.round!.candidates.sort()).toEqual(['p2', 'p3']);
-    expect(r.round!.ballots).toEqual({});
-    expect(code(() => castVote(r, 'p1', 'p4', now()))).toBe('bad_candidate');
-    r = castVote(r, 'p1', 'p2', now());
-    r = castVote(r, 'p2', 'p3', now());
-    r = castVote(r, 'p3', 'p2', now());
-    r = castVote(r, 'p4', 'p3', now());
-    expect(r.phase).toBe('hostTiebreak');
-    expect(code(() => hostTiebreak(r, 'p2', 'p2', now()))).toBe('not_host');
-    expect(code(() => hostTiebreak(r, 'p1', 'p4', now()))).toBe('bad_candidate');
-    r = hostTiebreak(r, 'p1', 'p3', now());
-    expect(r.history.at(-1)).toMatchObject({ recipientId: 'p3', decidedBy: 'host' });
+    expect(r.phase).toBe('reveal');
+    expect(r.history.at(-1)).toMatchObject({ decidedBy: 'tie', recipientIds: ['p2', 'p3'], validVotes: 4, recipientVotes: 2 });
+    const v = buildView(r, 9, 'p1', now());
+    expect(v.reveal).toMatchObject({ recipientIds: ['p2', 'p3'], decidedBy: 'tie' });
+    expect(v.awards.map(a => a.playerId)).toEqual(['p2', 'p3']);
+    expect(v.progress.awarded).toBe(1);
+  });
+
+  it('still finishes a room that was already in a runoff or host tiebreak', () => {
+    let r = started(4);
+    r = { ...r, phase: 'runoff', round: { ...r.round!, stage: 'runoff', candidates: ['p2', 'p3'], ballots: {} } };
+    for (const [v, c] of [['p1', 'p2'], ['p2', 'p3'], ['p3', 'p2'], ['p4', 'p3']]) r = castVote(r, v, c, now());
+    expect(r.history.at(-1)).toMatchObject({ decidedBy: 'tie', recipientIds: ['p2', 'p3'] });
+    let h = started(4);
+    h = { ...h, phase: 'hostTiebreak', round: { ...h.round!, stage: 'hostTiebreak', candidates: ['p2', 'p3'], ballots: {} } };
+    expect(code(() => hostTiebreak(h, 'p2', 'p2', now()))).toBe('not_host');
+    h = hostTiebreak(h, 'p1', 'p3', now());
+    expect(h.history.at(-1)).toMatchObject({ recipientId: 'p3', decidedBy: 'host' });
   });
 
   it('keeps vote totals only when the room shows them', () => {

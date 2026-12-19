@@ -68,7 +68,11 @@ function Profile({ view, player, received }: { view: RoomView; player: Player; r
 
   const fit = view.fit?.players[player.id];
   const selfRounds = new Set(isMe ? view.mySelfVotes : []);
-  const selfCards = isMe ? view.personalAwards.filter(a => selfRounds.has(a.roundId)) : [];
+  // One entry per card (a shared card has an award for each recipient); "agreed" if it came to me.
+  const selfCards = isMe
+    ? [...new Map(view.personalAwards.filter(a => selfRounds.has(a.roundId))
+        .map(a => [a.roundId, view.personalAwards.find(x => x.roundId === a.roundId && x.playerId === player.id) ?? a])).values()]
+    : [];
   const selfAgreed = selfCards.filter(a => a.playerId === player.id).length;
 
   return (

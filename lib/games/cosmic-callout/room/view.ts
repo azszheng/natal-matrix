@@ -3,7 +3,7 @@ import type { Award, Card } from '../types';
 import { cardFit, type Fit } from '../personal/fit';
 import { chartFeatures, type PersonalCard, type PersonalCardView, type StableChart, type GenerationStatus } from '../personal/types';
 import {
-  choicesFor, generationRunning, isConnected, MAX_ATTEMPTS, minVotes, personalCard, targetRounds,
+  choicesFor, generationRunning, recipientsOf, isConnected, MAX_ATTEMPTS, minVotes, personalCard, targetRounds,
   type DecidedBy, type Phase, type Room, type RoomSettings,
 } from './engine';
 
@@ -98,6 +98,8 @@ export type RevealView = {
   number: number;
   card: Card | PersonalCardView;
   recipientId: string;
+  /** Everyone who receives the card: more than one when a tie is shared. */
+  recipientIds: string[];
   decidedBy: DecidedBy;
   validVotes?: number;
   eligibleCount?: number;
@@ -112,13 +114,16 @@ export function buildView(r: Room, version: number, meId: string, now: number): 
   const awards: Award[] = [];
   const personalAwards: PersonalAward[] = [];
   for (const h of awardedRounds) {
-    if (!h.recipientId) continue;
+    const recipients = recipientsOf(h);
+    if (!recipients.length) continue;
     const agreement = r.settings.showVoteTotals && h.validVotes !== undefined && h.recipientVotes !== undefined
       ? { recipientVotes: h.recipientVotes, validVotes: h.validVotes } : undefined;
     const pc = personalCard(r, h.cardId);
-    if (pc) { personalAwards.push({ roundId: h.id, playerId: h.recipientId, card: personalView(r, pc, meId), ...(agreement ? { agreement } : {}) }); continue; }
-    const card = cardById(h.cardId);
-    if (card) awards.push({ roundId: h.id, playerId: h.recipientId, card, ...(agreement ? { agreement } : {}) });
+    for (const playerId of recipients) {
+      if (pc) { personalAwards.push({ roundId: h.id, playerId, card: personalView(r, pc, meId), ...(agreement ? { agreement } : {}) }); continue; }
+      const card = cardById(h.cardId);
+      if (card) awards.push({ roundId: h.id, playerId, card, ...(agreement ? { agreement } : {}) });
+    }
   }
 
   let live: RoomView['live'] = null;
@@ -148,7 +153,7 @@ export function buildView(r: Room, version: number, meId: string, now: number): 
   const last = r.history[r.history.length - 1];
   if (r.phase === 'reveal' && last?.outcome === 'awarded' && last.recipientId && last.number) {
     reveal = {
-      roundId: last.id, number: last.number, recipientId: last.recipientId,
+      roundId: last.id, number: last.number, recipientId: last.recipientId, recipientIds: recipientsOf(last),
       card: (() => { const pc = personalCard(r, last.cardId); return pc ? personalView(r, pc, meId) : cardById(last.cardId)!; })(),
       decidedBy: last.decidedBy!,
       ...(last.validVotes !== undefined ? { validVotes: last.validVotes, eligibleCount: last.eligibleCount, abstentions: (last.eligibleCount ?? 0) - last.validVotes } : {}),
@@ -261,11 +266,13 @@ function fitSummary(r: Room, meId: string, awards: PersonalAward[]): FitSummary 
   if (charts >= GROUP_FIT_MIN_CHARTS) {
     let matched = 0, expected = 0, total = 0;
     for (const h of r.history) {
-      const c = h.outcome === 'awarded' && h.recipientId ? deck.find(x => x.id === h.cardId) : undefined;
+      const recipients = recipientsOf(h);
+      const c = h.outcome === 'awarded' && recipients.length ? deck.find(x => x.id === h.cardId) : undefined;
       if (!c) continue;
       total++;
-      if (c.sources.includes(h.recipientId!)) matched++;
-      expected += Math.min(1, c.sources.length / Math.max(1, h.eligibleCount ?? 1));
+      if (recipients.some(id => c.sources.includes(id))) matched++;
+      // Chance that random recipients would include a source.
+      expected += Math.min(1, (c.sources.length * recipients.length) / Math.max(1, h.eligibleCount ?? 1));
     }
     group = { matched, total, expected: Math.round(expected * 10) / 10 };
   }
