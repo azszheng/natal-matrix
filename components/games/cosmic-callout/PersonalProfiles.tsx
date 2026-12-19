@@ -1,0 +1,129 @@
+'use client';
+
+import { useMemo, useState } from 'react';
+import type { PersonalAward, RoomView } from '@/lib/games/cosmic-callout/room/view';
+
+// The Social Zodiac Profile for a personalized game: for each player, the
+// traits the group gave them, set beside their own chart's themes and (on
+// their own tab only) the cards where they voted for themselves. A card drawn
+// from several placements stays a combination; nothing is folded into a
+// single sign. Exploratory, not a verdict.
+
+type Player = { id: string; name: string };
+
+export default function PersonalProfiles({ view, players }: { view: RoomView; players: Player[] }) {
+  const [openId, setOpenId] = useState<string>(view.me.id && players.some(p => p.id === view.me.id) ? view.me.id : players[0]?.id ?? '');
+  const byPlayer = useMemo(() => {
+    const m = new Map<string, PersonalAward[]>();
+    for (const a of view.personalAwards) m.set(a.playerId, [...(m.get(a.playerId) ?? []), a]);
+    return m;
+  }, [view.personalAwards]);
+  const open = players.find(p => p.id === openId) ?? players[0];
+
+  return (
+    <div>
+      <div role="tablist" aria-label="Choose a player" style={{ display: 'flex', flexWrap: 'wrap', gap: '2px 20px', borderBottom: '1px solid var(--line)' }}>
+        {players.map(p => (
+          <button key={p.id} role="tab" aria-selected={p.id === open?.id} className="nm-tab" style={{ minHeight: 44 }} onClick={() => setOpenId(p.id)}>
+            {p.name}{p.id === view.me.id ? ' (you)' : ''}{' '}
+            <span className="cc-figure" style={{ fontSize: 13, color: 'var(--fg-dim)' }}>{byPlayer.get(p.id)?.length ?? 0}</span>
+          </button>
+        ))}
+      </div>
+      {open && <Profile key={open.id} view={view} player={open} received={byPlayer.get(open.id) ?? []} />}
+      <p className="nm-gloss" style={{ margin: '28px 0 0' }}>
+        These are one game&rsquo;s nominations set beside symbolic chart themes: a mirror for conversation, not a measurement.
+        Astrology here is for entertainment and reflection, not a validated personality assessment.
+      </p>
+    </div>
+  );
+}
+
+function Profile({ view, player, received }: { view: RoomView; player: Player; received: PersonalAward[] }) {
+  const isMe = player.id === view.me.id;
+  const themes = isMe ? (view.myChart ? [...view.myChart.chart.placements, ...view.myChart.chart.angles, ...view.myChart.chart.aspects, ...view.myChart.chart.patterns] : null)
+    : view.sharedCharts[player.id] ?? null;
+  // Whether a card came from this player's own chart is known only to them, or to everyone if they allowed it.
+  const ownKnown = (a: PersonalAward) => (isMe ? !!a.card.fromMyChart : a.card.namedSources.includes(player.id));
+  const fromOwn = received.filter(ownKnown);
+  const light = received.filter(a => a.card.polarity === 'light').length;
+
+  const selfRounds = new Set(isMe ? view.mySelfVotes : []);
+  const selfCards = isMe ? view.personalAwards.filter(a => selfRounds.has(a.roundId)) : [];
+  const selfAgreed = selfCards.filter(a => a.playerId === player.id).length;
+
+  return (
+    <div role="tabpanel" style={{ padding: '22px 0', display: 'grid', gap: 26 }}>
+      <div>
+        <h3 className="cc-h2">{isMe ? 'Your Social Zodiac Profile' : `${player.name}’s Social Zodiac Profile`}</h3>
+        <p className="cc-lede" style={{ fontSize: 18 }}>
+          {received.length === 0
+            ? 'No cards received this game.'
+            : <>The group gave {isMe ? 'you' : player.name} <span className="cc-figure">{received.length}</span> card{received.length === 1 ? '' : 's'}:{' '}
+                <span className="cc-figure">{light}</span> light, <span className="cc-figure">{received.length - light}</span> shadow.</>}
+        </p>
+      </div>
+
+      {received.length > 0 && (
+        <section aria-label="Traits the group saw">
+          <h4 className="cc-label" style={{ fontWeight: 400, margin: '0 0 8px' }}>How the group saw {isMe ? 'you' : player.name}</h4>
+          <ul className="cc-received">
+            {received.map(a => (
+              <li key={a.roundId}>
+                <p style={{ margin: 0, fontSize: 19, color: 'var(--fg)' }}>{a.card.trait} <span className="nm-gloss">· {a.card.polarity === 'light' ? 'light side' : 'shadow side'}</span></p>
+                <p style={{ margin: '2px 0 0', fontSize: 16, color: 'var(--fg-muted)' }}>{a.card.prompt}</p>
+                <p className="nm-gloss" style={{ margin: '4px 0 0' }}>
+                  {a.card.inspiration.join(' + ')}
+                  {ownKnown(a) ? ` · from ${isMe ? 'your' : 'their'} own chart` : ''}
+                  {a.agreement && a.agreement.validVotes >= 3 && a.agreement.recipientVotes / a.agreement.validVotes >= 0.75 && (
+                    <> · strong agreement (<span className="cc-figure" style={{ fontSize: 13 }}>{a.agreement.recipientVotes}/{a.agreement.validVotes}</span>)</>
+                  )}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <section aria-label="Chart and group compared">
+        <h4 className="cc-label" style={{ fontWeight: 400, margin: '0 0 8px' }}>Chart and group, side by side</h4>
+        {themes ? (
+          <div style={{ display: 'grid', gap: 10 }}>
+            <p style={{ margin: 0, fontSize: 17, lineHeight: 1.6, color: 'var(--fg-muted)' }}>{themes.join(' · ')}</p>
+            {received.length > 0 && (
+              <p style={{ margin: 0, fontSize: 18, lineHeight: 1.6 }}>
+                {fromOwn.length === 0
+                  ? `None of the cards the group gave ${isMe ? 'you' : player.name} were written from ${isMe ? 'your' : 'their'} own chart: the group picked up on sides of ${isMe ? 'you' : 'them'} that ${isMe ? 'your' : 'their'} placements didn’t point to.`
+                  : fromOwn.length === received.length
+                    ? `Every card the group gave ${isMe ? 'you' : player.name} was written from ${isMe ? 'your' : 'their'} own chart: the group recognised ${isMe ? 'you' : 'them'} in ${isMe ? 'your' : 'their'} placements.`
+                    : `${fromOwn.length} of ${received.length} cards came from ${isMe ? 'your' : 'their'} own chart (${fromOwn.map(a => a.card.trait.toLowerCase()).join(', ')}); the rest were inspired by other charts, sides of ${isMe ? 'you' : 'them'} the group saw anyway.`}
+              </p>
+            )}
+          </div>
+        ) : (
+          <p className="nm-gloss" style={{ margin: 0 }}>
+            {isMe ? 'You didn’t add a chart, so this profile shows only how the group saw you.' : `${player.name}’s chart isn’t shared, so only the group’s view is shown.`}
+          </p>
+        )}
+      </section>
+
+      {isMe && selfCards.length > 0 && (
+        <section aria-label="How you saw yourself">
+          <h4 className="cc-label" style={{ fontWeight: 400, margin: '0 0 8px' }}>How you saw yourself <span style={{ fontSize: 14 }}>(only you see this)</span></h4>
+          <p style={{ margin: '0 0 8px', fontSize: 18, lineHeight: 1.6 }}>
+            You voted for yourself on <span className="cc-figure">{selfCards.length}</span> card{selfCards.length === 1 ? '' : 's'}
+            {' '}and the group agreed on <span className="cc-figure">{selfAgreed}</span>.
+          </p>
+          <ul className="cc-received">
+            {selfCards.map(a => (
+              <li key={a.roundId}>
+                <p style={{ margin: 0, fontSize: 17, color: 'var(--fg)' }}>{a.card.trait}</p>
+                <p className="nm-gloss" style={{ margin: '2px 0 0' }}>{a.playerId === player.id ? 'The group saw it too.' : 'The group gave this one to someone else.'}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
+  );
+}

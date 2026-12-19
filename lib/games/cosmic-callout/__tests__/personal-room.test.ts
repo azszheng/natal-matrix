@@ -1,0 +1,145 @@
+import { describe, expect, it } from 'vitest';
+import {
+  beginGeneration, castVote, createRoom, finishGeneration, GameError, joinRoom, MAX_ATTEMPTS, nextCard,
+  removeChart, removePlayer, setChart, setRevealConsent, startGame, updateSettings, type Room,
+} from '../room/engine';
+import { buildView } from '../room/view';
+import { memoryStore } from '../room/store';
+import type { PersonalCard, StableChart } from '../personal/types';
+
+let t = 5_000_000;
+const now = () => (t += 1000);
+const rng = (() => { let s = 3; return () => ((s = (s * 1664525 + 1013904223) % 2 ** 32) / 2 ** 32); })();
+const code = (f: () => unknown) => { try { f(); } catch (e) { return (e as GameError).code; } return 'ok'; };
+
+const chart = (sun: string): StableChart => ({
+  completeness: 'date', placements: [`Sun in ${sun}`], aspects: [], patterns: [], angles: [], houses: [], excluded: [],
+});
+const card = (i: number, sources: string[], polarity: 'light' | 'shadow' = i % 2 ? 'light' : 'shadow'): PersonalCard => ({
+  id: `ai${String(i).padStart(2, '0')}`, prompt: `Who is most likely to do thing ${i}?`, trait: `Trait ${i}`, polarity,
+  inspiration: ['Sun in Leo'], explanation: 'Because.', sources,
+});
+
+function lobby(): Room {
+  let r = createRoom({ code: 'ABCDEF', hostName: 'Host', hostTokenHash: 'h1', settings: { mode: 'personal', personalSize: 24 }, now: now() });
+  r = joinRoom(r, 'Bea', 'h2', now()).room;
+  r = joinRoom(r, 'Cy', 'h3', now()).room;
+  r = setChart(r, 'p1', chart('Leo'), true, now());
+  r = setChart(r, 'p2', chart('Pisces'), false, now());
+  return r;
+}
+
+function ready(): Room {
+  const r = beginGeneration(lobby(), 'p1', '2026-12-18', now());
+  const cards = [card(1, ['p1']), card(2, ['p2']), card(3, ['p1', 'p2']), card(4, ['p2'])];
+  return finishGeneration(r, r.personal!.startedAt!, { cards }, now())!;
+}
+
+describe('personalized deck in a room', () => {
+  it('only the host generates, in the lobby, in personal mode, with a chart added', () => {
+    expect(code(() => beginGeneration(lobby(), 'p2', 'd', now()))).toBe('not_host');
+    expect(code(() => beginGeneration(updateSettings(lobby(), 'p1', { mode: 'classic' }, now()), 'p1', 'd', now()))).toBe('classic_mode');
+    let bare = createRoom({ code: 'ABCDEF', hostName: 'Host', hostTokenHash: 'h1', settings: { mode: 'personal' }, now: now() });
+    bare = joinRoom(bare, 'Bea', 'h2', now()).room;
+    expect(code(() => beginGeneration(bare, 'p1', 'd', now()))).toBe('no_charts');
+  });
+
+  it('allows one generation at a time and a limited number per room', () => {
+    let r = beginGeneration(lobby(), 'p1', 'd', now());
+    expect(code(() => beginGeneration(r, 'p1', 'd', now()))).toBe('generating');
+    r = finishGeneration(r, r.personal!.startedAt!, { error: 'x' }, now())!;
+    expect(r.personal!.status).toBe('failed');
+    for (let i = 1; i < MAX_ATTEMPTS; i++) {
+      r = beginGeneration(r, 'p1', 'd', now());
+      r = finishGeneration(r, r.personal!.startedAt!, { error: 'x' }, now())!;
+    }
+    expect(code(() => beginGeneration(r, 'p1', 'd', now()))).toBe('attempts_used');
+  });
+
+  it('ignores a finished generation that a newer one replaced', () => {
+    const r = beginGeneration(lobby(), 'p1', 'd', now());
+    expect(finishGeneration(r, r.personal!.startedAt! - 1, { cards: [card(1, ['p1'])] }, now())).toBeNull();
+  });
+
+  it('cannot start a personal game without a ready deck', () => {
+    expect(code(() => startGame(lobby(), 'p1', now(), rng))).toBe('no_personal_deck');
+  });
+
+  it('withdrawing consent deletes the chart and every card written from it', () => {
+    const r = removeChart(ready(), 'p2', now());
+    expect(r.players.find(p => p.id === 'p2')!.personal).toBeUndefined();
+    expect(r.personal!.cards.map(c => c.id)).toEqual(['ai01']);
+    expect(r.personal!.stale).toBe(true);
+    // Removing a player in the lobby does the same.
+    const gone = removePlayer(ready(), 'p1', 'p2', now());
+    expect(gone.personal!.cards.every(c => !c.sources.includes('p2'))).toBe(true);
+  });
+
+  it('drops cards from a player who withdrew while the deck was being written', () => {
+    let r = beginGeneration(lobby(), 'p1', 'd', now());
+    r = removeChart(r, 'p2', now());
+    r = finishGeneration(r, r.personal!.startedAt!, { cards: [card(1, ['p1']), card(2, ['p2'])] }, now())!;
+    expect(r.personal!.cards.map(c => c.id)).toEqual(['ai01']);
+  });
+
+  it('never shows card content, sources or charts of others before the reveal', () => {
+    const r = ready();
+    const lobbyView = buildView(r, 1, 'p3', now());
+    const json = JSON.stringify(lobbyView);
+    expect(json).not.toMatch(/Who is most likely|Pisces|Leo|Trait/);
+    expect(lobbyView.personal).toMatchObject({ status: 'ready', cardCount: 4, chartCount: 2 });
+    expect(lobbyView.myChart).toBeNull();
+    expect(buildView(r, 1, 'p2', now()).myChart?.chart.placements).toEqual(['Sun in Pisces']);
+
+    const s = startGame(r, 'p1', now(), rng);
+    const voting = JSON.stringify(buildView(s, 2, 'p3', now()));
+    expect(voting).toMatch(/Who is most likely/);
+    expect(voting).not.toMatch(/Trait|Because|Sun in|sources|fromMyChart/);
+  });
+
+  it('reveals the trait and inspiration, names only consenting sources, and tells the source privately', () => {
+    let s = startGame(ready(), 'p1', now(), rng);
+    // Play until the shared card (p1 + p2) comes up.
+    while (s.round!.cardId !== 'ai03') {
+      s = castVote(castVote(castVote(s, 'p1', 'p3', now()), 'p2', 'p3', now()), 'p3', 'p3', now());
+      s = nextCard(s, 'p1', now());
+    }
+    s = castVote(castVote(castVote(s, 'p1', 'p3', now()), 'p2', 'p3', now()), 'p3', 'p1', now());
+    const forCy = buildView(s, 3, 'p3', now()).reveal!.card;
+    expect(forCy).toMatchObject({ kind: 'personal', trait: 'Trait 3', namedSources: ['p1'], unnamedSources: 1 });
+    expect('fromMyChart' in forCy).toBe(false);
+    expect(buildView(s, 3, 'p2', now()).reveal!.card).toMatchObject({ fromMyChart: true });
+
+    // Consent to be named can change at any time, and applies from then on.
+    const s2 = setRevealConsent(s, 'p2', true, now());
+    expect(buildView(s2, 4, 'p3', now()).reveal!.card).toMatchObject({ namedSources: ['p1', 'p2'], unnamedSources: 0 });
+  });
+
+  it('remembers self-votes, but shows each player only their own, and only at the end', () => {
+    let s = startGame(ready(), 'p1', now(), rng);
+    s = castVote(castVote(castVote(s, 'p1', 'p1', now()), 'p2', 'p1', now()), 'p3', 'p3', now());
+    const roundId = s.history[0].id;
+    expect(buildView(s, 1, 'p1', now()).mySelfVotes).toEqual([]);
+    while (s.phase !== 'finished') {
+      s = nextCard(s, 'p1', now());
+      if (s.phase === 'finished') break;
+      s = castVote(castVote(castVote(s, 'p1', 'p2', now()), 'p2', 'p3', now()), 'p3', 'p2', now());
+    }
+    expect(buildView(s, 9, 'p1', now()).mySelfVotes).toEqual([roundId]);
+    expect(buildView(s, 9, 'p3', now()).mySelfVotes).toEqual([roundId]);
+    expect(buildView(s, 9, 'p2', now()).mySelfVotes).toEqual([]);
+    // Shared chart themes only for players who agreed.
+    expect(Object.keys(buildView(s, 9, 'p3', now()).sharedCharts)).toEqual(['p1']);
+    // The whole personalized deck is played.
+    expect(s.history.filter(h => h.outcome === 'awarded')).toHaveLength(4);
+  });
+
+  it('counts generation attempts per UTC day across rooms', async () => {
+    const store = memoryStore();
+    const a = beginGeneration(lobby(), 'p1', '2026-12-18', now());
+    await store.create({ ...a, code: 'QQQQQ2' });
+    await store.create({ ...beginGeneration(lobby(), 'p1', '2026-12-17', now()), code: 'QQQQQ3' });
+    expect(await store.personalAttemptsOn('2026-12-18')).toBeGreaterThanOrEqual(1);
+    expect(await store.personalAttemptsOn('2026-12-19')).toBe(0);
+  });
+});

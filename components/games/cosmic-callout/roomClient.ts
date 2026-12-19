@@ -114,6 +114,19 @@ export function useRoom(code: string) {
     return r.error;
   }, [code, token, poll]);
 
+  /** Requests to the room's other routes (chart, deck) that answer with a fresh view. */
+  const send = useCallback(async (path: '/chart' | '/deck', method: 'POST' | 'PATCH' | 'DELETE', body?: Record<string, unknown>): Promise<string | null> => {
+    const r = await api<{ view: RoomView }>(`/${code}${path}`, { method, token, ...(body ? { body: JSON.stringify(body) } : {}) });
+    if (r.ok) {
+      version.current = r.data.view.version;
+      setConn({ state: 'live', view: r.data.view, offline: false });
+      return null;
+    }
+    if (r.status === 401) { clearToken(code); setToken(null); }
+    poll();
+    return r.error;
+  }, [code, token, poll]);
+
   const join = useCallback(async (name: string): Promise<string | null> => {
     const r = await api<{ token: string; view: RoomView }>(`/${code}/join`, { method: 'POST', body: JSON.stringify({ name }) });
     if (!r.ok) return r.error;
@@ -124,5 +137,5 @@ export function useRoom(code: string) {
     return null;
   }, [code]);
 
-  return { conn, act, join };
+  return { conn, act, join, send };
 }

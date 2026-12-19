@@ -11,7 +11,9 @@ import Confirm from './Confirm';
 import InviteQr from './InviteQr';
 import PlayerChoices from './PlayerChoices';
 import SocialProfiles from './SocialProfiles';
-import { DeckField, RoundsField } from './Settings';
+import { DeckField, DeckModeField, RoundsField } from './Settings';
+import PersonalLobby, { type Send } from './PersonalLobby';
+import PersonalProfiles from './PersonalProfiles';
 import { useRoom, type Peek } from './roomClient';
 
 // A private multiplayer room. This component never decides anything: it shows
@@ -20,13 +22,13 @@ import { useRoom, type Peek } from './roomClient';
 
 type Act = (body: Record<string, unknown>) => Promise<string | null>;
 
-export default function RoomGame({ code }: { code: string }) {
-  const { conn, act, join } = useRoom(code);
+export default function RoomGame({ code, personalEnabled }: { code: string; personalEnabled: boolean }) {
+  const { conn, act, join, send } = useRoom(code);
 
   if (conn.state === 'loading') return <p className="cc-status" role="status">Connecting to room <span className="cc-figure">{code}</span>…</p>;
   if (conn.state === 'gone') return <Gone message={conn.message} />;
   if (conn.state === 'join') return <JoinRoom code={code} peek={conn.peek} initialError={conn.error} join={join} />;
-  return <Live view={conn.view} offline={conn.offline} act={act} />;
+  return <Live view={conn.view} offline={conn.offline} act={act} send={send} personalEnabled={personalEnabled} />;
 }
 
 function Gone({ message }: { message: string }) {
@@ -67,7 +69,7 @@ function JoinRoom({ code, peek, initialError, join }: { code: string; peek: Peek
             <input className="nm-fill" style={{ fontSize: 22 }} value={name} maxLength={NAME_MAX} autoComplete="nickname" autoFocus
               onChange={e => setName(e.target.value)} />
           </label>
-          <p className="nm-gloss" style={{ margin: 0 }}>No account, email or birth details. The nickname is only seen by this room.</p>
+          <p className="nm-gloss" style={{ margin: 0 }}>No account or email. The nickname is only seen by this room.</p>
           {error && <p className="cc-error" role="alert">{error}</p>}
           <div className="cc-actions" style={{ marginTop: 0 }}>
             <button type="submit" className="nm-cast" disabled={busy || !name.trim()}>{busy ? 'Joining…' : 'Join the game'}</button>
@@ -89,7 +91,7 @@ function useAction(act: Act) {
   return { run, error, busy, setError };
 }
 
-function Live({ view, offline, act }: { view: RoomView; offline: boolean; act: Act }) {
+function Live({ view, offline, act, send, personalEnabled }: { view: RoomView; offline: boolean; act: Act; send: Send; personalEnabled: boolean }) {
   const { run, error, busy } = useAction(act);
   const names = useMemo(() => new Map(view.players.map(p => [p.id, p.name])), [view.players]);
 
@@ -103,7 +105,7 @@ function Live({ view, offline, act }: { view: RoomView; offline: boolean; act: A
           The host has paused the game.
         </p>
       )}
-      {view.phase === 'lobby' && <Lobby view={view} run={run} busy={busy} />}
+      {view.phase === 'lobby' && <Lobby view={view} run={run} busy={busy} send={send} personalEnabled={personalEnabled} />}
       {(view.phase === 'voting' || view.phase === 'runoff') && <Voting key={`${view.live?.roundId}:${view.live?.stage}`} view={view} run={run} busy={busy} names={names} />}
       {view.phase === 'hostTiebreak' && <Tiebreak key={view.live?.roundId} view={view} run={run} busy={busy} names={names} />}
       {view.phase === 'reveal' && <Reveal view={view} run={run} busy={busy} names={names} />}
@@ -116,7 +118,7 @@ function Live({ view, offline, act }: { view: RoomView; offline: boolean; act: A
 
 // ── Lobby ────────────────────────────────────────────────────────────────────
 
-function Lobby({ view, run, busy }: { view: RoomView; run: (b: Record<string, unknown>) => Promise<void>; busy: boolean }) {
+function Lobby({ view, run, busy, send, personalEnabled }: { view: RoomView; run: (b: Record<string, unknown>) => Promise<void>; busy: boolean; send: Send; personalEnabled: boolean }) {
   const [origin, setOrigin] = useState('');
   const [copied, setCopied] = useState(false);
   // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -126,6 +128,8 @@ function Lobby({ view, run, busy }: { view: RoomView; run: (b: Record<string, un
   const isHost = view.me.isHost;
   const s = view.settings;
   const set = (settings: Partial<RoomSettings>) => run({ type: 'settings', settings });
+  const personal = s.mode === 'personal';
+  const deckReady = !personal || view.personal?.status === 'ready';
 
   return (
     <>
@@ -177,8 +181,12 @@ function Lobby({ view, run, busy }: { view: RoomView; run: (b: Record<string, un
         <h2 className="cc-h2" style={{ fontSize: 22 }}>Settings</h2>
         {isHost ? (
           <>
-            <DeckField value={s.deck} onChange={(deck: DeckChoice) => set({ deck })} disabled={busy} />
-            <RoundsField value={s.rounds} onChange={(rounds: RoundsChoice) => set({ rounds })} disabled={busy} />
+            {(personalEnabled || personal) && (
+              <DeckModeField mode={s.mode ?? 'classic'} size={s.personalSize ?? 24} onChange={v => set(v)}
+                disabled={busy || view.personal?.status === 'generating'} />
+            )}
+            {!personal && <DeckField value={s.deck} onChange={(deck: DeckChoice) => set({ deck })} disabled={busy} />}
+            {!personal && <RoundsField value={s.rounds} onChange={(rounds: RoundsChoice) => set({ rounds })} disabled={busy} />}
             <fieldset className="cc-field" disabled={busy}>
               <legend>Voting</legend>
               <label className="cc-option"><input type="checkbox" checked={s.allowSelfVote} onChange={e => set({ allowSelfVote: e.target.checked })} /> Players may vote for themselves</label>
@@ -195,33 +203,41 @@ function Lobby({ view, run, busy }: { view: RoomView; run: (b: Record<string, un
           </>
         ) : (
           <p style={{ margin: 0, fontSize: 18, color: 'var(--fg-muted)' }}>
-            {s.deck === 'full' ? 'Full deck' : s.deck === 'light' ? 'Light cards only' : 'Shadow cards only'},{' '}
-            {s.rounds === 'unlimited' ? 'until the host stops' : <><span className="cc-figure">{s.rounds}</span> rounds</>}.{' '}
+            {personal
+              ? <>A deck of <span className="cc-figure">{s.personalSize ?? 24}</span> cards written from the group&rsquo;s charts.{' '}</>
+              : <>{s.deck === 'full' ? 'Full deck' : s.deck === 'light' ? 'Light cards only' : 'Shadow cards only'},{' '}
+                {s.rounds === 'unlimited' ? 'until the host stops' : <><span className="cc-figure">{s.rounds}</span> rounds</>}.{' '}</>}
             {s.allowSelfVote ? 'You may vote for yourself.' : 'You can’t vote for yourself.'}{' '}
             {s.showVoteTotals ? 'Vote totals are shown after each reveal.' : 'Only the winner of each card is shown.'}
           </p>
         )}
       </section>
 
+      {personal && <PersonalLobby view={view} send={send} setClassic={() => set({ mode: 'classic' })} />}
+
       {isHost && (
         <div className="cc-actions">
-          <button type="button" className="nm-cast" disabled={busy || voters < MIN_PLAYERS} onClick={() => run({ type: 'start' })}>Start the game</button>
-          {voters < MIN_PLAYERS && <span className="cc-status" aria-live="polite">Waiting for at least {MIN_PLAYERS} voting players ({voters} so far).</span>}
+          <button type="button" className="nm-cast" disabled={busy || voters < MIN_PLAYERS || !deckReady} onClick={() => run({ type: 'start' })}>Start the game</button>
+          {voters < MIN_PLAYERS
+            ? <span className="cc-status" aria-live="polite">Waiting for at least {MIN_PLAYERS} voting players ({voters} so far).</span>
+            : !deckReady && <span className="cc-status" aria-live="polite">Write the deck first, or switch to the classic deck.</span>}
         </div>
       )}
-      <PrivacyNote />
+      <PrivacyNote personal={personal} />
     </>
   );
 }
 
-function PrivacyNote() {
+function PrivacyNote({ personal }: { personal?: boolean }) {
   return (
     <Disclosure label="How private are the votes?">
       <p style={{ margin: 0 }}>
         Votes are anonymous to other players: no one in the room, the host included, can see who voted for whom. Each vote is
         checked and counted on the Natal Matrix server, and individual votes are deleted as soon as a card is awarded; only the
         totals needed for the results are kept. If a room shows vote totals, a small group may still be able to guess, so this
-        is anonymity from each other, not a guarantee. Rooms and nicknames are deleted 24 hours after the last activity.
+        is anonymity from each other, not a guarantee.
+        {personal && ' In a personalized game, if you vote for yourself, that one fact is kept for your own results page, which only you see.'}
+        {' '}Rooms, nicknames{personal ? ', charts and cards' : ''} are deleted 24 hours after the last activity.
       </p>
     </Disclosure>
   );
@@ -332,7 +348,7 @@ function Reveal({ view, run, busy, names }: { view: RoomView; run: (b: Record<st
   return (
     <>
       <p className="cc-status">{roundStatus(view)}</p>
-      <CalloutCard face="reveal" card={r.card} recipient={names.get(r.recipientId) ?? 'Someone'} note={note} />
+      <CalloutCard face="reveal" card={r.card} recipient={names.get(r.recipientId) ?? 'Someone'} note={note} names={names} />
       {r.totals && (
         <div>
           <span className="cc-label">Vote totals</span>
@@ -357,9 +373,10 @@ function Reveal({ view, run, busy, names }: { view: RoomView; run: (b: Record<st
 // ── During play ──────────────────────────────────────────────────────────────
 
 function InPlayExtras({ view, run }: { view: RoomView; run: (b: Record<string, unknown>) => Promise<void> }) {
-  const players = view.players.filter(p => p.role === 'player' || view.awards.some(a => a.playerId === p.id));
+  const all = [...view.awards, ...view.personalAwards];
+  const players = view.players.filter(p => p.role === 'player' || all.some(a => a.playerId === p.id));
   const counts = new Map<string, number>();
-  for (const a of view.awards) counts.set(a.playerId, (counts.get(a.playerId) ?? 0) + 1);
+  for (const a of all) counts.set(a.playerId, (counts.get(a.playerId) ?? 0) + 1);
   return (
     <div style={{ display: 'grid', gap: 4, paddingTop: 14, borderTop: '1px solid var(--line)' }}>
       <Disclosure label="Cards given so far">
@@ -383,6 +400,11 @@ function InPlayExtras({ view, run }: { view: RoomView; run: (b: Record<string, u
           <SocialProfiles players={players} awards={view.awards} meId={view.me.id} showAgreement={view.settings.showVoteTotals} />
         </Disclosure>
       )}
+      {view.personalAwards.length > 0 && (
+        <Disclosure label="Results so far">
+          <PersonalProfiles view={view} players={players} />
+        </Disclosure>
+      )}
       {view.me.isHost && (
         <div className="cc-actions" style={{ marginTop: 6 }}>
           <button type="button" className="nm-link cc-link-btn" onClick={() => run({ type: view.paused ? 'resume' : 'pause' })}>{view.paused ? 'Resume the game' : 'Pause the game'}</button>
@@ -394,7 +416,8 @@ function InPlayExtras({ view, run }: { view: RoomView; run: (b: Record<string, u
 }
 
 function Finished({ view }: { view: RoomView }) {
-  const players = view.players.filter(p => p.role === 'player' || view.awards.some(a => a.playerId === p.id));
+  const personal = view.personalAwards.length > 0 || view.settings.mode === 'personal';
+  const players = view.players.filter(p => p.role === 'player' || [...view.awards, ...view.personalAwards].some(a => a.playerId === p.id));
   return (
     <>
       <section>
@@ -405,7 +428,9 @@ function Finished({ view }: { view: RoomView }) {
           These results stay here until the room closes, 24 hours after the last activity. Nothing is posted anywhere.
         </p>
       </section>
-      <SocialProfiles players={players} awards={view.awards} meId={view.me.id} showAgreement={view.settings.showVoteTotals} />
+      {personal
+        ? <PersonalProfiles view={view} players={players} />
+        : <SocialProfiles players={players} awards={view.awards} meId={view.me.id} showAgreement={view.settings.showVoteTotals} />}
       <div className="cc-actions"><Link href="/games/cosmic-callout" className="nm-link cc-link-btn">Start another game</Link></div>
     </>
   );

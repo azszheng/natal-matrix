@@ -20,7 +20,15 @@ export interface RoomStore {
   /** Writes only if the stored version still equals `version`. */
   save(room: Room, version: number): Promise<boolean>;
   purgeExpired(now: number): Promise<void>;
+  /**
+   * Personalized-deck generation requests made on a UTC day, across all
+   * rooms. Rooms live at least 24 hours after their last change, so every room
+   * that generated today is still stored; no separate counter table is needed.
+   */
+  personalAttemptsOn(day: string): Promise<number>;
 }
+
+const attemptsOf = (room: Room, day: string) => (room.personal?.day === day ? room.personal.attempts : 0);
 
 // ── In-memory (development and tests) ─────────────────────────────────────
 
@@ -47,6 +55,11 @@ export function memoryStore(): RoomStore {
     },
     async purgeExpired(now) {
       for (const [code, s] of rooms) if (isExpired(s.room, now)) rooms.delete(code);
+    },
+    async personalAttemptsOn(day) {
+      let n = 0;
+      for (const s of rooms.values()) n += attemptsOf(s.room, day);
+      return n;
     },
   };
 }
@@ -85,6 +98,13 @@ export function supabaseStore(url: string, serviceKey: string): RoomStore {
     },
     async purgeExpired(now) {
       await db.from(TABLE).delete().lt('expires_at', new Date(now).toISOString());
+    },
+    async personalAttemptsOn(day) {
+      // Expired rows are included on purpose: a room deleted early must still count.
+      const { data, error } = await db.from(TABLE).select('attempts:state->personal->attempts')
+        .eq('state->personal->>day', day).limit(1000);
+      if (error) throw storeError(error.message);
+      return (data ?? []).reduce((n, row) => n + (Number((row as { attempts: unknown }).attempts) || 0), 0);
     },
   };
 }

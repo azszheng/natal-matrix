@@ -1,6 +1,7 @@
 import { cardsFor } from '../deck';
 import { cleanName, isGameOver, roundTarget, sameName, shuffleDeck, type Rng } from '../rules';
 import { MAX_PLAYERS, MIN_PLAYERS, NAME_MAX, type DeckChoice, type RoundsChoice } from '../types';
+import { PERSONAL_SIZES, type DeckMode, type GenerationStatus, type PersonalCard, type PersonalSize, type StableChart } from '../personal/types';
 
 // Server-authoritative state machine for a private multiplayer room.
 //
@@ -24,6 +25,21 @@ export type RoomSettings = {
   showVoteTotals: boolean;
   hostRole: 'player' | 'spectator';
   maxPlayers: number;
+  /** Classic 144-card deck, or one written from the players' charts. Absent in older rooms: classic. */
+  mode?: DeckMode;
+  personalSize?: PersonalSize;
+};
+
+/**
+ * A player's chart, kept only while they consent to it being used. It holds
+ * the placements that hold across their possible birth times, never the
+ * birth date, time or place themselves.
+ */
+export type PlayerChart = {
+  chart: StableChart;
+  /** May other players be told, after a vote, that a card came from this chart? */
+  revealSource: boolean;
+  addedAt: number;
 };
 
 export type RoomPlayer = {
@@ -34,6 +50,7 @@ export type RoomPlayer = {
   status: 'active' | 'removed';
   joinedAt: number;
   lastSeenAt: number;
+  personal?: PlayerChart;
 };
 
 export type DecidedBy = 'vote' | 'runoff' | 'host';
@@ -63,7 +80,27 @@ export type FinishedRound = {
   eligibleCount?: number;
   /** Per-candidate totals, kept only when the room shows vote totals. */
   totals?: Record<string, number>;
+  /**
+   * Voters who chose themselves in the deciding vote. Each player is only ever
+   * shown their own entry (for "how you see yourself"); nothing else about
+   * any ballot is kept.
+   */
+  selfVoters?: string[];
   finishedAt: number;
+};
+
+/** The personalized deck, private to the server until each card is revealed. */
+export type PersonalDeck = {
+  status: GenerationStatus;
+  cards: PersonalCard[];
+  /** Generation requests made by this room (each one costs money; capped). */
+  attempts: number;
+  /** UTC day (YYYY-MM-DD) of the latest attempt, for the site-wide daily cap. */
+  day?: string;
+  startedAt?: number;
+  /** Charts changed after the deck was written. */
+  stale?: boolean;
+  error?: string;
 };
 
 export type Room = {
@@ -81,6 +118,7 @@ export type Room = {
   createdAt: number;
   updatedAt: number;
   nextId: number;
+  personal?: PersonalDeck;
 };
 
 export const ROOM_TTL_MS = 24 * 60 * 60 * 1000;
@@ -89,7 +127,14 @@ export const CONNECTED_MS = 20_000;
 
 export const DEFAULT_SETTINGS: RoomSettings = {
   deck: 'full', rounds: 24, allowSelfVote: true, showVoteTotals: false, hostRole: 'player', maxPlayers: MAX_PLAYERS,
+  mode: 'classic', personalSize: 24,
 };
+
+/** Generation requests one room may make (the first, plus one retry or redo). */
+export const MAX_ATTEMPTS = 2;
+/** A generation still "running" after this long is treated as failed. */
+export const GENERATION_STALE_MS = 4 * 60_000;
+
 
 const err = (status: number, code: string, msg: string) => new GameError(status, code, msg);
 
@@ -142,8 +187,18 @@ export function sanitizeSettings(input: Partial<RoomSettings> | undefined, base:
       400, 'bad_settings', `Allow between ${MIN_PLAYERS} and ${MAX_PLAYERS} players.`);
     s.maxPlayers = input.maxPlayers;
   }
+  if (input.mode !== undefined) {
+    need(input.mode === 'classic' || input.mode === 'personal', 400, 'bad_settings', 'Choose the classic or personalized deck.');
+    s.mode = input.mode;
+  }
+  if (input.personalSize !== undefined) {
+    need((PERSONAL_SIZES as readonly number[]).includes(input.personalSize), 400, 'bad_settings', `Choose ${PERSONAL_SIZES.join(', ')} cards.`);
+    s.personalSize = input.personalSize;
+  }
   return s;
 }
+
+export const isPersonal = (r: Room) => r.settings.mode === 'personal';
 
 // ── Lobby ───────────────────────────────────────────────────────────────────
 
@@ -191,6 +246,14 @@ export function startGame(r: Room, actorId: string, now: number, rng: Rng): Room
   need(r.phase === 'lobby', 409, 'started', 'The game has already started.');
   need(voters(r).length >= MIN_PLAYERS, 409, 'too_few',
     `At least ${MIN_PLAYERS} voting players are needed to start${r.settings.hostRole === 'spectator' ? ' (the host is scorekeeping, not voting)' : ''}.`);
+  if (isPersonal(r)) {
+    const deck = r.personal;
+    need(deck?.status === 'ready' && deck.cards.length > 0, 409, 'no_personal_deck',
+      'Write the personalized deck first, or switch to the classic deck.');
+    // Generated cards are already balanced; shuffle so no one can infer a source from position.
+    const order = shuffleDeck(deck.cards.map(personalAsCard), 'full', rng);
+    return openNextRound({ ...r, order, cursor: 0, history: [] }, now);
+  }
   const order = shuffleDeck(cardsFor(r.settings.deck), r.settings.deck, rng);
   return openNextRound({ ...r, order, cursor: 0, history: [] }, now);
 }
@@ -202,7 +265,8 @@ function awardedCount(r: Room) {
 }
 
 export function targetRounds(r: Room) {
-  return roundTarget(r.settings.rounds, r.order.length);
+  // A personalized deck is written to the chosen length, so it is played through.
+  return roundTarget(isPersonal(r) ? 'unlimited' : r.settings.rounds, r.order.length);
 }
 
 function openNextRound(r: Room, now: number): Room {
@@ -312,6 +376,10 @@ function finalize(r: Room, recipientId: string, decidedBy: DecidedBy, t: { valid
     ...(decidedBy === 'host' ? {} : { validVotes: t.validVotes, recipientVotes: t.totals[recipientId] ?? 0 }),
     ...(r.settings.showVoteTotals && decidedBy !== 'host' ? { totals: t.totals } : {}),
   };
+  if (decidedBy !== 'host' && r.settings.allowSelfVote && isPersonal(r)) {
+    const selfVoters = Object.entries(round.ballots).filter(([voter, choice]) => voter === choice).map(([voter]) => voter);
+    if (selfVoters.length) done.selfVoters = selfVoters;
+  }
   // Raw ballots are dropped here: only the aggregates above survive.
   return touch({ ...r, phase: 'reveal', round: null, history: [...r.history, done], cursor: r.cursor + 1 }, now);
 }
@@ -351,9 +419,11 @@ export function removePlayer(r: Room, actorId: string, targetId: unknown, now: n
   need(r.phase === 'lobby' || r.phase === 'reveal', 409, 'mid_round', 'Players can be removed in the lobby or between cards.');
   const target = playerById(r, targetId);
   need(target && target.status === 'active', 404, 'no_player', 'That player is not in the room.');
-  const players = r.phase === 'lobby'
-    ? r.players.filter(p => p.id !== targetId) // nothing recorded yet: free the name
-    : r.players.map(p => (p.id === targetId ? { ...p, status: 'removed' as const, tokenHash: '' } : p));
+  if (r.phase === 'lobby') {
+    // Nothing recorded yet: free the name, and forget their chart and any cards written from it.
+    return touch(dropChartCards({ ...r, players: r.players.filter(p => p.id !== targetId) }, targetId), now);
+  }
+  const players = r.players.map(p => (p.id === targetId ? { ...p, status: 'removed' as const, tokenHash: '', personal: undefined } : p));
   return touch({ ...r, players }, now);
 }
 
@@ -373,4 +443,92 @@ export function markSeen(r: Room, playerId: string, now: number, minGapMs = 8_00
 
 export function isExpired(r: Room, now: number) {
   return now - r.updatedAt > ROOM_TTL_MS;
+}
+
+// ── Personalized deck ───────────────────────────────────────────────────────
+
+/** Stand-in shape so the shuffler can interleave light and shadow. */
+function personalAsCard(c: PersonalCard) {
+  return { id: c.id, prompt: c.prompt, polarity: c.polarity, trait: c.trait, sign: 'Aries' as const, element: 'Fire' as const };
+}
+
+export function personalCard(r: Room, id: string): PersonalCard | undefined {
+  return r.personal?.cards.find(c => c.id === id);
+}
+
+/** Removes a player's chart-sourced cards from an unstarted deck (consent withdrawn or player gone). */
+function dropChartCards(r: Room, playerId: string): Room {
+  const deck = r.personal;
+  if (!deck || !deck.cards.some(c => c.sources.includes(playerId))) return r;
+  const cards = deck.cards.filter(c => !c.sources.includes(playerId));
+  return { ...r, personal: { ...deck, cards, status: cards.length ? deck.status : 'idle' } };
+}
+
+const markStale = (r: Room): Room =>
+  r.personal?.status === 'ready' ? { ...r, personal: { ...r.personal, stale: true } } : r;
+
+/** Adds or replaces the requesting player's chart (consent to use it is the act of adding it). */
+export function setChart(r: Room, playerId: string, chart: StableChart, revealSource: boolean, now: number): Room {
+  need(r.phase === 'lobby', 409, 'started', 'Charts can only be added before the game starts.');
+  const p = playerById(r, playerId);
+  need(p && p.status === 'active', 403, 'removed', 'You are no longer in this room.');
+  const players = r.players.map(x => (x.id === playerId ? { ...x, personal: { chart, revealSource: revealSource === true, addedAt: now } } : x));
+  // A replaced chart can't keep cards written from the old one.
+  return touch(markStale(dropChartCards({ ...r, players }, playerId)), now);
+}
+
+/** Withdraws consent: the chart and every card written from it are deleted. */
+export function removeChart(r: Room, playerId: string, now: number): Room {
+  need(r.phase === 'lobby', 409, 'started', 'The game has started; your chart is no longer kept apart from the cards already written.');
+  const players = r.players.map(x => (x.id === playerId ? { ...x, personal: undefined } : x));
+  return touch(markStale(dropChartCards({ ...r, players }, playerId)), now);
+}
+
+/** Changes only whether the player may be named as a card's source. Allowed at any time. */
+export function setRevealConsent(r: Room, playerId: string, revealSource: boolean, now: number): Room {
+  const p = playerById(r, playerId);
+  need(p?.personal, 409, 'no_chart', 'You haven’t added a chart.');
+  const players = r.players.map(x => (x.id === playerId && x.personal ? { ...x, personal: { ...x.personal, revealSource: revealSource === true } } : x));
+  return touch({ ...r, players }, now);
+}
+
+export function chartPlayers(r: Room) {
+  // Only voting players: a scorekeeping host can't receive cards.
+  return voters(r).filter(p => p.personal).map(p => ({ id: p.id, chart: p.personal!.chart }));
+}
+
+export function generationRunning(r: Room, now: number) {
+  const d = r.personal;
+  return d?.status === 'generating' && now - (d.startedAt ?? 0) < GENERATION_STALE_MS;
+}
+
+/**
+ * Claims the right to generate (host only, lobby only, one at a time, at most
+ * MAX_ATTEMPTS per room). The daily site-wide cap is checked by the caller,
+ * which counts `personal.attempts` on today's rooms.
+ */
+export function beginGeneration(r: Room, actorId: string, day: string, now: number): Room {
+  requireHost(r, actorId);
+  need(r.phase === 'lobby', 409, 'started', 'The game has already started.');
+  need(isPersonal(r), 409, 'classic_mode', 'Choose the personalized deck first.');
+  need(!generationRunning(r, now), 409, 'generating', 'The deck is already being written.');
+  need(chartPlayers(r).length >= 1, 409, 'no_charts', 'At least one player needs to add their birth date first.');
+  const attempts = r.personal?.attempts ?? 0;
+  need(attempts < MAX_ATTEMPTS, 409, 'attempts_used',
+    'This room has used its personalized decks. Play the classic deck, or start a new room tomorrow.');
+  return touch({
+    ...r,
+    personal: { status: 'generating', cards: [], attempts: attempts + 1, day, startedAt: now },
+  }, now);
+}
+
+/** Stores the finished deck. Ignored if the game started or another generation took over meanwhile. */
+export function finishGeneration(r: Room, startedAt: number, result: { cards: PersonalCard[] } | { error: string }, now: number): Room | null {
+  const d = r.personal;
+  if (r.phase !== 'lobby' || !d || d.startedAt !== startedAt) return null;
+  if ('error' in result) return touch({ ...r, personal: { ...d, status: 'failed', cards: [], error: result.error } }, now);
+  // Players who withdrew while the deck was being written: drop their cards.
+  const consenting = new Set(chartPlayers(r).map(p => p.id));
+  const cards = result.cards.filter(c => c.sources.every(id => consenting.has(id)));
+  return touch({ ...r, personal: { ...d, status: cards.length ? 'ready' : 'failed', cards, stale: false, error: cards.length ? undefined : 'No cards were left to play.' } }, now);
 }
