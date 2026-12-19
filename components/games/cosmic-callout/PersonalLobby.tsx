@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { RoomView } from '@/lib/games/cosmic-callout/room/view';
 import type { GeoResult } from '@/lib/astro/types';
 import { COMPLETENESS_LABEL } from '@/lib/games/cosmic-callout/personal/types';
+import Confirm from './Confirm';
 import Disclosure from './Disclosure';
 
 // The lobby for a personalized deck: each player may add their birth details
@@ -17,7 +18,7 @@ export type Send = (path: '/chart' | '/deck', method: 'POST' | 'PATCH' | 'DELETE
 export default function PersonalLobby({ view, send, setClassic }: { view: RoomView; send: Send; setClassic: () => void }) {
   const p = view.personal;
   if (!p) return null;
-  const voters = view.players.filter(x => x.active && x.role === 'player').length;
+  const voters = view.players.filter(x => x.active && x.role === 'player');
   return (
     <section className="cc-section" style={{ display: 'grid', gap: 18, borderTop: '1px solid var(--line)' }}>
       <div>
@@ -28,9 +29,7 @@ export default function PersonalLobby({ view, send, setClassic }: { view: RoomVi
         </p>
       </div>
       {view.me.role === 'player' ? <MyChart view={view} send={send} /> : <p className="nm-gloss" style={{ margin: 0 }}>You&rsquo;re running the game without playing, so your chart isn&rsquo;t used.</p>}
-      <p className="cc-status" aria-live="polite">
-        <span className="cc-figure">{p.chartCount}</span> of <span className="cc-figure">{voters}</span> players have added a chart.
-      </p>
+      <ChartRoster players={voters} meId={view.me.id} />
       {view.me.isHost ? <HostDeck view={view} send={send} setClassic={setClassic} /> : <GuestDeckStatus view={view} />}
       <Disclosure label="What happens to my birth details?">
         <p style={{ margin: 0 }}>
@@ -60,16 +59,22 @@ function MyChart({ view, send }: { view: RoomView; send: Send }) {
     const run = async (f: () => Promise<string | null>) => { setBusy(true); setError(await f()); setBusy(false); };
     return (
       <div style={{ display: 'grid', gap: 10, paddingTop: 4 }}>
-        <span className="cc-label" style={{ marginBottom: 0 }}>Your chart, from your {COMPLETENESS_LABEL[c.completeness]}</span>
-        <p style={{ margin: 0, fontSize: 17, lineHeight: 1.6, color: 'var(--fg-muted)' }}>
-          {[...c.placements, ...c.angles].join(' · ')}
+        <p style={{ margin: 0, fontSize: 18, lineHeight: 1.55 }}>
+          <span style={{ color: 'var(--gold)' }}>Chart added</span> from your {COMPLETENESS_LABEL[c.completeness]}:{' '}
+          <span style={{ color: 'var(--fg-muted)' }}>{summary(c.placements)}</span>
         </p>
-        {c.aspects.length + c.patterns.length > 0 && (
-          <p className="nm-gloss" style={{ margin: 0 }}>{[...c.aspects, ...c.patterns].join(' · ')}</p>
-        )}
-        {c.excluded.length > 0 && (
-          <p className="nm-gloss" style={{ margin: 0 }}>Left out: {c.excluded.map(e => { const [what, why] = e.split(': '); return why ? `${what} (${why.replace(/^these /, '')})` : what; }).join('; ')}.</p>
-        )}
+        <Disclosure label="See what’s used">
+          <div style={{ display: 'grid', gap: 8 }}>
+            <p style={{ margin: 0 }}>{[...c.placements, ...c.angles].join(' · ')}</p>
+            {c.aspects.length + c.patterns.length > 0 && <p className="nm-gloss" style={{ margin: 0 }}>{[...c.aspects, ...c.patterns].join(' · ')}</p>}
+            {c.excluded.length > 0 && (
+              <p className="nm-gloss" style={{ margin: 0 }}>
+                Left out: {c.excluded.map(e => { const [what, why] = e.split(': '); return why ? `${what} (${why.replace(/^these /, '')})` : what; }).join('; ')}.
+                {c.excluded.some(e => e.startsWith('Moon:')) && c.aspects.some(a => a.includes('Moon')) && ' Your Moon’s sign is uncertain, but the Moon aspects listed hold all day.'}
+              </p>
+            )}
+          </div>
+        </Disclosure>
         <label className="cc-option" style={{ fontSize: 17 }}>
           <input type="checkbox" checked={mine.revealSource} disabled={busy}
             onChange={e => run(() => send('/chart', 'PATCH', { revealSource: e.target.checked }))} />
@@ -83,16 +88,37 @@ function MyChart({ view, send }: { view: RoomView; send: Send }) {
       </div>
     );
   }
-  return <BirthForm send={send} onDone={() => setEditing(false)} onCancel={mine ? () => setEditing(false) : undefined} />;
+  return <BirthForm name={view.me.name} send={send} onDone={() => setEditing(false)} onCancel={mine ? () => setEditing(false) : undefined} />;
 }
 
-function BirthForm({ send, onDone, onCancel }: { send: Send; onDone: () => void; onCancel?: () => void }) {
+/** "Sun in Leo, Venus in Leo, Mars in Aries and 7 more" */
+function summary(placements: string[]) {
+  const shown = placements.slice(0, 3).map(x => x.replace(/ \(retrograde\)$/, ''));
+  const more = placements.length - shown.length;
+  return more > 0 ? `${shown.join(', ')} and ${more} more.` : `${shown.join(', ')}.`;
+}
+
+/** Who has added a chart, by name, so the host knows who to wait for. */
+function ChartRoster({ players, meId }: { players: RoomView['players']; meId: string }) {
+  const name = (p: RoomView['players'][number]) => (p.id === meId ? 'you' : p.name);
+  const list = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}` : xs[0]);
+  const done = players.filter(p => p.hasChart).map(name);
+  const waiting = players.filter(p => !p.hasChart).map(name);
+  return (
+    <p className="cc-status" aria-live="polite" style={{ fontStyle: 'normal', color: 'var(--fg-muted)' }}>
+      {done.length === 0 ? 'No charts added yet.' : <>Charts from <span style={{ color: 'var(--fg)' }}>{list(done)}</span>.</>}
+      {waiting.length > 0 && <> Not yet: {list(waiting)} <span className="nm-gloss">(optional)</span>.</>}
+    </p>
+  );
+}
+
+function BirthForm({ name, send, onDone, onCancel }: { name: string; send: Send; onDone: () => void; onCancel?: () => void }) {
   const [date, setDate] = useState('');
   const [time, setTime] = useState('');
   const [placeQuery, setPlaceQuery] = useState('');
   const [place, setPlace] = useState<GeoResult | null>(null);
   const [suggestions, setSuggestions] = useState<GeoResult[]>([]);
-  const [consent, setConsent] = useState(false);
+  const [searching, setSearching] = useState(false);
   const [reveal, setReveal] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -102,12 +128,15 @@ function BirthForm({ send, onDone, onCancel }: { send: Send; onDone: () => void;
     if (place || placeQuery.trim().length < 2) return;
     const mine = ++seq.current;
     const t = setTimeout(async () => {
+      setSearching(true);
       try {
-        const res = await fetch(`/api/geocode?q=${encodeURIComponent(placeQuery)}`);
+        const res = await fetch(`/api/geocode?kind=settlement&q=${encodeURIComponent(placeQuery)}`);
         const data: GeoResult[] = res.ok ? await res.json() : [];
         if (mine === seq.current) setSuggestions(Array.isArray(data) ? data.slice(0, 5) : []);
       } catch {
         if (mine === seq.current) setSuggestions([]);
+      } finally {
+        if (mine === seq.current) setSearching(false);
       }
     }, 450);
     return () => clearTimeout(t);
@@ -127,6 +156,10 @@ function BirthForm({ send, onDone, onCancel }: { send: Send; onDone: () => void;
       setError(err);
       if (!err) onDone();
     }}>
+      <div>
+        <h3 className="cc-h2" style={{ fontSize: 20 }}>Your chart, {name}</h3>
+        <p className="nm-gloss" style={{ margin: '4px 0 0' }}>Everyone adds their own, on their own phone. Only the date is needed.</p>
+      </div>
       <label style={{ display: 'grid', gap: 2 }}>
         <span className="cc-label">Birth date</span>
         <input className="nm-fill" type="date" required min="1900-01-01" max={today} value={date} onChange={e => setDate(e.target.value)} style={{ fontSize: 19 }} />
@@ -144,37 +177,44 @@ function BirthForm({ send, onDone, onCancel }: { send: Send; onDone: () => void;
             {suggestions.map(g => (
               <li key={`${g.lat},${g.lng}`}>
                 <button type="button" className="cc-choice" style={{ fontSize: 16 }}
-                  onClick={() => { setPlace(g); setPlaceQuery(g.displayName); setSuggestions([]); }}>
-                  {g.displayName}
+                  onClick={() => { setPlace(g); setPlaceQuery(placeLabel(g)); setSuggestions([]); }}>
+                  {placeLabel(g)}
                 </button>
               </li>
             ))}
           </ul>
         )}
         {placeQuery && !place && suggestions.length === 0 && placeQuery.trim().length >= 2 && (
-          <span className="nm-gloss">Choose a place from the list, or leave it empty.</span>
+          <span className="nm-gloss" aria-live="polite">
+            {searching ? 'Searching…' : 'No town or city found yet. Type the full name, or clear this to skip it.'}
+          </span>
         )}
+        {placeQuery && !place && suggestions.length > 0 && <span className="nm-gloss">Choose your birthplace from the list.</span>}
       </div>
       <p className="nm-gloss" style={{ margin: 0 }}>
         The more you add, the more of your chart can be used. With only a date, cards draw on what&rsquo;s true all day.
       </p>
-      <label className="cc-option" style={{ fontSize: 17, alignItems: 'flex-start' }}>
-        <input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} style={{ marginTop: 4 }} />
-        <span>Use my chart to write this game&rsquo;s cards</span>
-      </label>
       <label className="cc-option" style={{ fontSize: 17, alignItems: 'flex-start' }}>
         <input type="checkbox" checked={reveal} onChange={e => setReveal(e.target.checked)} style={{ marginTop: 4 }} />
         <span>After each vote, the group may see that a card came from my chart, and my chart themes in the results <span className="nm-gloss">(optional)</span></span>
       </label>
       {error && <p className="cc-error" role="alert">{error}</p>}
       <div className="cc-actions" style={{ marginTop: 0 }}>
-        <button type="submit" className="nm-cast" disabled={busy || !date || !consent || (!!placeQuery && !place)}>
-          {busy ? 'Working out your chart…' : 'Add my chart'}
+        <button type="submit" className="nm-cast" disabled={busy || !date || (!!placeQuery && !place)}>
+          {busy ? 'Working out your chart…' : 'Use my chart for this game'}
         </button>
         {onCancel && <button type="button" className="nm-link cc-link-btn" onClick={onCancel}>Cancel</button>}
       </div>
+      <p className="nm-gloss" style={{ margin: 0 }}>
+        {!date ? 'Add your birth date to continue.' : placeQuery && !place ? 'Choose a birthplace from the list, or clear it.' : 'Pressing the button agrees to your chart’s placements being used to write this game’s cards.'}
+      </p>
     </form>
   );
+}
+
+function placeLabel(g: GeoResult) {
+  const parts = [g.city, g.region, g.country].filter(Boolean);
+  return parts.length >= 2 ? [...new Set(parts)].join(', ') : g.displayName;
 }
 
 // ── The deck ────────────────────────────────────────────────────────────────
@@ -204,11 +244,14 @@ function HostDeck({ view, send, setClassic }: { view: RoomView; send: Send; setC
       )}
       {error && <p className="cc-error" role="alert">{error}</p>}
       <div className="cc-actions" style={{ marginTop: 0 }}>
-        {!generating && p.attemptsLeft > 0 && (p.status !== 'ready' || p.stale) && (
-          <button type="button" className={p.status === 'ready' ? 'nm-link cc-link-btn' : 'nm-cast'} disabled={p.chartCount === 0} onClick={write}>
-            {p.status === 'ready' ? 'Rewrite the deck with the new charts' : p.status === 'failed' ? 'Try writing it again' : `Write the ${p.size}-card deck`}
-          </button>
-        )}
+        {!generating && p.attemptsLeft > 0 && (p.status !== 'ready' || p.stale) && p.chartCount > 0 && (() => {
+          const label = p.status === 'ready' ? 'Rewrite the deck with the new charts' : p.status === 'failed' ? 'Try writing it again' : `Write the ${p.size}-card deck`;
+          const cls = p.status === 'ready' ? 'nm-link cc-link-btn' : 'nm-cast';
+          // The host's own chart is easy to forget while inviting everyone else.
+          return view.me.role === 'player' && !view.myChart
+            ? <Confirm label={label} className={cls} question="You haven’t added your own chart. Write the deck without it?" confirmLabel="Write without mine" onConfirm={write} />
+            : <button type="button" className={cls} onClick={write}>{label}</button>;
+        })()}
         {(p.status === 'failed' || error) && !generating && (
           <button type="button" className="nm-link cc-link-btn" onClick={setClassic}>Play the classic deck instead</button>
         )}

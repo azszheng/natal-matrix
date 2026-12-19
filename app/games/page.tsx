@@ -10,7 +10,7 @@ export default function GamesPage() {
   return (
     <div className="cc-page">
       <h1 className="cc-h1">Games</h1>
-      <p className="cc-lede">Played in the browser with the people in the room. No accounts and no birth data.</p>
+      <p className="cc-lede">Played in the browser with the people in the room. No accounts. Birth dates are optional, only for the deck written from your charts.</p>
       <ul style={{ listStyle: 'none', margin: '32px 0 0', padding: 0, borderTop: '1px solid var(--line)', borderBottom: '1px solid var(--line)' }}>
         <li style={{ padding: '22px 0' }}>
           <h2 className="cc-h2"><Link href="/games/cosmic-callout" style={{ color: 'var(--fg)', textDecoration: 'underline', textDecorationColor: 'var(--gold)', textDecorationThickness: 1, textUnderlineOffset: 5 }}>Cosmic Callout</Link></h2>

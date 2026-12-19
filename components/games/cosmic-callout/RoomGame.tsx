@@ -175,6 +175,7 @@ function Lobby({ view, run, busy, send, personalEnabled }: { view: RoomView; run
                 {p.name}
                 {p.isHost && <span className="cc-tag"> host{p.role === 'spectator' ? ', scorekeeping' : ''}</span>}
                 {p.id === view.me.id && <span className="cc-tag"> you</span>}
+                {personal && p.hasChart && <span className="cc-tag" style={{ color: 'var(--gold)' }}> · chart added</span>}
                 {!p.connected && <span className="cc-tag"> away</span>}
               </span>
               {isHost && !p.isHost && (
