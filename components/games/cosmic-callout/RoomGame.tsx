@@ -186,55 +186,71 @@ function Lobby({ view, run, busy, send, personalEnabled }: { view: RoomView; run
         </ul>
       </section>
 
-      {personal && isHost && chartSection}
-
-      <section className="cc-section" style={{ display: 'grid', gap: 18, borderTop: '1px solid var(--line)' }}>
-        <h2 className="cc-h2" style={{ fontSize: 22 }}>Settings</h2>
-        {isHost ? (
-          <>
+      {isHost ? (
+        <>
+          <section className="cc-section" style={{ display: 'grid', gap: 18, borderTop: '1px solid var(--line)' }}>
+            <h2 className="cc-h2" style={{ fontSize: 22 }}>The deck</h2>
             {(personalEnabled || personal) && (
               <DeckModeField mode={s.mode ?? 'classic'} size={s.personalSize ?? 24} onChange={v => set(v)}
                 disabled={busy || view.personal?.status === 'generating'} />
             )}
             {!personal && <DeckField value={s.deck} onChange={(deck: DeckChoice) => set({ deck })} disabled={busy} />}
             {!personal && <RoundsField value={s.rounds} onChange={(rounds: RoundsChoice) => set({ rounds })} disabled={busy} />}
-            <fieldset className="cc-field" disabled={busy}>
-              <legend>Voting</legend>
-              <label className="cc-option"><input type="checkbox" checked={s.allowSelfVote} onChange={e => set({ allowSelfVote: e.target.checked })} /> Players may vote for themselves</label>
-              <label className="cc-option"><input type="checkbox" checked={s.showVoteTotals} onChange={e => set({ showVoteTotals: e.target.checked })} /> Show vote totals after each reveal</label>
-              {s.showVoteTotals && <p className="nm-gloss" style={{ margin: 0 }}>Totals never say who voted for whom, but in a small group they can hint at it.</p>}
-            </fieldset>
-            <fieldset className="cc-field" disabled={busy}>
-              <legend>You, the host</legend>
-              <div className="cc-options">
-                <label className="cc-option"><input type="radio" name="cc-host" checked={s.hostRole === 'player'} onChange={() => set({ hostRole: 'player' })} /> Play and vote</label>
-                <label className="cc-option"><input type="radio" name="cc-host" checked={s.hostRole === 'spectator'} onChange={() => set({ hostRole: 'spectator' })} /> Run the game only</label>
+          </section>
+          {personal && chartSection}
+          <section className="cc-section" style={{ display: 'grid', gap: 10, borderTop: '1px solid var(--line)' }}>
+            <h2 className="cc-h2" style={{ fontSize: 22 }}>Voting</h2>
+            <p style={{ margin: 0, fontSize: 17, color: 'var(--fg-muted)' }}>{votingSummary(s)}</p>
+            <Disclosure label="Change voting and your role">
+              <div style={{ display: 'grid', gap: 18 }}>
+                <fieldset className="cc-field" disabled={busy}>
+                  <legend>Voting</legend>
+                  <label className="cc-option"><input type="checkbox" checked={s.allowSelfVote} onChange={e => set({ allowSelfVote: e.target.checked })} /> Players may vote for themselves</label>
+                  <label className="cc-option"><input type="checkbox" checked={s.showVoteTotals} onChange={e => set({ showVoteTotals: e.target.checked })} /> Show vote totals after each reveal</label>
+                  {s.showVoteTotals && <p className="nm-gloss" style={{ margin: 0 }}>Totals never say who voted for whom, but in a small group they can hint at it.</p>}
+                </fieldset>
+                <fieldset className="cc-field" disabled={busy}>
+                  <legend>You, the host</legend>
+                  <div className="cc-options">
+                    <label className="cc-option"><input type="radio" name="cc-host" checked={s.hostRole === 'player'} onChange={() => set({ hostRole: 'player' })} /> Play and vote</label>
+                    <label className="cc-option"><input type="radio" name="cc-host" checked={s.hostRole === 'spectator'} onChange={() => set({ hostRole: 'spectator' })} /> Run the game only</label>
+                  </div>
+                </fieldset>
               </div>
-            </fieldset>
-          </>
-        ) : (
+            </Disclosure>
+          </section>
+        </>
+      ) : (
+        <section className="cc-section" style={{ display: 'grid', gap: 18, borderTop: '1px solid var(--line)' }}>
+          <h2 className="cc-h2" style={{ fontSize: 22 }}>Settings</h2>
           <p style={{ margin: 0, fontSize: 18, color: 'var(--fg-muted)' }}>
             {personal
               ? <>A deck of <span className="cc-figure">{s.personalSize ?? 24}</span> cards written from the group&rsquo;s charts.{' '}</>
               : <>{s.deck === 'full' ? 'Full deck' : s.deck === 'light' ? 'Light cards only' : 'Shadow cards only'},{' '}
                 {s.rounds === 'unlimited' ? 'until the host stops' : <><span className="cc-figure">{s.rounds}</span> rounds</>}.{' '}</>}
-            {s.allowSelfVote ? 'You may vote for yourself.' : 'You can’t vote for yourself.'}{' '}
-            {s.showVoteTotals ? 'Vote totals are shown after each reveal.' : 'Only the winner of each card is shown.'}
+            {votingSummary(s)}
           </p>
-        )}
-      </section>
+        </section>
+      )}
 
+      <PrivacyNote personal={personal} />
       {isHost && (
-        <div className="cc-actions">
+        // Kept in reach at the bottom of the screen while the host scrolls the lobby.
+        <div className="cc-startbar">
           <button type="button" className="nm-cast" disabled={busy || voters < MIN_PLAYERS || !deckReady} onClick={() => run({ type: 'start' })}>Start the game</button>
-          {voters < MIN_PLAYERS
-            ? <span className="cc-status" aria-live="polite">Waiting for at least {MIN_PLAYERS} voting players ({voters} so far).</span>
-            : !deckReady && <span className="cc-status" aria-live="polite">Write the deck first, or switch to the classic deck.</span>}
+          <span className="cc-status" aria-live="polite">
+            {voters < MIN_PLAYERS ? `Waiting for at least ${MIN_PLAYERS} voting players (${voters} so far).`
+              : !deckReady ? (view.personal?.status === 'generating' ? 'The deck is being written…' : 'Write the deck first, or switch to classic cards.')
+                : `${voters} players ready.`}
+          </span>
         </div>
       )}
-      <PrivacyNote personal={personal} />
     </>
   );
+}
+
+function votingSummary(s: RoomSettings) {
+  return `${s.allowSelfVote ? 'Players may vote for themselves.' : 'No voting for yourself.'} ${s.showVoteTotals ? 'Vote totals are shown after each reveal.' : 'Only the winner of each card is shown.'}${s.hostRole === 'spectator' ? ' You run the game without playing.' : ''}`;
 }
 
 function PrivacyNote({ personal }: { personal?: boolean }) {
