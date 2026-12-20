@@ -113,7 +113,7 @@ function Live({ view, offline, act, send, personalEnabled }: { view: RoomView; o
       {view.phase === 'lobby' && <Lobby view={view} run={run} busy={busy} send={send} personalEnabled={personalEnabled} />}
       {(view.phase === 'voting' || view.phase === 'runoff') && <Voting key={`${view.live?.roundId}:${view.live?.stage}`} view={view} run={run} busy={busy} names={names} />}
       {view.phase === 'hostTiebreak' && <Tiebreak key={view.live?.roundId} view={view} run={run} busy={busy} names={names} />}
-      {view.phase === 'reveal' && <Reveal view={view} run={run} busy={busy} names={names} />}
+      {view.phase === 'reveal' && <Reveal key={view.reveal?.roundId} view={view} run={run} busy={busy} names={names} />}
       {view.phase === 'finished' && <Finished view={view} />}
       {error && <p className="cc-error" role="alert">{error}</p>}
       {view.phase !== 'lobby' && view.phase !== 'finished' && <InPlayExtras view={view} run={run} />}
@@ -364,20 +364,36 @@ function Tiebreak({ view, run, busy, names }: { view: RoomView; run: (b: Record<
 
 function Reveal({ view, run, busy, names }: { view: RoomView; run: (b: Record<string, unknown>) => Promise<void>; busy: boolean; names: Map<string, string> }) {
   const r = view.reveal;
+  const ids = r ? (r.recipientIds?.length ? r.recipientIds : [r.recipientId]) : [];
+  const isMe = ids.includes(view.me.id);
+  // A short beat before the card turns: the moment everyone has been waiting for.
+  const [beat, setBeat] = useState(true);
+  useEffect(() => { const t = setTimeout(() => setBeat(false), 1400); return () => clearTimeout(t); }, []);
+  useEffect(() => { if (!beat && isMe) navigator.vibrate?.([60, 50, 140]); }, [beat, isMe]);
   if (!r) return null;
-  const recipients = (r.recipientIds?.length ? r.recipientIds : [r.recipientId]).map(id => names.get(id) ?? 'Someone');
+  const recipients = ids.map(id => names.get(id) ?? 'Someone');
   const shared = recipients.length > 1;
+  const voters = view.players.filter(p => p.active && p.role === 'player').length;
+  const wholeRoom = shared && voters >= 3 && ids.length >= voters;
   const recipientText = recipients.length > 2 ? `${recipients.slice(0, -1).join(', ')} and ${recipients.at(-1)}` : recipients.join(' and ');
   const note = r.decidedBy === 'host'
     ? 'The vote and the runoff both tied, so the host broke the tie.'
-    : <>{r.decidedBy === 'runoff' ? 'Decided in a runoff. ' : ''}{shared ? 'A tie, so the card is shared. ' : ''}
+    : <>{r.decidedBy === 'runoff' ? 'Decided in a runoff. ' : ''}{shared && !wholeRoom ? 'A tie, so the card is shared. ' : ''}
         <span className="cc-figure" style={{ fontSize: 13 }}>{r.validVotes}</span> of <span className="cc-figure" style={{ fontSize: 13 }}>{r.eligibleCount}</span> players voted
         {r.abstentions ? <>; <span className="cc-figure" style={{ fontSize: 13 }}>{r.abstentions}</span> did not</> : ''}.</>;
   const last = view.progress.awarded >= view.progress.target || view.progress.remaining === 0;
+  if (beat) {
+    return (
+      <>
+        <p className="cc-status">{roundStatus(view)}</p>
+        <div className="cc-beat"><CalloutCard face="prompt" prompt={r.card.prompt} status="All votes are in. Turning the card…" /></div>
+      </>
+    );
+  }
   return (
     <>
       <p className="cc-status">{roundStatus(view)}</p>
-      <CalloutCard face="reveal" card={r.card} recipient={recipientText} shared={shared} note={note} names={names} />
+      <CalloutCard face="reveal" card={r.card} recipient={recipientText} shared={shared} isMe={isMe} wholeRoom={wholeRoom} note={note} names={names} />
       {r.totals && (
         <div>
           <span className="cc-label">Vote totals</span>
