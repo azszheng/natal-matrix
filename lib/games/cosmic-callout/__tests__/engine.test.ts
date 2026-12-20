@@ -1,8 +1,8 @@
 import { MIN_PLAYERS } from '../types';
 import { describe, it, expect } from 'vitest';
 import {
-  castVote, closeVoting, createRoom, endGame, GameError, hostTiebreak, joinRoom, markSeen, nextCard,
-  removePlayer, resetVotes, setPaused, skipCard, startGame, updateSettings, type Room,
+  castVote, claimHost, closeVoting, createRoom, endGame, GameError, HOST_AWAY_MS, hostTiebreak, joinRoom, leaveRoom, makeHost,
+  markSeen, nextCard, playAgain, removePlayer, resetVotes, setPaused, skipCard, startGame, updateSettings, type Room,
 } from '../room/engine';
 import { buildView } from '../room/view';
 import { cardById } from '../deck';
@@ -20,12 +20,58 @@ const started = (n = 4, settings = {}) => startGame(lobby(n, settings), 'p1', no
 const code = (f: () => unknown) => { try { f(); } catch (e) { return (e as GameError).code; } return 'ok'; };
 
 describe('lobby', () => {
-  it('rejects duplicate names case-insensitively and locks after start', () => {
+  it('rejects duplicate names case-insensitively; late joiners vote from the next card; no joining a finished game', () => {
     const r = lobby(3);
     expect(code(() => joinRoom(r, 'p2', 'x', now()))).toBe('name_taken');
     expect(code(() => joinRoom(r, 'Bad<name>', 'x', now()))).toBe('bad_name');
     const s = startGame(r, 'p1', now(), rng);
-    expect(code(() => joinRoom(s, 'Late', 'x', now()))).toBe('started');
+    const j = joinRoom(s, 'Late', 'x', now());
+    expect(j.room.round!.eligible).not.toContain(j.playerId);
+    expect(buildView(j.room, 1, j.playerId, now()).live!.iCanVote).toBe(false);
+    let v = j.room;
+    for (const p of ['p1', 'p2', 'p3']) v = castVote(v, p, 'p2', now());
+    v = nextCard(v, 'p1', now());
+    expect(v.round!.eligible).toContain(j.playerId);
+    expect(code(() => joinRoom(endGame(v, 'p1', now()), 'Later', 'y', now()))).toBe('finished');
+  });
+
+  it('shows who has voted, never for whom', () => {
+    let s = started(3);
+    s = castVote(s, 'p2', 'p3', now());
+    const live = buildView(s, 1, 'p1', now()).live!;
+    expect(live.votedIds).toEqual(['p2']);
+    expect(live.eligibleIds).toEqual(['p1', 'p2', 'p3']);
+    expect(JSON.stringify(live)).not.toContain('"p2":"p3"');
+  });
+
+  it('plays again in the same room with the same players', () => {
+    let s = started(3);
+    s = removePlayer(castVote(castVote(castVote(s, 'p1', 'p2', now()), 'p2', 'p2', now()), 'p3', 'p2', now()), 'p1', 'p3', now());
+    expect(code(() => playAgain(s, 'p1', now()))).toBe('not_finished');
+    s = endGame(s, 'p1', now());
+    expect(code(() => playAgain(s, 'p2', now()))).toBe('not_host');
+    const again = playAgain(s, 'p1', now());
+    expect(again).toMatchObject({ phase: 'lobby', history: [], round: null, cursor: 0, order: [] });
+    expect(again.players.map(p => p.id)).toEqual(['p1', 'p2']); // the removed player's name is free again
+    expect(startGame(again, 'p1', now(), rng).phase).toBe('voting');
+  });
+
+  it('lets guests leave and hands over the host role', () => {
+    const r = lobby(3);
+    expect(code(() => leaveRoom(r, 'p1', now()))).toBe('host_cannot_leave');
+    expect(leaveRoom(r, 'p3', now()).players.map(p => p.id)).toEqual(['p1', 'p2']);
+    // Leaving mid-vote counts as no longer waiting on them.
+    let s = started(3);
+    s = castVote(castVote(s, 'p1', 'p2', now()), 'p2', 'p1', now());
+    s = leaveRoom(s, 'p3', now());
+    expect(s.players.find(p => p.id === 'p3')).toMatchObject({ status: 'removed', left: true });
+
+    const h = makeHost(r, 'p1', 'p2', now());
+    expect(h.hostId).toBe('p2');
+    expect(code(() => makeHost(h, 'p1', 'p3', now()))).toBe('not_host');
+    // Taking over needs the host to have been away.
+    expect(code(() => claimHost(r, 'p2', r.updatedAt + 1000))).toBe('host_here');
+    expect(claimHost(r, 'p2', r.players[0].lastSeenAt + HOST_AWAY_MS + 1).hostId).toBe('p2');
   });
 
   it('needs the minimum voting players and host rights to start', () => {

@@ -3,7 +3,7 @@ import type { Award, Card } from '../types';
 import { cardFit, type Fit } from '../personal/fit';
 import { chartFeatures, type PersonalCard, type PersonalCardView, type StableChart, type GenerationStatus } from '../personal/types';
 import {
-  choicesFor, chartsNotInDeck, generationRunning, recipientsOf, isConnected, MAX_ATTEMPTS, minVotes, personalCard, targetRounds,
+  choicesFor, chartsNotInDeck, generationRunning, hostAway, recipientsOf, isConnected, MAX_ATTEMPTS, minVotes, personalCard, targetRounds,
   type DecidedBy, type Phase, type Room, type RoomSettings,
 } from './engine';
 
@@ -20,7 +20,13 @@ export type RoomView = {
   phase: Phase;
   paused: boolean;
   settings: RoomSettings;
-  me: { id: string; name: string; role: 'player' | 'spectator'; isHost: boolean; removed: boolean };
+  me: {
+    id: string; name: string; role: 'player' | 'spectator'; isHost: boolean; removed: boolean; left: boolean;
+    /** My chart from the previous game in this room can be reused (with fresh consent). */
+    lastChartAvailable: boolean;
+    /** The host has been away long enough that I may take over. */
+    canClaimHost: boolean;
+  };
   players: { id: string; name: string; role: 'player' | 'spectator'; isHost: boolean; active: boolean; connected: boolean; hasChart: boolean }[];
   progress: { round: number; target: number; awarded: number; skipped: number; remaining: number };
   /** The open card: its prompt only. */
@@ -36,6 +42,10 @@ export type RoomView = {
     iHaveVoted: boolean;
     minVotes: number;
     waitingOnConnected: number;
+    /** Who has voted in this stage (never for whom), so the room knows who it's waiting on. */
+    votedIds: string[];
+    /** Who may vote in this stage. */
+    eligibleIds: string[];
   };
   /** The most recent finished card, shown on the reveal screen. */
   reveal: null | RevealView;
@@ -162,6 +172,8 @@ export function buildView(r: Room, version: number, meId: string, now: number): 
         const p = r.players.find(x => x.id === id);
         return p && p.status === 'active' && isConnected(p, now) && !(id in round.ballots);
       }).length,
+      votedIds: round.stage === 'hostTiebreak' ? [] : round.eligible.filter(id => id in round.ballots),
+      eligibleIds: round.stage === 'hostTiebreak' ? [] : round.eligible.filter(id => r.players.find(p => p.id === id)?.status === 'active'),
     };
   }
 
@@ -184,7 +196,11 @@ export function buildView(r: Room, version: number, meId: string, now: number): 
     phase: r.phase,
     paused: r.paused,
     settings: r.settings,
-    me: { id: me.id, name: me.name, role: me.role, isHost: me.id === r.hostId, removed: me.status === 'removed' },
+    me: {
+      id: me.id, name: me.name, role: me.role, isHost: me.id === r.hostId, removed: me.status === 'removed', left: !!me.left,
+      lastChartAvailable: !!me.lastChart && !me.personal,
+      canClaimHost: me.status === 'active' && me.id !== r.hostId && hostAway(r, now),
+    },
     players: r.players.map(p => ({
       id: p.id, name: p.name, role: p.role, isHost: p.id === r.hostId,
       active: p.status === 'active', connected: p.status === 'active' && isConnected(p, now),
@@ -222,7 +238,7 @@ function personalStatus(r: Room, now: number): PersonalStatus {
     size: r.settings.personalSize ?? 24,
     cardCount: d?.cards.length ?? 0,
     chartCount: r.players.filter(p => p.status === 'active' && p.role === 'player' && p.personal).length,
-    attemptsLeft: Math.max(0, MAX_ATTEMPTS - (d?.attempts ?? 0)),
+    attemptsLeft: Math.max(0, MAX_ATTEMPTS - ((d?.attempts ?? 0) - (d?.base ?? 0))),
     stale: !!d?.stale,
     notInDeck: chartsNotInDeck(r),
     ...(status === 'failed' ? { error: d?.status === 'generating' ? 'Writing the deck took too long.' : d?.error } : {}),
@@ -249,8 +265,9 @@ function personalView(r: Room, c: PersonalCard, meId: string): PersonalCardView 
 export function buildLobbyPeek(r: Room) {
   return {
     code: r.code,
-    joinable: r.phase === 'lobby' && r.players.filter(p => p.status === 'active').length < r.settings.maxPlayers,
+    joinable: r.phase !== 'finished' && r.players.filter(p => p.status === 'active').length < r.settings.maxPlayers,
     started: r.phase !== 'lobby',
+    finished: r.phase === 'finished',
     playerCount: r.players.filter(p => p.status === 'active').length,
     maxPlayers: r.settings.maxPlayers,
     personal: r.settings.mode === 'personal',

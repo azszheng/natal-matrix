@@ -1,4 +1,4 @@
-import { GameError, removeChart, setChart, setRevealConsent } from '@/lib/games/cosmic-callout/room/engine';
+import { GameError, removeChart, reuseChart, setChart, setRevealConsent } from '@/lib/games/cosmic-callout/room/engine';
 import { fail, guardWrite, ok, readJson, requirePlayer, TOKEN_HEADER } from '@/lib/games/cosmic-callout/room/http';
 import { normalizeCode } from '@/lib/games/cosmic-callout/room/security';
 import { getStore, mutateRoom } from '@/lib/games/cosmic-callout/room/store';
@@ -37,7 +37,17 @@ export async function POST(req: Request, ctx: Ctx) {
     guardWrite(req, 'cc-chart', 20, 60_000);
     const code = await roomCode(ctx);
     const body = await readJson(req);
-    if (body.consent !== true) throw new GameError(400, 'no_consent', 'Tick the box to let your chart shape the deck.');
+    if (body.consent !== true) throw new GameError(400, 'no_consent', 'Agree to let your chart shape the deck first.');
+    if (body.reuse === true) {
+      // The chart from this room's previous game, with fresh consent.
+      const token = req.headers.get(TOKEN_HEADER);
+      const now = Date.now();
+      const { result: meId, room, version } = await mutateRoom(getStore(), code, ({ room }) => {
+        const me = requirePlayer(room, token);
+        return { room: reuseChart(room, me.id, body.revealSource === true, now), result: me.id };
+      });
+      return ok({ view: buildView(room, version, meId, now) });
+    }
     let chart;
     try {
       chart = stableChart(birthFrom(body.birth));

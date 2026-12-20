@@ -14,7 +14,7 @@ import SocialProfiles from './SocialProfiles';
 import { DeckField, DeckModeField, RoundsField } from './Settings';
 import PersonalLobby, { type Send } from './PersonalLobby';
 import PersonalProfiles from './PersonalProfiles';
-import { useRoom, type Peek } from './roomClient';
+import { clearToken, useRoom, type Peek } from './roomClient';
 
 // A private multiplayer room. This component never decides anything: it shows
 // the server's view for this device and sends requests. Votes, tallies,
@@ -54,9 +54,14 @@ function JoinRoom({ code, peek, initialError, join }: { code: string; peek: Peek
         {peek && <> · <span className="cc-figure" style={{ fontSize: 15 }}>{peek.playerCount}</span> of <span className="cc-figure" style={{ fontSize: 15 }}>{peek.maxPlayers}</span> players here</>}
       </p>
       {closed ? (
-        <p className="cc-error" style={{ marginTop: 18 }}>
-          {peek.started ? 'This game has already started, so new players can’t join. If you were playing, reopen the game on the device you joined from.' : 'This room is full.'}
-        </p>
+        <>
+          <p className="cc-error" style={{ marginTop: 18 }}>
+            {peek.finished ? 'This game has ended. The host can start another one in this room, and then you can join.' : 'This room is full.'}
+          </p>
+          <div className="cc-actions">
+            <Link href="/games/cosmic-callout" className="nm-link cc-link-btn">Start your own game</Link>
+          </div>
+        </>
       ) : (
         <form style={{ marginTop: 24, display: 'grid', gap: 16, maxWidth: 420 }} onSubmit={async e => {
           e.preventDefault();
@@ -70,7 +75,10 @@ function JoinRoom({ code, peek, initialError, join }: { code: string; peek: Peek
               onChange={e => setName(e.target.value)} />
           </label>
           <p className="nm-gloss" style={{ margin: 0 }}>No account or email. The nickname is only seen by this room.</p>
-          {peek?.personal && (
+          {peek?.started && (
+            <p style={{ margin: 0, fontSize: 17, color: 'var(--fg-muted)' }}>The game is already under way. You&rsquo;ll start voting from the next card.</p>
+          )}
+          {peek?.personal && !peek.started && (
             <p style={{ margin: 0, fontSize: 17, lineHeight: 1.55, color: 'var(--fg-muted)' }}>
               This game&rsquo;s cards are written from the players&rsquo; charts. After joining you can add your birth date (optional).
             </p>
@@ -100,7 +108,11 @@ function Live({ view, offline, act, send, personalEnabled }: { view: RoomView; o
   const { run, error, busy } = useAction(act);
   const names = useMemo(() => new Map(view.players.map(p => [p.id, p.name])), [view.players]);
 
-  if (view.me.removed) return <Gone message="The host removed you from this game. Your earlier cards stay in the group's results." />;
+  if (view.me.removed) return <Gone message={view.me.left ? 'You left this game.' : 'The host removed you from this game. Your earlier cards stay in the group’s results.'} />;
+  const leave = async () => {
+    const err = await act({ type: 'leave' });
+    if (!err) { clearToken(view.code); window.location.assign('/games/cosmic-callout'); }
+  };
 
   return (
     <div style={{ display: 'grid', gap: 22 }}>
@@ -110,20 +122,26 @@ function Live({ view, offline, act, send, personalEnabled }: { view: RoomView; o
           The host has paused the game.
         </p>
       )}
-      {view.phase === 'lobby' && <Lobby view={view} run={run} busy={busy} send={send} personalEnabled={personalEnabled} />}
+      {view.me.canClaimHost && (
+        <div className="cc-status" role="status" style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 16px', alignItems: 'center', fontStyle: 'normal', color: 'var(--fg)' }}>
+          <span>The host seems to be away.</span>
+          <button type="button" className="nm-link cc-link-btn" disabled={busy} onClick={() => run({ type: 'claimHost' })}>Take over as host</button>
+        </div>
+      )}
+      {view.phase === 'lobby' && <Lobby view={view} run={run} busy={busy} send={send} personalEnabled={personalEnabled} leave={leave} />}
       {(view.phase === 'voting' || view.phase === 'runoff') && <Voting key={`${view.live?.roundId}:${view.live?.stage}`} view={view} run={run} busy={busy} names={names} />}
       {view.phase === 'hostTiebreak' && <Tiebreak key={view.live?.roundId} view={view} run={run} busy={busy} names={names} />}
       {view.phase === 'reveal' && <Reveal key={view.reveal?.roundId} view={view} run={run} busy={busy} names={names} />}
-      {view.phase === 'finished' && <Finished view={view} />}
+      {view.phase === 'finished' && <Finished view={view} run={run} />}
       {error && <p className="cc-error" role="alert">{error}</p>}
-      {view.phase !== 'lobby' && view.phase !== 'finished' && <InPlayExtras view={view} run={run} />}
+      {view.phase !== 'lobby' && view.phase !== 'finished' && <InPlayExtras view={view} run={run} leave={leave} />}
     </div>
   );
 }
 
 // ── Lobby ────────────────────────────────────────────────────────────────────
 
-function Lobby({ view, run, busy, send, personalEnabled }: { view: RoomView; run: (b: Record<string, unknown>) => Promise<void>; busy: boolean; send: Send; personalEnabled: boolean }) {
+function Lobby({ view, run, busy, send, personalEnabled, leave }: { view: RoomView; run: (b: Record<string, unknown>) => Promise<void>; busy: boolean; send: Send; personalEnabled: boolean; leave: () => void }) {
   const [origin, setOrigin] = useState('');
   const [copied, setCopied] = useState(false);
   // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -179,7 +197,10 @@ function Lobby({ view, run, busy, send, personalEnabled }: { view: RoomView; run
                 {!p.connected && <span className="cc-tag"> away</span>}
               </span>
               {isHost && !p.isHost && (
-                <Confirm label="Remove" question={`Remove ${p.name}?`} confirmLabel="Remove" onConfirm={() => run({ type: 'remove', playerId: p.id })} />
+                <span style={{ display: 'inline-flex', gap: 16 }}>
+                  <Confirm label="Make host" question={`Make ${p.name} the host?`} confirmLabel="Make host" onConfirm={() => run({ type: 'makeHost', playerId: p.id })} />
+                  <Confirm label="Remove" question={`Remove ${p.name}?`} confirmLabel="Remove" onConfirm={() => run({ type: 'remove', playerId: p.id })} />
+                </span>
               )}
             </li>
           ))}
@@ -234,6 +255,11 @@ function Lobby({ view, run, busy, send, personalEnabled }: { view: RoomView; run
       )}
 
       <PrivacyNote personal={personal} />
+      {!isHost && (
+        <div className="cc-actions" style={{ marginTop: 0 }}>
+          <Confirm label="Leave this game" question="Leave the room? Your chart and anything written from it are deleted." confirmLabel="Leave" onConfirm={leave} />
+        </div>
+      )}
       {isHost && (
         // Kept in reach at the bottom of the screen while the host scrolls the lobby.
         <div className="cc-startbar">
@@ -308,12 +334,35 @@ function Voting({ view, run, busy, names }: { view: RoomView; run: (b: Record<st
         </>
       )}
       {live.iHaveVoted && <p className="cc-status" role="status" style={{ color: 'var(--fg)', fontStyle: 'normal' }}>Your vote is in. Waiting for the others.</p>}
-      {!live.iCanVote && !live.iHaveVoted && <p className="cc-status">You&rsquo;re running the game, so you don&rsquo;t vote.</p>}
+      {!live.iCanVote && !live.iHaveVoted && (
+        <p className="cc-status">
+          {view.me.role === 'spectator' ? 'You’re running the game, so you don’t vote.' : 'You joined during this card, so you’ll start voting from the next one.'}
+        </p>
+      )}
 
-      <p className="cc-status" aria-live="polite">
-        <span className="cc-figure">{live.votesCast}</span> of <span className="cc-figure">{live.eligibleCount}</span> votes in
-        {live.waitingOnConnected === 0 && live.votesCast < live.eligibleCount && ' · everyone still connected has voted'}
-      </p>
+      <div>
+        <p className="cc-status" aria-live="polite" style={{ margin: 0 }}>
+          <span className="cc-figure">{live.votesCast}</span> of <span className="cc-figure">{live.eligibleCount}</span> votes in
+          {live.waitingOnConnected === 0 && live.votesCast < live.eligibleCount && ' · everyone still connected has voted'}
+        </p>
+        {/* Who has voted, never for whom: so the room can see who it's waiting on. */}
+        <ul className="cc-voted" aria-label="Who has voted">
+          {live.eligibleIds.map(id => {
+            const done = live.votedIds.includes(id);
+            const away = !view.players.find(p => p.id === id)?.connected;
+            return (
+              <li key={id} className={done ? 'is-done' : undefined}>
+                <svg width={12} height={12} viewBox="0 0 12 12" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round">
+                  {done ? <path d="M2.5 6.5 5 9l4.5-6" /> : <circle cx={6} cy={6} r={1.5} fill="currentColor" stroke="none" />}
+                </svg>{' '}
+                {id === view.me.id ? 'You' : names.get(id)}
+                <span className="cc-visually-hidden">{done ? ' has voted' : ' hasn’t voted yet'}</span>
+                {!done && away && <span className="cc-tag"> away</span>}
+              </li>
+            );
+          })}
+        </ul>
+      </div>
 
       {view.me.isHost && (
         <div className="cc-actions" style={{ marginTop: 0, paddingTop: 12, borderTop: '1px solid var(--line)' }}>
@@ -417,7 +466,7 @@ function Reveal({ view, run, busy, names }: { view: RoomView; run: (b: Record<st
 
 // ── During play ──────────────────────────────────────────────────────────────
 
-function InPlayExtras({ view, run }: { view: RoomView; run: (b: Record<string, unknown>) => Promise<void> }) {
+function InPlayExtras({ view, run, leave }: { view: RoomView; run: (b: Record<string, unknown>) => Promise<void>; leave: () => void }) {
   const all = [...view.awards, ...view.personalAwards];
   const players = view.players.filter(p => p.role === 'player' || all.some(a => a.playerId === p.id));
   const counts = new Map<string, number>();
@@ -456,11 +505,16 @@ function InPlayExtras({ view, run }: { view: RoomView; run: (b: Record<string, u
           <Confirm label="End the game" question="End the game for everyone and show results?" confirmLabel="End the game" onConfirm={() => run({ type: 'end' })} />
         </div>
       )}
+      {!view.me.isHost && (
+        <div className="cc-actions" style={{ marginTop: 6 }}>
+          <Confirm label="Leave the game" question="Leave for good? Your earlier cards stay in the results." confirmLabel="Leave" onConfirm={leave} />
+        </div>
+      )}
     </div>
   );
 }
 
-function Finished({ view }: { view: RoomView }) {
+function Finished({ view, run }: { view: RoomView; run: (b: Record<string, unknown>) => Promise<void> }) {
   const personal = view.personalAwards.length > 0 || view.settings.mode === 'personal';
   const players = view.players.filter(p => p.role === 'player' || [...view.awards, ...view.personalAwards].some(a => a.playerId === p.id));
   return (
@@ -476,7 +530,20 @@ function Finished({ view }: { view: RoomView }) {
       {personal
         ? <PersonalProfiles view={view} players={players} />
         : <SocialProfiles players={players} awards={view.awards} meId={view.me.id} showAgreement={view.settings.showVoteTotals} />}
-      <div className="cc-actions"><Link href="/games/cosmic-callout" className="nm-link cc-link-btn">Start another game</Link></div>
+      {view.me.isHost ? (
+        <div className="cc-actions" style={{ display: 'grid', gap: 10, justifyItems: 'start' }}>
+          <Confirm className="nm-cast" label="Play again with everyone" confirmLabel="Play again"
+            question={personal ? 'Start a new game in this room? These results are cleared, and everyone can reuse their chart with one tap.' : 'Start a new game in this room? These results are cleared.'}
+            onConfirm={() => run({ type: 'again' })} />
+          <span className="nm-gloss">Everyone stays in the room, so no one has to join again.</span>
+          <Link href="/games/cosmic-callout" className="nm-link cc-link-btn">Start a different room</Link>
+        </div>
+      ) : (
+        <div className="cc-actions" style={{ display: 'grid', gap: 10, justifyItems: 'start' }}>
+          <p className="cc-status" style={{ margin: 0 }}>If the host starts another game, this page will take you back to the room.</p>
+          <Link href="/games/cosmic-callout" className="nm-link cc-link-btn">Start your own game</Link>
+        </div>
+      )}
     </>
   );
 }

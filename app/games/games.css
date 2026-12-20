@@ -191,3 +191,11 @@ html:has(.cc-scope), body:has(.cc-scope) { background-color: #15100c; }
 .cc-scope .cc-grid td span { color: var(--fg-dim); }
 .cc-scope .cc-grid .cc-grid-own { border: 1.5px solid var(--gold); }
 .cc-scope .cc-visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Who has voted (never for whom). */
+.cc-scope .cc-voted { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; font-family: var(--font-display); font-size: 17px; color: var(--fg-dim); }
+.cc-scope .cc-voted li.is-done { color: var(--fg); }
+.cc-scope .cc-voted li.is-done svg { color: var(--gold); }
+.cc-scope .cc-voted svg { vertical-align: 0; }
+.cc-scope .cc-voted li { display: inline-flex; align-items: center; gap: 6px; }
+.cc-scope .cc-voted li svg { display: inline; flex: none; }

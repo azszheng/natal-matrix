@@ -48,7 +48,10 @@ describe('multiplayer API', () => {
     expect((await act(code, guests[0], { type: 'start' })).status).toBe(403);
     const started = await act(code, host.body.token, { type: 'start' });
     expect(started.body.view.phase).toBe('voting');
-    expect((await join(code, 'Late')).status).toBe(409);
+    // A late joiner is let in but only votes from the next card.
+    const late = await join(code, 'Late');
+    expect(late.status).toBe(201);
+    expect(late.body.view.live.iCanVote).toBe(false);
 
     const ids = started.body.view.players.map((x: { id: string }) => x.id);
     const votes = await Promise.all([host.body.token, ...guests].map(tok => act(code, tok, { type: 'vote', candidateId: ids[1] })));
