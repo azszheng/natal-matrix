@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   beginGeneration, castVote, createRoom, finishGeneration, GameError, joinRoom, MAX_ATTEMPTS, nextCard,
-  removeChart, removePlayer, setChart, setRevealConsent, startGame, updateSettings, type Room,
+  endGame, playAgain, removeChart, removePlayer, reuseChart, setChart, setRevealConsent, startGame, updateSettings, type Room,
 } from '../room/engine';
 import { buildView } from '../room/view';
 import { memoryStore } from '../room/store';
@@ -183,6 +183,22 @@ describe('personalized deck in a room', () => {
       { source: null, players: 2, counts: [0, 3, 0], total: 3 },
     ]);
     expect(asAmy.matrix!.rows.map(x => x.source)).toEqual(['p1', null]);
+  });
+
+  it('sets charts aside when playing again, and reuses one only with fresh consent', () => {
+    let s = startGame(ready(), 'p1', now(), rng);
+    s = endGame(s, 'p1', now());
+    const again = playAgain(s, 'p1', now());
+    expect(again.players.every(p => !p.personal)).toBe(true);
+    expect(again.personal).toMatchObject({ status: 'idle', cards: [], attempts: 1, base: 1 });
+    expect(buildView(again, 1, 'p1', now()).personal!.attemptsLeft).toBe(MAX_ATTEMPTS);
+    expect(buildView(again, 1, 'p1', now()).me.lastChartAvailable).toBe(true);
+    expect(buildView(again, 1, 'p3', now()).me.lastChartAvailable).toBe(false);
+    expect(code(() => beginGeneration(again, 'p1', 'd', now()))).toBe('no_charts');
+    const reused = reuseChart(again, 'p2', true, now());
+    expect(reused.players.find(p => p.id === 'p2')).toMatchObject({ personal: { revealSource: true } });
+    expect(reused.players.find(p => p.id === 'p2')!.lastChart).toBeUndefined();
+    expect(beginGeneration(reused, 'p1', 'd', now()).personal!.attempts).toBe(2);
   });
 
   it('counts generation attempts per UTC day across rooms', async () => {

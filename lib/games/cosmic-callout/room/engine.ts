@@ -51,9 +51,16 @@ export type RoomPlayer = {
   tokenHash: string;
   role: 'player' | 'spectator';
   status: 'active' | 'removed';
+  /** Set when the player left on their own rather than being removed. */
+  left?: boolean;
   joinedAt: number;
   lastSeenAt: number;
   personal?: PlayerChart;
+  /**
+   * The chart from the previous game in this room, kept so the player can
+   * reuse it with one tap. Not used for anything until they consent again.
+   */
+  lastChart?: StableChart;
 };
 
 export type DecidedBy = 'vote' | 'runoff' | 'host' | 'tie';
@@ -101,6 +108,8 @@ export type PersonalDeck = {
   cards: PersonalCard[];
   /** Generation requests made by this room (each one costs money; capped). */
   attempts: number;
+  /** `attempts` when the current game began; the per-game limit counts from here. */
+  base?: number;
   /** UTC day (YYYY-MM-DD) of the latest attempt, for the site-wide daily cap. */
   day?: string;
   startedAt?: number;
@@ -140,6 +149,8 @@ export const DEFAULT_SETTINGS: RoomSettings = {
 export const MAX_ATTEMPTS = 2;
 /** A generation still "running" after this long is treated as failed. */
 export const GENERATION_STALE_MS = 4 * 60_000;
+/** Anyone may take over as host once the host has been away this long. */
+export const HOST_AWAY_MS = 90_000;
 
 
 const err = (status: number, code: string, msg: string) => new GameError(status, code, msg);
@@ -224,7 +235,8 @@ export function createRoom(args: {
 }
 
 export function joinRoom(r: Room, rawName: unknown, tokenHash: string, now: number): { room: Room; playerId: string } {
-  need(r.phase === 'lobby', 409, 'started', 'This game has already started, so new players can’t join. Ask the host to start a new room.');
+  // Late joiners are welcome: each round's voters are fixed when it opens, so they join from the next card.
+  need(r.phase !== 'finished', 409, 'finished', 'This game has ended. The host can start another one in this room.');
   const name = nickname(rawName);
   const current = active(r);
   need(current.length < r.settings.maxPlayers, 409, 'full', `This room is full (${r.settings.maxPlayers} players).`);
@@ -434,6 +446,70 @@ export function removePlayer(r: Room, actorId: string, targetId: unknown, now: n
   return touch({ ...r, players }, now);
 }
 
+/**
+ * After a game: back to the lobby with the same players and settings. Cards,
+ * votes and results are cleared. Charts are set aside, not reused, until each
+ * player agrees again (consent was given for one game's cards).
+ */
+export function playAgain(r: Room, actorId: string, now: number): Room {
+  requireHost(r, actorId);
+  need(r.phase === 'finished', 409, 'not_finished', 'Finish this game first.');
+  const players = r.players.filter(p => p.status === 'active').map(({ personal, lastChart, ...p }) => ({
+    ...p, ...(personal ? { lastChart: personal.chart } : lastChart ? { lastChart } : {}),
+  }));
+  const d = r.personal;
+  return touch({
+    ...r, phase: 'lobby', paused: false, players, order: [], cursor: 0, round: null, history: [],
+    personal: d ? { status: 'idle', cards: [], attempts: d.attempts, base: d.attempts, day: d.day } : undefined,
+  }, now);
+}
+
+/** Uses the chart from the previous game again, with fresh consent. */
+export function reuseChart(r: Room, playerId: string, revealSource: boolean, now: number): Room {
+  const p = playerById(r, playerId);
+  need(p?.lastChart, 409, 'no_chart', 'There’s no earlier chart to reuse. Add your birth date instead.');
+  const next = setChart(r, playerId, p.lastChart, revealSource, now);
+  return { ...next, players: next.players.map(x => (x.id === playerId ? { ...x, lastChart: undefined } : x)) };
+}
+
+/** A guest leaves. In the lobby they're forgotten; mid-game their past cards stay in the results. */
+export function leaveRoom(r: Room, playerId: string, now: number): Room {
+  need(playerId !== r.hostId, 409, 'host_cannot_leave', 'Hand the host role to someone else first.');
+  const p = playerById(r, playerId);
+  need(p && p.status === 'active', 404, 'no_player', 'You are not in this room.');
+  if (r.phase === 'lobby') return touch(dropChartCards({ ...r, players: r.players.filter(x => x.id !== playerId) }, playerId), now);
+  const players = r.players.map(x => (x.id === playerId ? { ...x, status: 'removed' as const, left: true, tokenHash: '', personal: undefined, lastChart: undefined } : x));
+  // If they were the last vote outstanding, the round can now close.
+  return maybeAutoTally(touch({ ...r, players }, now), now);
+}
+
+/** The host hands the role to another player (who then plays and votes). */
+export function makeHost(r: Room, actorId: string, targetId: unknown, now: number): Room {
+  requireHost(r, actorId);
+  const target = typeof targetId === 'string' ? playerById(r, targetId) : undefined;
+  need(target && target.status === 'active' && target.id !== actorId, 400, 'bad_target', 'Choose another player in the room.');
+  return touch(transferHost(r, target.id), now);
+}
+
+/** Anyone may take over when the host has been away for a while (a dead phone shouldn't end the game). */
+export function claimHost(r: Room, actorId: string, now: number): Room {
+  const me = playerById(r, actorId);
+  need(me && me.status === 'active' && actorId !== r.hostId, 403, 'not_allowed', 'You can’t take over this room.');
+  need(hostAway(r, now), 409, 'host_here', 'The host is still here.');
+  return touch(transferHost(r, actorId), now);
+}
+
+export function hostAway(r: Room, now: number) {
+  const host = playerById(r, r.hostId);
+  return !host || host.status !== 'active' || now - host.lastSeenAt > HOST_AWAY_MS;
+}
+
+function transferHost(r: Room, newHostId: string): Room {
+  // A scorekeeping host goes back to playing; the new host keeps playing.
+  const players = r.players.map(p => (p.id === r.hostId && p.role === 'spectator' ? { ...p, role: 'player' as const } : p));
+  return { ...r, hostId: newHostId, players, settings: { ...r.settings, hostRole: 'player' } };
+}
+
 export function endGame(r: Room, actorId: string, now: number): Room {
   requireHost(r, actorId);
   need(r.phase !== 'finished', 409, 'finished', 'The game has already ended.');
@@ -531,11 +607,12 @@ export function beginGeneration(r: Room, actorId: string, day: string, now: numb
   need(!generationRunning(r, now), 409, 'generating', 'The deck is already being written.');
   need(chartPlayers(r).length >= 1, 409, 'no_charts', 'At least one player needs to add their birth date first.');
   const attempts = r.personal?.attempts ?? 0;
-  need(attempts < MAX_ATTEMPTS, 409, 'attempts_used',
-    'This room has used its personalized decks. Play the classic deck, or start a new room tomorrow.');
+  const base = r.personal?.base ?? 0;
+  need(attempts - base < MAX_ATTEMPTS, 409, 'attempts_used',
+    'This game has used its two deck writes. Play the classic deck instead.');
   return touch({
     ...r,
-    personal: { status: 'generating', cards: [], attempts: attempts + 1, day, startedAt: now },
+    personal: { status: 'generating', cards: [], attempts: attempts + 1, base, day, startedAt: now },
   }, now);
 }
 

@@ -50,13 +50,20 @@ export default function ScorekeeperGame() {
     setState(initialLocalState());
   }
 
+  /** A new game with the same players and settings, back at setup so the roster can be changed. */
+  function playAgain() {
+    if (!state) return;
+    setError(null);
+    setState({ ...initialLocalState(), players: state.players, settings: state.settings, nextId: state.nextId });
+  }
+
   if (!state) return <p className="cc-status" role="status">Loading the game…</p>;
 
   return (
     <>
       {state.phase === 'setup' && <Setup state={state} dispatch={dispatch} error={error} />}
       {(state.phase === 'prompt' || state.phase === 'reveal') && <Play state={state} dispatch={dispatch} error={error} />}
-      {state.phase === 'finished' && <Finished state={state} onReset={reset} />}
+      {state.phase === 'finished' && <Finished state={state} onAgain={playAgain} onReset={reset} />}
       {state.phase !== 'setup' && state.phase !== 'finished' && (
         <div className="cc-actions" style={{ marginTop: 40, paddingTop: 14, borderTop: '1px solid var(--line)' }}>
           <Confirm label="End the game" question="End now and show results?" confirmLabel="End and show results" onConfirm={() => dispatch({ type: 'end' })} />
@@ -165,7 +172,7 @@ function Play({ state, dispatch, error }: { state: LocalState; dispatch: (a: Loc
   );
 }
 
-function Finished({ state, onReset }: { state: LocalState; onReset: () => void }) {
+function Finished({ state, onAgain, onReset }: { state: LocalState; onAgain: () => void; onReset: () => void }) {
   const awards = useMemo(() => localAwards(state), [state]);
   const progress = localProgress(state);
   return (
@@ -179,7 +186,8 @@ function Finished({ state, onReset }: { state: LocalState; onReset: () => void }
         <SocialProfiles players={state.players} awards={awards} />
       </div>
       <div className="cc-actions">
-        <button type="button" className="nm-cast" onClick={onReset}>Play again</button>
+        <button type="button" className="nm-cast" onClick={onAgain}>Play again with these players</button>
+        <button type="button" className="nm-link cc-link-btn" onClick={onReset}>New group</button>
         <Link href="/games/cosmic-callout" className="nm-link cc-link-btn">Back to Cosmic Callout</Link>
       </div>
     </div>

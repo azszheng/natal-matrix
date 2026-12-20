@@ -95,7 +95,32 @@ function MyChart({ view, send }: { view: RoomView; send: Send }) {
       </div>
     );
   }
-  return <BirthForm name={view.me.name} send={send} onDone={() => setEditing(false)} onCancel={mine ? () => setEditing(false) : undefined} />;
+  if (view.me.lastChartAvailable && !editing) return <ReuseChart send={send} onEnterNew={() => setEditing(true)} />;
+  return <BirthForm name={view.me.name} send={send} onDone={() => setEditing(false)} onCancel={mine || view.me.lastChartAvailable ? () => setEditing(false) : undefined} />;
+}
+
+/** After "play again": the chart from the last game, reused only if the player agrees again. */
+function ReuseChart({ send, onEnterNew }: { send: Send; onEnterNew: () => void }) {
+  const [reveal, setReveal] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <div style={{ display: 'grid', gap: 12 }}>
+      <p style={{ margin: 0, fontSize: 18 }}>Your chart from the last game is still here. Use it for this game too?</p>
+      <label className="cc-option" style={{ fontSize: 17, alignItems: 'flex-start' }}>
+        <input type="checkbox" checked={reveal} onChange={e => setReveal(e.target.checked)} style={{ marginTop: 4 }} />
+        <span>After each vote, the group may see that a card came from my chart, and my chart themes in the results <span className="nm-gloss">(optional)</span></span>
+      </label>
+      {error && <p className="cc-error" role="alert">{error}</p>}
+      <div className="cc-actions" style={{ marginTop: 0 }}>
+        <button type="button" className="nm-cast" disabled={busy}
+          onClick={async () => { setBusy(true); setError(await send('/chart', 'POST', { reuse: true, consent: true, revealSource: reveal })); setBusy(false); }}>
+          {busy ? 'Adding…' : 'Use my chart again'}
+        </button>
+        <button type="button" className="nm-link cc-link-btn" disabled={busy} onClick={onEnterNew}>Enter different details</button>
+      </div>
+    </div>
+  );
 }
 
 const listNames = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}` : xs[0] ?? '');

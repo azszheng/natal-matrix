@@ -38,7 +38,7 @@ export async function api<T>(path: string, init: RequestInit & { token?: string 
   }
 }
 
-export type Peek = { code: string; joinable: boolean; started: boolean; playerCount: number; maxPlayers: number; personal?: boolean };
+export type Peek = { code: string; joinable: boolean; started: boolean; finished?: boolean; playerCount: number; maxPlayers: number; personal?: boolean };
 
 export type RoomConn =
   | { state: 'loading' }

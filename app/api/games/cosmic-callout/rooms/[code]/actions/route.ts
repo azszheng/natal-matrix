@@ -1,5 +1,5 @@
 import {
-  castVote, closeVoting, endGame, GameError, hostTiebreak, nextCard, removePlayer, resetVotes,
+  castVote, claimHost, closeVoting, endGame, GameError, hostTiebreak, leaveRoom, makeHost, nextCard, playAgain, removePlayer, resetVotes,
   setPaused, skipCard, startGame, updateSettings, type Room, type RoomSettings,
 } from '@/lib/games/cosmic-callout/room/engine';
 import { fail, guardWrite, ok, readJson, requirePlayer, TOKEN_HEADER } from '@/lib/games/cosmic-callout/room/http';
@@ -45,6 +45,10 @@ function apply(r: Room, me: string, b: Record<string, unknown>, now: number, rng
     case 'resume':   return setPaused(r, me, false, now);
     case 'remove':   return removePlayer(r, me, b.playerId, now);
     case 'end':      return endGame(r, me, now);
+    case 'again':    return playAgain(r, me, now);
+    case 'leave':    return leaveRoom(r, me, now);
+    case 'makeHost': return makeHost(r, me, b.playerId, now);
+    case 'claimHost': return claimHost(r, me, now);
     default: throw new GameError(400, 'bad_action', 'Unknown action.');
   }
 }
