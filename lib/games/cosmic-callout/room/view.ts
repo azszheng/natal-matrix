@@ -3,7 +3,7 @@ import type { Award, Card } from '../types';
 import { cardFit, type Fit } from '../personal/fit';
 import { chartFeatures, type PersonalCard, type PersonalCardView, type StableChart, type GenerationStatus } from '../personal/types';
 import {
-  choicesFor, generationRunning, recipientsOf, isConnected, MAX_ATTEMPTS, minVotes, personalCard, targetRounds,
+  choicesFor, chartsNotInDeck, generationRunning, recipientsOf, isConnected, MAX_ATTEMPTS, minVotes, personalCard, targetRounds,
   type DecidedBy, type Phase, type Room, type RoomSettings,
 } from './engine';
 
@@ -77,6 +77,20 @@ export type FitSummary = {
   group: { matched: number; total: number; expected: number } | null;
   /** Per player, for me and for players who allow their chart to be shared. */
   players: Record<string, PlayerFit>;
+  /** Whose chart inspired each card against who received it. */
+  matrix: ConfusionMatrix | null;
+  /** True when the grid is hidden to protect a single private chart (see confusionMatrix). */
+  matrixWithheld: boolean;
+};
+
+export type ConfusionMatrix = {
+  /** Recipients: every voting player, in roster order. */
+  columns: string[];
+  /** One row per chart, or one merged row for two or more private charts (source null). */
+  rows: { source: string | null; players?: number; counts: number[]; total: number }[];
+  /** Cards drawn from two charts (counted in both rows) and cards shared after a tie (counted in each column). */
+  blended: number;
+  shared: number;
 };
 
 /** Fewest charts for the group score: with fewer, the total could hint at whose chart a card came from. */
@@ -90,6 +104,8 @@ export type PersonalStatus = {
   chartCount: number;
   attemptsLeft: number;
   stale: boolean;
+  /** Players whose chart was added after the deck was started, so it isn't in the deck. */
+  notInDeck: string[];
   error?: string;
 };
 
@@ -208,6 +224,7 @@ function personalStatus(r: Room, now: number): PersonalStatus {
     chartCount: r.players.filter(p => p.status === 'active' && p.role === 'player' && p.personal).length,
     attemptsLeft: Math.max(0, MAX_ATTEMPTS - (d?.attempts ?? 0)),
     stale: !!d?.stale,
+    notInDeck: chartsNotInDeck(r),
     ...(status === 'failed' ? { error: d?.status === 'generating' ? 'Writing the deck took too long.' : d?.error } : {}),
   };
 }
@@ -278,5 +295,53 @@ function fitSummary(r: Room, meId: string, awards: PersonalAward[]): FitSummary 
     }
     group = { matched, total, expected: Math.round(expected * 10) / 10 };
   }
-  return { group, players };
+  const { matrix, withheld } = confusionMatrix(r, meId);
+  return { group, players, matrix, matrixWithheld: withheld };
+}
+
+/**
+ * Rows are the charts that inspired cards, columns the players who received
+ * them; the diagonal is the group giving a card to its chart's owner.
+ *
+ * Privacy: a row says whose chart a card came from, so a chart is named only
+ * for its owner or if they allowed it. Private charts are merged into one
+ * row, and only when there are at least two of them: since everyone saw who
+ * received each card, a single private row could be worked out by
+ * subtracting the named rows from those totals. With exactly one private
+ * chart the grid is withheld from everyone but its owner.
+ */
+function confusionMatrix(r: Room, meId: string): { matrix: ConfusionMatrix | null; withheld: boolean } {
+  const deck = r.personal?.cards ?? [];
+  const rounds = r.history
+    .map(h => ({ h, c: h.outcome === 'awarded' ? deck.find(x => x.id === h.cardId) : undefined, to: recipientsOf(h) }))
+    .filter((x): x is { h: typeof x.h; c: PersonalCard; to: string[] } => !!x.c && x.to.length > 0);
+  if (!rounds.length) return { matrix: null, withheld: false };
+
+  const received = new Set(rounds.flatMap(x => x.to));
+  const columns = r.players.filter(p => p.role === 'player' && (p.status === 'active' || received.has(p.id))).map(p => p.id);
+  const sources = r.players.filter(p => rounds.some(x => x.c.sources.includes(p.id))).map(p => p.id);
+  const shown = (id: string) => id === meId || !!r.players.find(p => p.id === id)?.personal?.revealSource;
+  const hidden = sources.filter(id => !shown(id));
+  if (hidden.length === 1 && hidden[0] !== meId) return { matrix: null, withheld: true };
+
+  const row = (ids: string[]) => {
+    const counts = columns.map(() => 0);
+    let total = 0;
+    for (const { c, to } of rounds) {
+      if (!c.sources.some(id => ids.includes(id))) continue;
+      total++;
+      for (const id of to) { const i = columns.indexOf(id); if (i >= 0) counts[i]++; }
+    }
+    return { counts, total };
+  };
+  const rows: ConfusionMatrix['rows'] = sources.filter(shown).map(id => ({ source: id, ...row([id]) }));
+  if (hidden.length >= 2) rows.push({ source: null, players: hidden.length, ...row(hidden) });
+  return {
+    matrix: {
+      columns, rows,
+      blended: rounds.filter(x => x.c.sources.length > 1).length,
+      shared: rounds.filter(x => x.to.length > 1).length,
+    },
+    withheld: false,
+  };
 }

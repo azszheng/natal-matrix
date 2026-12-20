@@ -82,6 +82,19 @@ describe('personalized deck in a room', () => {
     expect(r.personal!.cards.map(c => c.id)).toEqual(['ai01']);
   });
 
+  it('flags a chart added while the deck was being written, until the deck is rewritten', () => {
+    let r = beginGeneration(lobby(), 'p1', 'd', now());
+    r = setChart(r, 'p3', chart('Aries'), false, now()); // Cy adds a chart mid-generation
+    r = finishGeneration(r, r.personal!.startedAt!, { cards: [card(1, ['p1']), card(2, ['p2'])] }, now())!;
+    expect(r.personal).toMatchObject({ status: 'ready', stale: true });
+    expect(buildView(r, 1, 'p1', now()).personal!.notInDeck).toEqual(['p3']);
+    expect(buildView(r, 1, 'p1', now()).players.find(p => p.id === 'p3')!.hasChart).toBe(true);
+    r = beginGeneration(r, 'p1', 'd', now());
+    r = finishGeneration(r, r.personal!.startedAt!, { cards: [card(1, ['p1']), card(2, ['p2']), card(3, ['p3'])] }, now())!;
+    expect(r.personal).toMatchObject({ status: 'ready', stale: false });
+    expect(buildView(r, 1, 'p1', now()).personal!.notInDeck).toEqual([]);
+  });
+
   it('never shows card content, sources or charts of others before the reveal', () => {
     const r = ready();
     const lobbyView = buildView(r, 1, 'p3', now());
@@ -132,6 +145,44 @@ describe('personalized deck in a room', () => {
     expect(Object.keys(buildView(s, 9, 'p3', now()).sharedCharts)).toEqual(['p1']);
     // The whole personalized deck is played.
     expect(s.history.filter(h => h.outcome === 'awarded')).toHaveLength(4);
+  });
+
+  it('builds the chart-vs-recipient grid without exposing a single private chart', () => {
+    const finish = (r: Room) => {
+      let s = startGame(r, 'p1', now(), rng);
+      while (s.phase !== 'finished') {
+        if (s.phase === 'voting') s = castVote(castVote(castVote(s, 'p1', 'p2', now()), 'p2', 'p2', now()), 'p3', 'p2', now());
+        s = nextCard(s, 'p1', now());
+      }
+      return s;
+    };
+    // Amy (p1) shares her chart, Bea (p2) keeps hers private, Cy (p3) has none.
+    const s = finish(ready());
+    for (const viewer of ['p1', 'p3']) {
+      const f = buildView(s, 9, viewer, now()).fit!;
+      expect(f.matrix).toBeNull();
+      expect(f.matrixWithheld).toBe(true);
+    }
+    // Bea sees the whole grid: her own row and Amy's shared one. Every card went to Bea.
+    const asBea = buildView(s, 9, 'p2', now()).fit!.matrix!;
+    expect(asBea.columns).toEqual(['p1', 'p2', 'p3']);
+    expect(asBea.rows).toEqual([
+      { source: 'p1', counts: [0, 2, 0], total: 2 },
+      { source: 'p2', counts: [0, 3, 0], total: 3 },
+    ]);
+    expect(asBea.blended).toBe(1);
+
+    // Two private charts are merged into one unnamed row.
+    let r = setChart(lobby(), 'p3', chart('Aries'), false, now());
+    r = beginGeneration(r, 'p1', 'd', now());
+    r = finishGeneration(r, r.personal!.startedAt!, { cards: [card(1, ['p1']), card(2, ['p2']), card(3, ['p3']), card(4, ['p3'])] }, now())!;
+    const asAmy = buildView(finish(r), 9, 'p1', now()).fit!;
+    expect(asAmy.matrixWithheld).toBe(false);
+    expect(asAmy.matrix!.rows).toEqual([
+      { source: 'p1', counts: [0, 1, 0], total: 1 },
+      { source: null, players: 2, counts: [0, 3, 0], total: 3 },
+    ]);
+    expect(asAmy.matrix!.rows.map(x => x.source)).toEqual(['p1', null]);
   });
 
   it('counts generation attempts per UTC day across rooms', async () => {

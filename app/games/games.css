@@ -169,3 +169,15 @@ html:has(.cc-scope), body:has(.cc-scope) { background-color: #15100c; }
   .cc-glyph { font-size: 52px; }
 }
 .cc-scope .cc-option input { color-scheme: dark; accent-color: var(--vermilion); }
+
+/* Whose chart went to whom: a small confusion matrix. */
+.cc-scope .cc-grid-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.cc-scope .cc-grid { border-collapse: separate; border-spacing: 3px; font-family: var(--font-display); font-size: 16px; }
+.cc-scope .cc-grid th { font-weight: 400; color: var(--fg-muted); padding: 4px 6px; white-space: nowrap; }
+.cc-scope .cc-grid thead th { font-size: 15px; text-align: center; max-width: 7ch; overflow: hidden; text-overflow: ellipsis; }
+.cc-scope .cc-grid tbody th { text-align: left; font-style: italic; position: sticky; left: 0; background: var(--bg); }
+.cc-scope .cc-grid tbody th .cc-figure { font-style: normal; font-size: 12px; color: var(--fg-dim); margin-left: 4px; }
+.cc-scope .cc-grid td { min-width: 44px; height: 40px; text-align: center; font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 15px; color: var(--fg); border: 1px solid var(--line); }
+.cc-scope .cc-grid td span { color: var(--fg-dim); }
+.cc-scope .cc-grid .cc-grid-own { border: 1.5px solid var(--gold); }
+.cc-scope .cc-visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
