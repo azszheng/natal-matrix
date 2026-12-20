@@ -63,6 +63,13 @@ function MyChart({ view, send }: { view: RoomView; send: Send }) {
           <span style={{ color: 'var(--gold)' }}>Chart added</span> from your {COMPLETENESS_LABEL[c.completeness]}:{' '}
           <span style={{ color: 'var(--fg-muted)' }}>{summary(c.placements)}</span>
         </p>
+        {view.personal?.notInDeck.includes(view.me.id) && (
+          <p className="cc-error" role="status" style={{ margin: 0 }}>
+            {view.personal.status === 'generating'
+              ? 'The deck was already being written when you added this, so it won’t include your chart. The host can rewrite it once it’s done.'
+              : 'Your chart was added after the deck was written, so it isn’t in it yet. The host can rewrite the deck to include you.'}
+          </p>
+        )}
         <Disclosure label="See what’s used">
           <div style={{ display: 'grid', gap: 8 }}>
             <p style={{ margin: 0 }}>{[...c.placements, ...c.angles].join(' · ')}</p>
@@ -90,6 +97,8 @@ function MyChart({ view, send }: { view: RoomView; send: Send }) {
   }
   return <BirthForm name={view.me.name} send={send} onDone={() => setEditing(false)} onCancel={mine ? () => setEditing(false) : undefined} />;
 }
+
+const listNames = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}` : xs[0] ?? '');
 
 /** "Sun in Leo, Venus in Leo, Mars in Aries and 7 more" */
 function summary(placements: string[]) {
@@ -231,7 +240,13 @@ function HostDeck({ view, send, setClassic }: { view: RoomView; send: Send; setC
       {p.status === 'ready' && !generating && (
         <p style={{ margin: 0, fontSize: 18 }}>
           <span className="cc-figure" style={{ fontSize: 16 }}>{p.cardCount}</span>{' '}cards are written and sealed until they&rsquo;re dealt.
-          {p.stale && <span className="nm-gloss"> Charts changed since; cards from removed charts were taken out.</span>}
+          {p.stale && p.notInDeck.length === 0 && <span className="nm-gloss"> Charts changed since; cards from removed charts were taken out.</span>}
+        </p>
+      )}
+      {p.status === 'ready' && !generating && p.notInDeck.length > 0 && (
+        <p className="cc-error" role="alert" style={{ margin: 0 }}>
+          {notInDeckNames(view)} {p.notInDeck.length > 1 ? 'were' : 'was'} added after the deck was written, so {p.notInDeck.length > 1 ? 'they aren’t' : 'it isn’t'} in it.{' '}
+          {p.attemptsLeft > 0 ? 'Rewrite the deck to include everyone.' : 'This room has used both deck writes, so it can’t be added.'}
         </p>
       )}
       {generating && (
@@ -246,11 +261,15 @@ function HostDeck({ view, send, setClassic }: { view: RoomView; send: Send; setC
       <div className="cc-actions" style={{ marginTop: 0 }}>
         {!generating && p.attemptsLeft > 0 && (p.status !== 'ready' || p.stale) && p.chartCount > 0 && (() => {
           const label = p.status === 'ready' ? 'Rewrite the deck with the new charts' : p.status === 'failed' ? 'Try writing it again' : `Write the ${p.size}-card deck`;
-          const cls = p.status === 'ready' ? 'nm-link cc-link-btn' : 'nm-cast';
-          // The host's own chart is easy to forget while inviting everyone else.
-          return view.me.role === 'player' && !view.myChart
-            ? <Confirm label={label} className={cls} question="You haven’t added your own chart. Write the deck without it?" confirmLabel="Write without mine" onConfirm={write} />
-            : <button type="button" className={cls} onClick={write}>{label}</button>;
+          const cls = p.status === 'ready' && p.notInDeck.length === 0 ? 'nm-link cc-link-btn' : 'nm-cast';
+          // Each write is limited, so check before leaving anyone out.
+          const missing = view.players.filter(x => x.active && x.role === 'player' && !x.hasChart);
+          const meMissing = missing.some(x => x.id === view.me.id);
+          const others = missing.filter(x => x.id !== view.me.id).map(x => x.name);
+          if (!missing.length) return <button type="button" className={cls} onClick={write}>{label}</button>;
+          const question = meMissing && !others.length ? 'You haven’t added your own chart. Write the deck without it?'
+            : `${listNames(meMissing ? ['You', ...others] : others)} ${missing.length > 1 ? 'haven’t' : others.length ? 'hasn’t' : 'haven’t'} added a chart yet. Charts added once writing starts won’t be in the deck. Write it now?`;
+          return <Confirm label={label} className={cls} question={question} confirmLabel="Write it now" onConfirm={write} />;
         })()}
         {(p.status === 'failed' || error) && !generating && (
           <button type="button" className="nm-link cc-link-btn" onClick={setClassic}>Play the classic deck instead</button>
@@ -262,6 +281,13 @@ function HostDeck({ view, send, setClassic }: { view: RoomView; send: Send; setC
       )}
     </div>
   );
+}
+
+function notInDeckNames(view: RoomView) {
+  // "Cal’s chart", "Bea’s and Cal’s charts", "Your chart"
+  const ids = view.personal!.notInDeck;
+  const owners = listNames(ids.map(id => (id === view.me.id ? 'your' : `${view.players.find(x => x.id === id)?.name ?? 'a player'}’s`)));
+  return `${owners.charAt(0).toUpperCase()}${owners.slice(1)} chart${ids.length > 1 ? 's' : ''}`;
 }
 
 function GuestDeckStatus({ view }: { view: RoomView }) {

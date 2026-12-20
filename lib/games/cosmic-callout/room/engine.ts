@@ -504,6 +504,16 @@ export function chartPlayers(r: Room) {
   return voters(r).filter(p => p.personal).map(p => ({ id: p.id, chart: p.personal!.chart }));
 }
 
+/**
+ * Voting players whose current chart was added after the deck was started, so
+ * no card in it was written from that chart. Empty when there is no deck.
+ */
+export function chartsNotInDeck(r: Room): string[] {
+  const d = r.personal;
+  if (!d || (d.status !== 'ready' && d.status !== 'generating') || d.startedAt === undefined) return [];
+  return voters(r).filter(p => p.personal && p.personal.addedAt >= d.startedAt!).map(p => p.id);
+}
+
 export function generationRunning(r: Room, now: number) {
   const d = r.personal;
   return d?.status === 'generating' && now - (d.startedAt ?? 0) < GENERATION_STALE_MS;
@@ -537,5 +547,7 @@ export function finishGeneration(r: Room, startedAt: number, result: { cards: Pe
   // Players who withdrew while the deck was being written: drop their cards.
   const consenting = new Set(chartPlayers(r).map(p => p.id));
   const cards = result.cards.filter(c => c.sources.every(id => consenting.has(id)));
-  return touch({ ...r, personal: { ...d, status: cards.length ? 'ready' : 'failed', cards, stale: false, error: cards.length ? undefined : 'No cards were left to play.' } }, now);
+  // Charts added or changed while the deck was being written aren't in it.
+  const stale = chartsNotInDeck({ ...r, personal: { ...d, cards } }).length > 0;
+  return touch({ ...r, personal: { ...d, status: cards.length ? 'ready' : 'failed', cards, stale, error: cards.length ? undefined : 'No cards were left to play.' } }, now);
 }

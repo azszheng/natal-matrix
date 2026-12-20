@@ -38,6 +38,13 @@ export default function PersonalProfiles({ view, players }: { view: RoomView; pl
           </p>
         </section>
       )}
+      {view.fit?.matrix && <ChartGrid view={view} />}
+      {view.fit?.matrixWithheld && (
+        <p className="nm-gloss" style={{ margin: '0 0 22px' }}>
+          The grid of whose chart went to whom is hidden: one player keeps their chart private, and with everyone else&rsquo;s
+          shown it could be worked out.
+        </p>
+      )}
       <div role="tablist" aria-label="Choose a player" style={{ display: 'flex', flexWrap: 'wrap', gap: '2px 20px', borderBottom: '1px solid var(--line)' }}>
         {players.map(p => (
           <button key={p.id} role="tab" aria-selected={p.id === open?.id} className="nm-tab" style={{ minHeight: 44 }} onClick={() => setOpenId(p.id)}>
@@ -54,6 +61,59 @@ export default function PersonalProfiles({ view, players }: { view: RoomView; pl
         Astrology here is for entertainment and reflection, not a validated personality assessment.
       </p>
     </div>
+  );
+}
+
+/**
+ * A confusion matrix: rows are the charts behind the cards, columns who the
+ * group gave them to. The diagonal is the group reading someone right.
+ */
+function ChartGrid({ view }: { view: RoomView }) {
+  const m = view.fit!.matrix!;
+  const name = (id: string) => (id === view.me.id ? 'You' : view.players.find(p => p.id === id)?.name ?? 'Left');
+  const rowName = (r: (typeof m.rows)[number]) => (r.source === null ? `${r.players} private charts` : r.source === view.me.id ? 'Your chart' : `${name(r.source)}’s`);
+  const max = Math.max(1, ...m.rows.flatMap(r => r.counts));
+  return (
+    <section aria-label="Whose chart went to whom" style={{ padding: '0 0 24px' }}>
+      <h3 className="cc-label" style={{ fontWeight: 400, margin: '0 0 4px' }}>Whose chart went to whom</h3>
+      <p className="nm-gloss" style={{ margin: '0 0 12px' }}>
+        Each row is the chart a card was written from; each column is who the group gave it to. The outlined squares are cards
+        that went back to their own chart.
+      </p>
+      <div className="cc-grid-scroll">
+        <table className="cc-grid">
+          <thead>
+            <tr>
+              <th scope="col"><span className="cc-visually-hidden">Chart</span></th>
+              {m.columns.map(id => <th key={id} scope="col">{name(id)}</th>)}
+            </tr>
+          </thead>
+          <tbody>
+            {m.rows.map(r => (
+              <tr key={r.source ?? 'private'}>
+                <th scope="row">{rowName(r)} <span className="cc-figure">{r.total}</span></th>
+                {r.counts.map((n, i) => {
+                  const own = r.source !== null && m.columns[i] === r.source;
+                  return (
+                    <td key={m.columns[i]} className={own ? 'cc-grid-own' : undefined}
+                      style={{ background: n ? `rgba(201, 161, 74, ${0.08 + 0.32 * (n / max)})` : undefined }}
+                      aria-label={`${rowName(r)} ${r.source === null ? '' : 'chart '}to ${name(m.columns[i])}: ${n}${own ? ', its own chart' : ''}`}>
+                      {n || <span aria-hidden="true">·</span>}
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {(m.blended > 0 || m.shared > 0) && (
+        <p className="nm-gloss" style={{ margin: '8px 0 0' }}>
+          {m.blended > 0 && <>{m.blended} card{m.blended === 1 ? ' was' : 's were'} written from two charts and count in both rows. </>}
+          {m.shared > 0 && <>{m.shared} tied card{m.shared === 1 ? ' was' : 's were'} shared and count in each column.</>}
+        </p>
+      )}
+    </section>
   );
 }
 

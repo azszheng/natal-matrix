@@ -241,7 +241,8 @@ function Lobby({ view, run, busy, send, personalEnabled }: { view: RoomView; run
           <span className="cc-status" aria-live="polite">
             {voters < MIN_PLAYERS ? `Waiting for at least ${MIN_PLAYERS} voting players (${voters} so far).`
               : !deckReady ? (view.personal?.status === 'generating' ? 'The deck is being written…' : 'Write the deck first, or switch to classic cards.')
-                : `${voters} players ready.`}
+                : personal && view.personal?.notInDeck.length && view.personal.status === 'ready' ? 'A chart isn’t in the deck yet. Rewrite it above, or start without it.'
+                  : `${voters} players ready.`}
           </span>
         </div>
       )}
