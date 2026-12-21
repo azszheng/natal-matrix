@@ -199,3 +199,8 @@ html:has(.cc-scope), body:has(.cc-scope) { background-color: #15100c; }
 .cc-scope .cc-voted svg { vertical-align: 0; }
 .cc-scope .cc-voted li { display: inline-flex; align-items: center; gap: 6px; }
 .cc-scope .cc-voted li svg { display: inline; flex: none; }
+
+/* Hit rate per player, under the grid. */
+.cc-scope .cc-hits { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 10px; font-size: 17px; line-height: 1.5; color: var(--fg-muted); }
+.cc-scope .cc-hits li { display: grid; gap: 2px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.cc-scope .cc-hits-name { font-family: var(--font-display); font-size: 19px; color: var(--fg); }

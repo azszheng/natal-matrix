@@ -1,3 +1,4 @@
+import { parseFeature } from './fit';
 import type { Polarity } from '../types';
 import { shuffle, type Rng } from '../rules';
 import { chartFeatures, type PersonalCard, type StableChart } from './types';
@@ -19,7 +20,14 @@ import { chartFeatures, type PersonalCard, type StableChart } from './types';
 
 export type DeckPlayer = { id: string; chart: StableChart };
 
-export type Slot = { slot: number; sources: string[]; polarity: Polarity };
+export type Slot = {
+  slot: number; sources: string[]; polarity: Polarity;
+  /** A placement every source shares (e.g. "Moon in Cancer"); the card is written about it. */
+  shared?: string;
+};
+
+/** A placement two or more players have in common. */
+export type Shared = { feature: string; ids: string[] };
 
 export type RawCard = {
   slot: number;
@@ -48,8 +56,33 @@ export class DeckError extends Error {
   constructor(message: string, public problems: string[] = []) { super(message); }
 }
 
+/** Bodies whose sign or aspects make a fun shared card (slow planets are shared by everyone the same age). */
+const PERSONAL = new Set(['Sun', 'Moon', 'Mercury', 'Venus', 'Mars', 'Ascendant', 'Rising', 'Midheaven']);
+/** Fewest charts before shared-placement cards appear (with two, a shared card is a hit whoever gets it). */
+export const SHARED_MIN_CHARTS = 3;
+
+/**
+ * Placements two or more charts have in common, personal ones only, most
+ * recognizable first (signs before aspects). A placement everyone with a
+ * chart shares is left out: whoever got that card would be a hit.
+ */
+export function sharedFeatures(charts: Map<string, StableChart>, rng: Rng): Shared[] {
+  if (charts.size < SHARED_MIN_CHARTS) return [];
+  const owners = new Map<string, string[]>();
+  for (const [id, c] of charts) {
+    for (const f of new Set(chartFeatures(c).map(x => x.replace(/\s*\(.*\)$/, '').trim()))) {
+      const p = parseFeature(f);
+      const ok = (p.kind === 'sign' && PERSONAL.has(p.body)) || (p.kind === 'aspect' && (PERSONAL.has(p.a) || PERSONAL.has(p.b)));
+      if (ok) owners.set(f, [...(owners.get(f) ?? []), id]);
+    }
+  }
+  const list = [...owners].filter(([, ids]) => ids.length >= 2 && ids.length < charts.size).map(([feature, ids]) => ({ feature, ids: ids.sort() }));
+  const rank = (x: Shared) => (parseFeature(x.feature).kind === 'sign' ? 0 : 1);
+  return shuffle(list, rng).sort((a, b) => rank(a) - rank(b));
+}
+
 /** Plans who each card is about and whether it is light or shadow. */
-export function planSlots(anonIds: string[], size: number, rng: Rng): Slot[] {
+export function planSlots(anonIds: string[], size: number, rng: Rng, shared: Shared[] = []): Slot[] {
   if (anonIds.length === 0) throw new DeckError('No charts to write from.');
   const ids = shuffle(anonIds, rng);
   const slots: Slot[] = [];
@@ -57,6 +90,14 @@ export function planSlots(anonIds: string[], size: number, rng: Rng): Slot[] {
   const startLight = rng() < 0.5;
   for (let i = 0; i < size; i++) {
     const polarity: Polarity = (i % 2 === 0) === startLight ? 'light' : 'shadow';
+    // About one card in eight is about a placement two players share.
+    if (i % 8 === 3 && shared.length > 0) {
+      const usedPairs = new Set(slots.filter(x => x.shared).map(x => x.sources.join()));
+      const pick = shared.find(x => !usedPairs.has(x.ids.join())) ?? shared[0];
+      shared = shared.filter(x => x !== pick);
+      slots.push({ slot: i + 1, sources: pick.ids, polarity, shared: pick.feature });
+      continue;
+    }
     // With 4+ charts, about one card in six blends two people's charts. In
     // smaller groups a shared card leaves the vote little to decide.
     if (ids.length >= BLEND_MIN_CHARTS && i % 6 === 5) {
@@ -122,7 +163,9 @@ export function buildRequest(slots: Slot[], charts: Map<string, StableChart>, th
     const c = charts.get(id)!;
     return `Player ${id}:\n${chartFeatures(c).map(f => `- ${f}`).join('\n')}`;
   }).join('\n\n');
-  const wanted = slots.map(s => `Slot ${s.slot}: ${s.polarity}, from ${s.sources.length === 1 ? `player ${s.sources[0]}` : `players ${s.sources.join(' and ')} together`}`).join('\n');
+  const wanted = slots.map(s => (s.shared
+    ? `Slot ${s.slot}: ${s.polarity}, about "${s.shared}", which players ${s.sources.join(' and ')} share. Write about that shared feature, list it first in inspiration, and give sources ${JSON.stringify(s.sources)}`
+    : `Slot ${s.slot}: ${s.polarity}, from ${s.sources.length === 1 ? `player ${s.sources[0]}` : `players ${s.sources.join(' and ')} together`}`)).join('\n');
   const input = [
     `Chart features (only what is reliably known for each player):\n\n${players}`,
     `Theme for these cards: ${theme}. Lean on it, but variety matters more than sticking to it.`,
@@ -188,6 +231,11 @@ export function checkCard(raw: RawCard, slot: Slot, charts: Map<string, StableCh
   const used = new Set<string>();
   for (const line of lines) {
     let hit: string | null = null;
+    // The shared placement belongs to every source at once.
+    if (slot.shared && base(line) === base(slot.shared)) {
+      hit = matchFeature(line, chartFeatures(charts.get(slot.sources[0])!));
+      if (hit) { slot.sources.forEach(id => used.add(id)); if (!inspiration.includes(hit)) inspiration.push(hit); continue; }
+    }
     for (const id of slot.sources) {
       const f = matchFeature(line, chartFeatures(charts.get(id)!));
       if (f) { hit = f; used.add(id); break; }
@@ -196,9 +244,10 @@ export function checkCard(raw: RawCard, slot: Slot, charts: Map<string, StableCh
     if (!inspiration.includes(hit)) inspiration.push(hit);
   }
   if (used.size !== slot.sources.length) return { card: null, problem: 'not every source used' };
+  if (slot.shared && !inspiration.some(f => base(f) === base(slot.shared!))) return { card: null, problem: 'shared feature missing' };
   if (accepted.some(a => similar(a.prompt, prompt))) return { card: null, problem: 'duplicate' };
   return {
-    card: { id: '', prompt, trait, polarity: slot.polarity, inspiration, explanation, sources: slot.sources },
+    card: { id: '', prompt, trait, polarity: slot.polarity, inspiration, explanation, sources: slot.sources, ...(slot.shared ? { shared: slot.shared } : {}) },
   };
 }
 
@@ -232,7 +281,7 @@ export async function generateDeck(args: {
   const anonToPlayer = new Map(order.map((p, i) => [letters[i], p.id]));
   const charts = new Map(order.map((p, i) => [letters[i], p.chart]));
 
-  const slots = planSlots([...anonToPlayer.keys()], size, rng);
+  const slots = planSlots([...anonToPlayer.keys()], size, rng, sharedFeatures(charts, rng));
   const chunks: Slot[][] = [];
   for (let i = 0; i < slots.length; i += CHUNK) chunks.push(slots.slice(i, i + CHUNK));
   const themes = shuffle(THEMES, rng);
@@ -267,6 +316,7 @@ export async function generateDeck(args: {
     inspiration: c.inspiration,
     explanation: c.explanation,
     sources: c.sources.map(l => anonToPlayer.get(l)!),
+    ...(c.shared ? { shared: c.shared } : {}),
   }));
   return { cards, problems };
 }

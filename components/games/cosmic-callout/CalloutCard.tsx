@@ -67,7 +67,7 @@ export default function CalloutCard(props: Props) {
  */
 function PersonalReveal({ card, who, note, names }: { card: PersonalCardView; who: Who; note?: React.ReactNode; names?: Map<string, string> }) {
   const named = card.namedSources.map(id => names?.get(id)).filter(Boolean) as string[];
-  const source = card.fromMyChart
+  const source = card.sharedLine ? card.sharedLine : card.fromMyChart
     ? card.namedSources.length + card.unnamedSources > 1 ? 'Written from your chart and another player’s.' : 'Written from your chart.'
     : named.length
       ? `Written from ${named.join(' and ')}’s chart${card.unnamedSources ? ' and another player’s' : ''}.`

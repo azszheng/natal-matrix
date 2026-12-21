@@ -97,7 +97,13 @@ export type ConfusionMatrix = {
   /** Recipients: every voting player, in roster order. */
   columns: string[];
   /** One row per chart, or one merged row for two or more private charts (source null). */
-  rows: { source: string | null; players?: number; counts: number[]; total: number }[];
+  rows: {
+    source: string | null; players?: number; counts: number[]; total: number;
+    /** Named rows only. Hit rate: cards from this chart that the group gave to its owner, against chance. */
+    hits?: number; expected?: number;
+    /** Named rows only. Of the cards this player received, how many came from their own chart. */
+    received?: number; receivedOwn?: number;
+  }[];
   /** Cards drawn from two charts (counted in both rows) and cards shared after a tie (counted in each column). */
   blended: number;
   shared: number;
@@ -258,7 +264,20 @@ function personalView(r: Room, c: PersonalCard, meId: string): PersonalCardView 
     namedSources: named,
     unnamedSources: c.sources.length - named.length,
     ...(c.sources.includes(meId) ? { fromMyChart: true } : {}),
+    ...(c.shared ? { shared: c.shared, sharedLine: sharedLine(r, c, meId) } : {}),
   };
+}
+
+/** Who shares the placement, naming only the viewer and players who allowed it. */
+function sharedLine(r: Room, c: PersonalCard, meId: string) {
+  const others = c.sources.filter(id => id !== meId);
+  const named = others.map(id => r.players.find(p => p.id === id)).filter(p => p?.personal?.revealSource).map(p => p!.name);
+  const unnamed = others.length - named.length;
+  const people = [...(c.sources.includes(meId) ? ['You'] : []), ...named];
+  if (unnamed > 0) people.push(unnamed === 1 ? (people.length ? 'another player' : 'One player') : `${unnamed} ${people.length ? 'other players' : 'players'}`);
+  if (people.length === 1 && unnamed > 1) return `${c.sources.length} players here share ${c.shared}.`;
+  const list = people.length > 1 ? `${people.slice(0, -1).join(', ')} and ${people.at(-1)}` : people[0];
+  return `${list} ${c.sources.length > 2 ? 'all' : 'both'} have ${c.shared}.`;
 }
 
 /** What a visitor without a session may learn: enough to show the join form. */
@@ -351,7 +370,18 @@ function confusionMatrix(r: Room, meId: string): { matrix: ConfusionMatrix | nul
     }
     return { counts, total };
   };
-  const rows: ConfusionMatrix['rows'] = sources.filter(shown).map(id => ({ source: id, ...row([id]) }));
+  const stats = (id: string) => {
+    const mine = rounds.filter(x => x.c.sources.includes(id));
+    const got = rounds.filter(x => x.to.includes(id));
+    return {
+      hits: mine.filter(x => x.to.includes(id)).length,
+      // Chance that a card lands on its owner if each award went to a random eligible voter.
+      expected: Math.round(mine.reduce((n, x) => n + Math.min(1, x.to.length / Math.max(1, x.h.eligibleCount ?? 1)), 0) * 10) / 10,
+      received: got.length,
+      receivedOwn: got.filter(x => x.c.sources.includes(id)).length,
+    };
+  };
+  const rows: ConfusionMatrix['rows'] = sources.filter(shown).map(id => ({ source: id, ...row([id]), ...stats(id) }));
   if (hidden.length >= 2) rows.push({ source: null, players: hidden.length, ...row(hidden) });
   return {
     matrix: {

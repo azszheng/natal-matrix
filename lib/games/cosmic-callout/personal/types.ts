@@ -52,6 +52,8 @@ export type PersonalCard = {
   inspiration: string[]; // features copied from the source charts
   explanation: string;
   sources: string[];     // player IDs (server-side only; the AI saw anonymous letters)
+  /** Set when the card is about a placement all its sources share. */
+  shared?: string;
 };
 
 /** What the reveal shows for a personalized card. */
@@ -68,6 +70,10 @@ export type PersonalCardView = {
   unnamedSources: number;
   /** Present only in the requesting player's own view: this card came from their chart. */
   fromMyChart?: boolean;
+  /** The placement the sources share, for a shared-placement card. */
+  shared?: string;
+  /** "You and Cal both have Moon in Cancer." Names only players who allowed it. */
+  sharedLine?: string;
 };
 
 export type GenerationStatus = 'idle' | 'generating' | 'ready' | 'failed';
