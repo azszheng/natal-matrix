@@ -167,8 +167,9 @@ describe('personalized deck in a room', () => {
     const asBea = buildView(s, 9, 'p2', now()).fit!.matrix!;
     expect(asBea.columns).toEqual(['p1', 'p2', 'p3']);
     expect(asBea.rows).toEqual([
-      { source: 'p1', counts: [0, 2, 0], total: 2 },
-      { source: 'p2', counts: [0, 3, 0], total: 3 },
+      { source: 'p1', counts: [0, 2, 0], total: 2, hits: 0, expected: 0.7, received: 0, receivedOwn: 0 },
+      // Every one of Bea's 3 cards went to her: a 100% hit rate where chance was 1 in 3 per card.
+      { source: 'p2', counts: [0, 3, 0], total: 3, hits: 3, expected: 1, received: 4, receivedOwn: 3 },
     ]);
     expect(asBea.blended).toBe(1);
 
@@ -179,7 +180,7 @@ describe('personalized deck in a room', () => {
     const asAmy = buildView(finish(r), 9, 'p1', now()).fit!;
     expect(asAmy.matrixWithheld).toBe(false);
     expect(asAmy.matrix!.rows).toEqual([
-      { source: 'p1', counts: [0, 1, 0], total: 1 },
+      { source: 'p1', counts: [0, 1, 0], total: 1, hits: 0, expected: 0.3, received: 0, receivedOwn: 0 },
       { source: null, players: 2, counts: [0, 3, 0], total: 3 },
     ]);
     expect(asAmy.matrix!.rows.map(x => x.source)).toEqual(['p1', null]);
@@ -199,6 +200,17 @@ describe('personalized deck in a room', () => {
     expect(reused.players.find(p => p.id === 'p2')).toMatchObject({ personal: { revealSource: true } });
     expect(reused.players.find(p => p.id === 'p2')!.lastChart).toBeUndefined();
     expect(beginGeneration(reused, 'p1', 'd', now()).personal!.attempts).toBe(2);
+  });
+
+  it('names who shares a placement only with their consent', () => {
+    let r = beginGeneration(lobby(), 'p1', 'd', now());
+    r = finishGeneration(r, r.personal!.startedAt!, { cards: [{ ...card(1, ['p1', 'p2']), shared: 'Moon in Cancer' }] }, now())!;
+    let s = startGame(r, 'p1', now(), rng);
+    s = castVote(castVote(castVote(s, 'p1', 'p3', now()), 'p2', 'p3', now()), 'p3', 'p3', now());
+    // Host allows being named; Bea doesn't.
+    expect(buildView(s, 1, 'p3', now()).reveal!.card).toMatchObject({ sharedLine: 'Host and another player both have Moon in Cancer.' });
+    expect(buildView(s, 1, 'p2', now()).reveal!.card).toMatchObject({ sharedLine: 'You and Host both have Moon in Cancer.' });
+    expect(buildView(s, 1, 'p1', now()).reveal!.card).toMatchObject({ sharedLine: 'You and another player both have Moon in Cancer.' });
   });
 
   it('counts generation attempts per UTC day across rooms', async () => {

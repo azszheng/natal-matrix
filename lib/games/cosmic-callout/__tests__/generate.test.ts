@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkCard, generateDeck, planSlots, similar, type DeckCaller, type RawCard, type Slot } from '../personal/generate';
+import { checkCard, generateDeck, planSlots, sharedFeatures, similar, type DeckCaller, type RawCard, type Slot } from '../personal/generate';
 import type { StableChart } from '../personal/types';
 
 const chart = (placements: string[], aspects: string[] = [], patterns: string[] = []): StableChart => ({
@@ -31,6 +31,34 @@ describe('slot planning', () => {
     expect(Math.max(...counts) - Math.min(...counts)).toBeLessThanOrEqual(2);
     expect(slots.filter(s => s.polarity === 'light')).toHaveLength(24);
     expect(slots.filter(s => s.sources.length === 2).length).toBe(8);
+  });
+});
+
+describe('shared placements', () => {
+  const three = new Map<string, StableChart>([
+    ['A', chart(['Sun in Leo', 'Moon in Cancer', 'Pluto in Scorpio'], ['Moon trine Venus', 'Uranus sextile Pluto'])],
+    ['B', chart(['Sun in Virgo', 'Moon in Cancer', 'Pluto in Scorpio'], ['Moon trine Venus', 'Uranus sextile Pluto'])],
+    ['C', chart(['Sun in Leo (retrograde)', 'Moon in Aries', 'Pluto in Scorpio'], ['Uranus sextile Pluto'])],
+  ]);
+
+  it('finds personal placements some (not all) players share, signs first', () => {
+    const found = sharedFeatures(three, rng);
+    expect(found.map(f => f.feature).sort()).toEqual(['Moon in Cancer', 'Moon trine Venus', 'Sun in Leo']);
+    expect(found.find(f => f.feature === 'Moon in Cancer')!.ids).toEqual(['A', 'B']);
+    expect(found.at(-1)!.feature).toBe('Moon trine Venus');
+    // Generational placements (Pluto in Scorpio) and ones everyone shares are left out; two charts are too few.
+    expect(sharedFeatures(new Map([...three].slice(0, 2)), rng)).toEqual([]);
+  });
+
+  it('plans about one shared card in eight, and checks the card is about that placement', () => {
+    const slots = planSlots(['A', 'B', 'C'], 24, rng, sharedFeatures(three, rng));
+    const shared = slots.filter(s => s.shared);
+    expect(shared).toHaveLength(3);
+    expect(new Set(shared.map(s => s.shared)).size).toBe(3);
+    const slot: Slot = { slot: 4, sources: ['A', 'B'], polarity: 'light', shared: 'Moon in Cancer' };
+    const raw = good({ slot: 4, sources: ['A', 'B'], inspiration: ['Moon in Cancer', 'Moon trine Venus'] });
+    expect(checkCard(raw, slot, three, []).card).toMatchObject({ sources: ['A', 'B'], shared: 'Moon in Cancer' });
+    expect(checkCard(good({ slot: 4, sources: ['A', 'B'], inspiration: ['Sun in Leo', 'Sun in Virgo'] }), slot, three, []).problem).toBe('shared feature missing');
   });
 });
 

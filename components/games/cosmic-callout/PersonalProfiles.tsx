@@ -107,6 +107,22 @@ function ChartGrid({ view }: { view: RoomView }) {
           </tbody>
         </table>
       </div>
+      <ul className="cc-hits" aria-label="Hit rate per player">
+        {m.rows.filter(r => r.source !== null && r.total > 0).map(r => {
+          const who = r.source === view.me.id ? 'you' : name(r.source!);
+          const pct = Math.round((100 * r.hits!) / r.total);
+          return (
+            <li key={r.source}>
+              <span className="cc-hits-name">{r.source === view.me.id ? 'You' : name(r.source!)}</span>
+              <span>
+                <span className="cc-figure">{r.hits}</span> of <span className="cc-figure">{r.total}</span> cards from {r.source === view.me.id ? 'your' : 'their'} chart
+                went to {who} <span className="cc-figure">({pct}%)</span>; chance about <span className="cc-figure">{formatCount(r.expected!)}</span>.
+                {r.received! > 0 && <> Of the <span className="cc-figure">{r.received}</span> cards {who} received, <span className="cc-figure">{r.receivedOwn}</span> came from {r.source === view.me.id ? 'your' : `${name(r.source!)}’s`} own chart.</>}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
       {(m.blended > 0 || m.shared > 0) && (
         <p className="nm-gloss" style={{ margin: '8px 0 0' }}>
           {m.blended > 0 && <>{m.blended} card{m.blended === 1 ? ' was' : 's were'} written from two charts and count in both rows. </>}
