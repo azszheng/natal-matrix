@@ -80,7 +80,7 @@ function MyChart({ view, send }: { view: RoomView; send: Send }) {
             <a className="nm-link" href="/" target="_blank" rel="noopener" onClick={() => leaveBirthHandoff(lastEntered!)}>
               See your full chart on Natal Matrix
             </a>
-            <span className="nm-gloss">{lastEntered.time && lastEntered.place ? ' · opens in a new tab' : ' · opens in a new tab; add your birth time and place there'}</span>
+            <span className="nm-gloss">{lastEntered.place ? ' · opens in a new tab' : ' · opens in a new tab; add your birthplace there'}</span>
           </p>
         )}
         <Disclosure label="See what’s used">

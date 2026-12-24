@@ -209,7 +209,9 @@ export function buildChartContext(chart: NatalChart): string {
 }
 
 export function buildBodySection(bodyId: BodyId, chart: NatalChart): InterpretSection {
-  const body = chart.western.bodies[bodyId];
+  const raw = chart.western.bodies[bodyId];
+  // No birth time: no house. (House lines left in the prompt are removed on the server.)
+  const body = raw && chart.input.timeUnknown ? { ...raw, house: 0 } : raw;
   if (!body) return { type: 'body', label: bodyId, prompt: `Interpret ${bodyId} in this chart.` };
 
   const retro    = body.isRetrograde ? ' retrograde' : '';
@@ -242,7 +244,7 @@ export function buildBodySection(bodyId: BodyId, chart: NatalChart): InterpretSe
 
   return {
     type:       'body',
-    label:      `${cap(bodyId)} in ${cap(body.sign)} · House ${body.house}`,
+    label:      body.house ? `${cap(bodyId)} in ${cap(body.sign)} · House ${body.house}` : `${cap(bodyId)} in ${cap(body.sign)}`,
     frontTitle,
     anchor,
     prompt: `${synthCtx}

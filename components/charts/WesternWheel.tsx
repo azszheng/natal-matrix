@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { isTimeBody, isTimeUnknown } from '@/lib/astro/timeUnknown';
 import type { NatalChart, BodyId, SignId } from '@/lib/astro/types';
 import { SIGNS } from '@/lib/astro/types';
 import {
@@ -91,8 +92,13 @@ export default function WesternWheel({ chart, onInterpret }: Props) {
   const [hoveredHouse,  setHoveredHouse]  = useState<number | null>(null);
   const [selectedHouse, setSelectedHouse] = useState<number | null>(null);
 
-  const asc = chart.western.houses.asc;
-  const { bodies, houses, aspects } = chart.western;
+  // Without a birth time there are no houses or angles: draw the natural wheel, 0° Aries at the left.
+  const noTime = isTimeUnknown(chart);
+  const asc = noTime ? 0 : chart.western.houses.asc;
+  const { houses, aspects } = chart.western;
+  const bodies = noTime
+    ? Object.fromEntries(Object.entries(chart.western.bodies).filter(([id]) => !isTimeBody(id))) as typeof chart.western.bodies
+    : chart.western.bodies;
 
   const placed = placePlanets(bodies, asc);
   const placedMap = Object.fromEntries(placed.map(p => [p.id, p]));
@@ -223,7 +229,7 @@ export default function WesternWheel({ chart, onInterpret }: Props) {
       })}
 
       {/* House sector hover highlights */}
-      {cusps.map(({ num }) => {
+      {!noTime && cusps.map(({ num }) => {
         const startLon = houses.cusps[num - 1];
         const endLon   = houses.cusps[num % 12];
         return (
@@ -242,7 +248,7 @@ export default function WesternWheel({ chart, onInterpret }: Props) {
       })}
 
       {/* House cusp lines + house number labels */}
-      {cusps.map(({ outer, inner, num, numPt }) => (
+      {!noTime && cusps.map(({ outer, inner, num, numPt }) => (
         <g key={num}>
           <line x1={outer.x} y1={outer.y} x2={inner.x} y2={inner.y}
             stroke="var(--fg-dim)" strokeWidth="0.8" />
@@ -269,10 +275,12 @@ export default function WesternWheel({ chart, onInterpret }: Props) {
       ))}
 
       {/* ASC–DESC and MC–IC axes */}
+      {!noTime && <>
       <line x1={ascOut.x} y1={ascOut.y} x2={descOut.x} y2={descOut.y}
         stroke="var(--accent)" strokeWidth="1.2" />
       <line x1={mcOut.x} y1={mcOut.y} x2={icOut.x} y2={icOut.y}
         stroke="var(--fg-muted)" strokeWidth="0.8" strokeDasharray="3 2" />
+      </>}
 
       {/* Clickable planets — real photos for bodies that have one (same
           badge treatment as the "right now" wheel); the points that aren't
@@ -299,7 +307,7 @@ export default function WesternWheel({ chart, onInterpret }: Props) {
           const clipId = `ww-planet-clip-${id}`;
           return (
             <g key={id} {...handlers}>
-              <title>{id} {body.sign} {body.signDegree.toFixed(2)}° H{body.house}{isRetro ? ' ℞' : ''}</title>
+              <title>{id} {body.sign} {body.signDegree.toFixed(2)}°{noTime ? '' : ` H${body.house}`}{isRetro ? ' ℞' : ''}</title>
               <defs>
                 <clipPath id={clipId}><circle cx={pt.x} cy={pt.y} r={badgeR} /></clipPath>
               </defs>
@@ -325,7 +333,7 @@ export default function WesternWheel({ chart, onInterpret }: Props) {
         const glyph = PLANET_GLYPH[id as keyof typeof PLANET_GLYPH];
         return (
           <g key={id} {...handlers}>
-            <title>{id} {body.sign} {body.signDegree.toFixed(2)}° H{body.house}{isRetro ? ' ℞' : ''}</title>
+            <title>{id} {body.sign} {body.signDegree.toFixed(2)}°{noTime ? '' : ` H${body.house}`}{isRetro ? ' ℞' : ''}</title>
             {/* Hit area + hover highlight */}
             <circle cx={pt.x} cy={pt.y} r={10} fill="transparent" />
             <circle cx={pt.x} cy={pt.y} r={10}
@@ -348,7 +356,7 @@ export default function WesternWheel({ chart, onInterpret }: Props) {
       })}
 
       {/* ASC / DESC / MC / IC labels */}
-      {(() => {
+      {!noTime && (() => {
         const ascPt  = polarToXY(R_SIGN_IN - 12, ascA);
         const descPt = polarToXY(R_SIGN_IN - 12, descA);
         const mcPt   = polarToXY(R_SIGN_IN - 12, mcA);

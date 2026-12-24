@@ -1,0 +1,67 @@
+import type { BodyId, NatalChart, SignId } from './types';
+import { SIGNS } from './types';
+
+// Charts with an unknown birth time are calculated for noon local time.
+// Anything that depends on the exact moment is left out: the angles, houses
+// and the points built from them, the Moon's degree, and any sign or aspect
+// that changes during the birth day.
+
+/** Points that only exist with a birth time. */
+export const TIME_BODIES: BodyId[] = ['asc', 'mc', 'vertex', 'partOfFortune'];
+
+export type TimeUnknownInfo = {
+  /** Bodies whose sign changes during the birth day, with the signs they pass through. */
+  signRange: Partial<Record<BodyId, SignId[]>>;
+};
+
+export const isTimeUnknown = (chart: Pick<NatalChart, 'input'>) => !!chart.input.timeUnknown;
+export const isTimeBody = (id: string) => (TIME_BODIES as string[]).includes(id);
+
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** One line describing what an unknown birth time leaves out. */
+export function timeUnknownSummary(chart: NatalChart): string {
+  const range = chart.western.timeUnknown?.signRange ?? {};
+  const moving = Object.entries(range)
+    .filter(([id]) => !isTimeBody(id))
+    .map(([id, signs]) => `${id === 'trueNode' ? 'North Node' : cap(id)} is in ${signs!.map(cap).join(' or ')}`);
+  return [
+    'Birth time unknown, so this chart is set for noon. The rising sign, Midheaven and houses are left out, along with the Moon’s exact degree and any aspect that changes during the day.',
+    moving.length ? `The day’s sign changes: ${moving.join('; ')}.` : '',
+  ].filter(Boolean).join(' ');
+}
+
+const TIME_LINE = /\b(asc|ascendant|rising|mc|midheaven|ic|dsc|descendant|imum coeli|house|houses|cusp|cusps|h\d{1,2}|angular|succedent|cadent|part of fortune|partoffortune|vertex|lagna|bhava|sect|day chart|night chart|diurnal|nocturnal)\b/i;
+
+/**
+ * Chart text for an AI reading of a chart whose birth time is unknown:
+ * drops every line that relies on the time and adds a note saying so.
+ */
+/** Removes every line of a prompt that refers to houses, angles or anything else needing the time. */
+export function stripTimeLines(text: string): string {
+  return text.split('\n')
+    .map(l => l.replace(/\s*(·\s*)?\bH\d{1,2}\b/g, ''))
+    .filter(l => !TIME_LINE.test(l))
+    .join('\n');
+}
+
+export function timeFreeContext(text: string, chart: NatalChart): string {
+  const range = chart.western.timeUnknown?.signRange ?? {};
+  const lines = stripTimeLines(text).split('\n')
+    .map(l => /^\s*birth:/i.test(l) ? l.replace(/\b12:00\b/, '(time unknown)') : l)
+    // The Moon moves about 13° a day: give its sign, not its degree.
+    .map(l => /\bmoon\b/i.test(l) ? l.replace(/(\b[a-z]+)\s+\d+(\.\d+)?°/i, (m, sign) => SIGNS.includes(sign.toLowerCase() as SignId) ? sign : m) : l)
+    // Signs that change during the day are given as a range.
+    .map(l => {
+      for (const [id, signs] of Object.entries(range)) {
+        if (new RegExp(`^\\s*${id}\\s*:`, 'i').test(l)) return `  ${id}: ${signs!.join(' or ')} (changes sign during the birth day)`;
+      }
+      return l;
+    });
+  return [
+    'BIRTH TIME UNKNOWN: this chart was calculated for noon local time. There is no rising sign, Midheaven, houses, house rulers, Part of Fortune, Vertex or chart sect.',
+    'Do not mention or rely on any of these, or on the Moon’s exact degree, even if the request asks about them; read the chart from planets, signs and aspects only, and say once, briefly, that a birth time would add the rest.',
+    '',
+    ...lines,
+  ].join('\n');
+}

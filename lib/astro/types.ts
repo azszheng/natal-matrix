@@ -3,7 +3,8 @@
 export type BirthInput = {
   name?: string;
   date: string;       // YYYY-MM-DD
-  time: string;       // HH:mm (24h, required)
+  time: string;       // HH:mm (24h); 12:00 when the time is unknown
+  timeUnknown?: boolean; // birth time unknown: chart set for noon, time-dependent parts left out
   city: string;
   region: string;
   country: string;
@@ -204,6 +205,8 @@ export type NatalChart = {
     dignities: Record<BodyId, DignityInfo>;
     sect: SectInfo;
     planetSect: Partial<Record<BodyId, PlanetSectCondition>>;
+    /** Present when the birth time is unknown (see lib/astro/timeUnknown.ts). */
+    timeUnknown?: { signRange: Partial<Record<BodyId, SignId[]>> };
   };
   vedic: {
     ayanamsa: number;

@@ -6,6 +6,7 @@ import { buildSystemPrompt, buildChartContext, buildVedicSystemPrompt, buildVedi
 import { buildHumanDesignSystemPrompt } from '@/lib/ai/humanDesignPrompts';
 import type { InterpretationProvider } from '@/lib/ai/interpretationInput';
 import { buildFocusedContext } from '@/lib/ai/interpretationInput';
+import { stripTimeLines, timeFreeContext } from '@/lib/astro/timeUnknown';
 
 export const maxDuration = 60;
 
@@ -66,7 +67,8 @@ async function streamClaude(
   const systemPrompt = isVedic ? buildVedicSystemPrompt(mode)
     : isHumanDesign ? buildHumanDesignSystemPrompt(mode)
     : buildSystemPrompt(mode, '', { suppressAbilityFraming: isIpse });
-  const chartContext = isVedic ? buildVedicChartContext(chart) : buildChartContext(chart);
+  const rawContext   = isVedic ? buildVedicChartContext(chart) : buildChartContext(chart);
+  const chartContext = chart.input.timeUnknown ? timeFreeContext(rawContext, chart) : rawContext;
   const maxTokens    = isVedic ? (VEDIC_MAX_TOKENS[mode] ?? 1200) : (MAX_TOKENS[mode] ?? 800);
 
   const response = claude.messages.stream({
@@ -100,7 +102,8 @@ async function streamOpenAI(
   const systemPrompt = section.system === 'humandesign'
     ? buildHumanDesignSystemPrompt(mode)
     : buildSystemPrompt(mode, '', { suppressAbilityFraming: section.type === 'ipse' });
-  const focusedCtx   = buildFocusedContext(chart, section);
+  const rawFocused   = buildFocusedContext(chart, section);
+  const focusedCtx   = chart.input.timeUnknown ? timeFreeContext(rawFocused, chart) : rawFocused;
 
   const stream = await openai.responses.create({
     model: OPENAI_MODEL,
@@ -119,7 +122,7 @@ async function streamOpenAI(
 export async function POST(req: Request) {
   const {
     chart,
-    section,
+    section: requested,
     mode = 'deepdive',
     provider = 'claude',
   }: {
@@ -128,6 +131,8 @@ export async function POST(req: Request) {
     mode: InterpretMode;
     provider?: InterpretationProvider;
   } = await req.json();
+  // No birth time: the request itself may mention houses or the rising sign; drop those lines.
+  const section = chart?.input?.timeUnknown ? { ...requested, prompt: stripTimeLines(requested.prompt) } : requested;
 
   if (provider === 'openai') {
     if (process.env.OPENAI_INTERPRETATIONS_ENABLED !== 'true') {

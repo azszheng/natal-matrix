@@ -8,6 +8,8 @@ type Props = {
   onResolved: (birth: ResolvedBirth, chart: NatalChart) => void;
   /** Details carried over from a game, to fill the form in. */
   initial?: BirthHandoff | null;
+  /** Offer "I don't know my birth time" (chart set for noon). */
+  allowUnknownTime?: boolean;
 };
 
 const EMPTY_FORM: BirthInput = {
@@ -19,7 +21,7 @@ const EMPTY_FORM: BirthInput = {
   country: '',
 };
 
-export default function BirthForm({ onResolved, initial }: Props) {
+export default function BirthForm({ onResolved, initial, allowUnknownTime }: Props) {
   const [form, setForm] = useState<BirthInput>(() => initial ? {
     ...EMPTY_FORM, name: initial.name ?? '', date: initial.date, time: initial.time ?? '',
     city: initial.place?.city ?? '', region: initial.place?.region ?? '', country: initial.place?.country ?? '',
@@ -38,7 +40,9 @@ export default function BirthForm({ onResolved, initial }: Props) {
   // Region (state/province) is informational only — chart calculation uses
   // selectedGeo's lat/lng, not the region text — and some cities genuinely
   // have no region (e.g. Beijing, Singapore), so it isn't required here.
-  const canCast = form.date && form.time && selectedGeo && form.country.trim();
+  const [timeUnknown, setTimeUnknown] = useState(false);
+  const time = timeUnknown ? '12:00' : form.time;
+  const canCast = form.date && time && selectedGeo && form.country.trim();
 
   // Debounced geocode lookup
   const fetchSuggestions = useCallback((q: string) => {
@@ -108,7 +112,7 @@ export default function BirthForm({ onResolved, initial }: Props) {
           lat: selectedGeo!.lat,
           lng: selectedGeo!.lng,
           date: form.date,
-          time: form.time,
+          time,
         }),
       });
 
@@ -123,6 +127,8 @@ export default function BirthForm({ onResolved, initial }: Props) {
         ...form,
         lat: selectedGeo!.lat,
         lng: selectedGeo!.lng,
+        time,
+        ...(timeUnknown ? { timeUnknown: true } : {}),
         timezone,
         utc,
         julianDayUT,
@@ -189,20 +195,30 @@ export default function BirthForm({ onResolved, initial }: Props) {
         {/* Time */}
         <div>
           <label className={labelClass}>
-            Birth Time <span className="text-[var(--aspect-dynamic)]">*</span>
+            Birth Time {!timeUnknown && <span className="text-[var(--aspect-dynamic)]">*</span>}
             <span
               className="ml-2 normal-case text-[var(--fg-dim)] cursor-help"
-              title="Required — even a 10-minute difference can change the Ascendant by 2.5°. If you don't know your time, you cannot get an accurate chart."
+              title={allowUnknownTime
+                ? "Even a 10-minute difference can change the Ascendant by 2.5°. Without a time, the chart leaves out the rising sign, houses and anything else that depends on it."
+                : "Required — even a 10-minute difference can change the Ascendant by 2.5°. If you don't know your time, you cannot get an accurate chart."}
             >(?)</span>
           </label>
           <input
             type="time"
-            required
-            value={form.time}
+            required={!timeUnknown}
+            disabled={timeUnknown}
+            value={timeUnknown ? '' : form.time}
             onChange={(e) => setForm((f) => ({ ...f, time: e.target.value }))}
-            className={inputClass}
+            className={`${inputClass} disabled:opacity-40`}
             style={{ borderColor: 'var(--line)', borderRadius: 'var(--radius)', color: 'var(--fg)', colorScheme: 'dark' }}
           />
+          {allowUnknownTime && (
+            <label className="mt-2 flex items-center gap-2 text-xs cursor-pointer" style={{ color: 'var(--fg-muted)' }}>
+              <input type="checkbox" checked={timeUnknown} onChange={e => setTimeUnknown(e.target.checked)}
+                style={{ accentColor: 'var(--accent)', width: 15, height: 15 }} />
+              I don&apos;t know my birth time
+            </label>
+          )}
         </div>
 
         {/* Birth Location — city, state/region, country grouped under one label */}
@@ -310,12 +326,17 @@ export default function BirthForm({ onResolved, initial }: Props) {
         >
           {submitting ? 'Casting…' : 'Cast Chart'}
         </button>
-        {!form.time && (
+        {!time && (
           <span className="text-xs" style={{ color: 'var(--fg-dim)' }}>
-            Birth time required to cast
+            {allowUnknownTime ? 'Enter a birth time, or tick “I don’t know my birth time”' : 'Birth time required to cast'}
           </span>
         )}
-        {form.time && !selectedGeo && cityQuery && (
+        {timeUnknown && (
+          <span className="text-xs" style={{ color: 'var(--fg-dim)' }}>
+            Without a time, the chart is set for noon and leaves out the rising sign and houses
+          </span>
+        )}
+        {time && !selectedGeo && cityQuery && (
           <span className="text-xs" style={{ color: 'var(--fg-dim)' }}>
             Select a city from the dropdown
           </span>

@@ -10,6 +10,8 @@ import { computeAspects } from './aspects';
 import { toVedicBody, getAscendantRashi, tropicalToSidereal } from './vedic';
 import { getDignityInfo } from './dignities';
 import { calculateChartSect, getPlanetSectCondition } from './sect';
+import { isTimeBody } from './timeUnknown';
+import { dayInfo, daySamples, holdsAllDay } from './timeUnknownDay';
 
 function signFromLon(lon: number) {
   const normalized = ((lon % 360) + 360) % 360;
@@ -154,9 +156,13 @@ export function computeNatalChart(input: ResolvedBirth): NatalChart {
   // Step 7 — Aspects
   // South Node is synthesized as True Node + 180°, so the two are always in an
   // exact opposition — a tautology, not a chart signature. Drop that pair.
-  const aspects = computeAspects(allWesternBodies).filter(a =>
+  let aspects = computeAspects(allWesternBodies).filter(a =>
     !((a.a === 'trueNode' && a.b === 'southNode') || (a.a === 'southNode' && a.b === 'trueNode'))
   );
+
+  // Birth time unknown: keep only aspects that hold all day, none to the angles.
+  const day = input.timeUnknown && input.timezone ? daySamples(input.date, input.timezone) : null;
+  if (day) aspects = aspects.filter(a => !isTimeBody(a.a) && !isTimeBody(a.b) && holdsAllDay(day, a.a, a.b, a.kind));
 
   // Step 8 — Dignities (traditional 7 planets + nodes)
   const dignities = Object.fromEntries(
@@ -183,6 +189,7 @@ export function computeNatalChart(input: ResolvedBirth): NatalChart {
       dignities,
       sect,
       planetSect,
+      ...(day ? { timeUnknown: dayInfo(day) } : {}),
     },
     vedic: {
       ayanamsa,

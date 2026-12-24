@@ -1,6 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import type { NatalChart } from '@/lib/astro/types';
 import { buildSnapshotSystemPrompt, buildSnapshotPrompt } from '@/lib/ai/prompts';
+import { timeFreeContext } from '@/lib/astro/timeUnknown';
 
 export const maxDuration = 30;
 
@@ -23,7 +24,7 @@ export async function POST(req: Request) {
           model: MODEL,
           max_tokens: 550,
           system: buildSnapshotSystemPrompt(),
-          messages: [{ role: 'user', content: section.prompt }],
+          messages: [{ role: 'user', content: chart.input?.timeUnknown ? timeFreeContext(section.prompt, chart) : section.prompt }],
         } as Parameters<typeof client.messages.stream>[0]);
 
         for await (const event of response) {
