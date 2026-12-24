@@ -39,6 +39,7 @@ export default function PersonalProfiles({ view, players }: { view: RoomView; pl
         </section>
       )}
       {view.fit?.matrix && <ChartGrid view={view} />}
+      {view.fit && view.fit.voters.length > 0 && <VoterScores view={view} />}
       {view.fit?.matrixWithheld && (
         <p className="nm-gloss" style={{ margin: '0 0 22px' }}>
           The grid of whose chart went to whom is hidden: one player keeps their chart private, and with everyone else&rsquo;s
@@ -61,6 +62,40 @@ export default function PersonalProfiles({ view, players }: { view: RoomView; pl
         Astrology here is for entertainment and reflection, not a validated personality assessment.
       </p>
     </div>
+  );
+}
+
+/** Who voted for the player whose chart the card came from most often. */
+function VoterScores({ view }: { view: RoomView }) {
+  const voters = view.fit!.voters;
+  const name = (id: string) => (id === view.me.id ? 'You' : view.players.find(p => p.id === id)?.name ?? 'Left');
+  const rate = (v: (typeof voters)[number]) => v.right / v.votes;
+  // "Best reader" only when someone actually did better than someone else.
+  const best = voters.some(v => rate(v) < rate(voters[0])) ? rate(voters[0]) : 0;
+  return (
+    <section aria-label="Who read the charts best" style={{ padding: '0 0 24px' }}>
+      <h3 className="cc-label" style={{ fontWeight: 400, margin: '0 0 4px' }}>Who read the charts best</h3>
+      <p className="nm-gloss" style={{ margin: '0 0 4px' }}>
+        How often each person voted for the player whose chart the card was written from. Only cards whose chart owner shares
+        their source count.
+      </p>
+      <ul className="cc-hits">
+        {voters.map(v => {
+          const pct = Math.round((100 * v.right) / v.votes);
+          return (
+            <li key={v.id}>
+              <span className="cc-hits-name">
+                {name(v.id)}{best > 0 && rate(v) === best ? <span className="nm-gloss" style={{ fontSize: 15 }}> · best reader</span> : null}
+              </span>
+              <span>
+                <span className="cc-figure">{v.right}</span> of <span className="cc-figure">{v.votes}</span> votes found the chart&rsquo;s owner{' '}
+                <span className="cc-figure">({pct}%)</span>; voting at random would find about <span className="cc-figure">{formatCount(v.chance)}</span>.
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }
 

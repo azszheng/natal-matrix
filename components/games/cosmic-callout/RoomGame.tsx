@@ -285,11 +285,11 @@ function PrivacyNote({ personal }: { personal?: boolean }) {
     <Disclosure label="How private are the votes?">
       <p style={{ margin: 0 }}>
         Votes are anonymous to other players: no one in the room, the host included, can see who voted for whom. Each vote is
-        checked and counted on the Natal Matrix server, and individual votes are deleted as soon as a card is awarded; only the
-        totals needed for the results are kept. If a room shows vote totals, a small group may still be able to guess, so this
-        is anonymity from each other, not a guarantee.
-        {personal && ' In a personalized game, if you vote for yourself, that one fact is kept for your own results page, which only you see.'}
-        {' '}Rooms, nicknames{personal ? ', charts and cards' : ''} are deleted 24 hours after the last activity.
+        checked and counted on the Natal Matrix server and kept there with the room; it is never shown to anyone in the game.
+        If a room shows vote totals, a small group may still be able to guess, so this is anonymity from each other, not a
+        guarantee.
+        {personal && ' In a personalized game, if you vote for yourself, your own results page (which only you see) says so. Each player’s count of votes that went to the card’s chart owner is shown to everyone at the end (only cards whose chart owner shares their source count), so the results can hint at how someone voted.'}
+        {' '}Rooms, nicknames, votes{personal ? ', charts and cards' : ''} are deleted 24 hours after the last activity.
       </p>
     </Disclosure>
   );

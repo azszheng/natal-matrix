@@ -11,9 +11,10 @@ import { PERSONAL_SIZES, type DeckMode, type GenerationStatus, type PersonalCard
 // tiebreak stages remain only so rooms already in them can finish.)
 //
 // Every function here is pure: (room, input, now, rng) → new room, or a thrown
-// GameError. Ballots live only in `round.ballots`, which never leaves the
-// server (see view.ts) and is deleted when a round is finalised; only the
-// aggregates needed afterwards are kept.
+// GameError. Ballots live in `round.ballots` and, once a card is awarded, in
+// that round's `ballots` in the history. Neither ever leaves the server (see
+// view.ts: no view includes them); they are deleted with the room 24 hours
+// after its last activity.
 
 export class GameError extends Error {
   constructor(public status: number, public code: string, message: string) { super(message); }
@@ -99,7 +100,18 @@ export type FinishedRound = {
    * any ballot is kept.
    */
   selfVoters?: string[];
+  /** The deciding vote's ballots (voterId → candidateId). PRIVATE: server only, never in any view. */
+  ballots?: Record<string, string>;
   finishedAt: number;
+};
+
+export type VoterAccuracy = {
+  /** Votes for (one of) the players whose chart inspired the card. */
+  right: number;
+  /** Votes counted. */
+  votes: number;
+  /** Right answers expected from voting at random. */
+  chance: number;
 };
 
 /** The personalized deck, private to the server until each card is revealed. */
@@ -130,6 +142,13 @@ export type Room = {
   cursor: number;
   round: LiveRound | null;
   history: FinishedRound[];
+  /**
+   * Personalized games: per voter, how many of their votes went to the player
+   * whose chart the card came from. Shown to the whole room at the end. Only
+   * cards whose every chart owner shares their source count, so the scores
+   * never reveal a private source. Who voted for whom is still not kept.
+   */
+  accuracy?: Record<string, VoterAccuracy>;
   createdAt: number;
   updatedAt: number;
   nextId: number;
@@ -270,10 +289,10 @@ export function startGame(r: Room, actorId: string, now: number, rng: Rng): Room
       'Write the personalized deck first, or switch to the classic deck.');
     // Generated cards are already balanced; shuffle so no one can infer a source from position.
     const order = shuffleDeck(deck.cards.map(personalAsCard), 'full', rng);
-    return openNextRound({ ...r, order, cursor: 0, history: [] }, now);
+    return openNextRound({ ...r, order, cursor: 0, history: [], accuracy: undefined }, now);
   }
   const order = shuffleDeck(cardsFor(r.settings.deck), r.settings.deck, rng);
-  return openNextRound({ ...r, order, cursor: 0, history: [] }, now);
+  return openNextRound({ ...r, order, cursor: 0, history: [], accuracy: undefined }, now);
 }
 
 // ── Rounds ──────────────────────────────────────────────────────────────────
@@ -399,8 +418,31 @@ function finalize(r: Room, recipients: string[], decidedBy: DecidedBy, t: { vali
     const selfVoters = Object.entries(round.ballots).filter(([voter, choice]) => voter === choice).map(([voter]) => voter);
     if (selfVoters.length) done.selfVoters = selfVoters;
   }
-  // Raw ballots are dropped here: only the aggregates above survive.
-  return touch({ ...r, phase: 'reveal', round: null, history: [...r.history, done], cursor: r.cursor + 1 }, now);
+  const accuracy = decidedBy === 'host' ? r.accuracy : addAccuracy(r, round);
+  // Ballots are kept with the room (server only) until it is deleted.
+  if (decidedBy !== 'host' && Object.keys(round.ballots).length) done.ballots = { ...round.ballots };
+  return touch({ ...r, phase: 'reveal', round: null, history: [...r.history, done], cursor: r.cursor + 1, ...(accuracy ? { accuracy } : {}) }, now);
+}
+
+/** Adds this round's votes to each voter's count of votes that found the card's chart owner. */
+function addAccuracy(r: Room, round: LiveRound): Room['accuracy'] {
+  if (!isPersonal(r) || round.stage !== 'voting') return r.accuracy;
+  const card = r.personal?.cards.find(c => c.id === round.cardId);
+  if (!card?.sources.length) return r.accuracy;
+  // Only cards whose chart owners all let the group see the source.
+  if (!card.sources.every(id => r.players.find(p => p.id === id)?.personal?.revealSource)) return r.accuracy;
+  const next = { ...(r.accuracy ?? {}) };
+  for (const [voter, choice] of Object.entries(round.ballots)) {
+    if (!round.candidates.includes(choice)) continue;
+    const options = r.settings.allowSelfVote ? round.candidates : round.candidates.filter(c => c !== voter);
+    const was = next[voter] ?? { right: 0, votes: 0, chance: 0 };
+    next[voter] = {
+      right: was.right + (card.sources.includes(choice) ? 1 : 0),
+      votes: was.votes + 1,
+      chance: was.chance + options.filter(c => card.sources.includes(c)).length / Math.max(1, options.length),
+    };
+  }
+  return next;
 }
 
 export function skipCard(r: Room, actorId: string, now: number): Room {
@@ -459,7 +501,7 @@ export function playAgain(r: Room, actorId: string, now: number): Room {
   }));
   const d = r.personal;
   return touch({
-    ...r, phase: 'lobby', paused: false, players, order: [], cursor: 0, round: null, history: [],
+    ...r, phase: 'lobby', paused: false, players, order: [], cursor: 0, round: null, history: [], accuracy: undefined,
     personal: d ? { status: 'idle', cards: [], attempts: d.attempts, base: d.attempts, day: d.day } : undefined,
   }, now);
 }
