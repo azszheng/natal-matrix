@@ -337,8 +337,8 @@ const envCount = (name: string, fallback: number) => {
  */
 export function deckTiers() {
   return [
-    { model: process.env.CC_DECK_MODEL || 'gpt-5.5', decks: envCount('CC_DECK_DAILY_CAP', 10) },
-    { model: process.env.CC_DECK_FALLBACK_MODEL || 'gpt-5.4-mini', decks: envCount('CC_DECK_FALLBACK_CAP', 20) },
+    { model: process.env.CC_DECK_MODEL || 'gpt-5.6-sol', decks: envCount('CC_DECK_DAILY_CAP', 10) },
+    { model: process.env.CC_DECK_FALLBACK_MODEL || 'gpt-5.6-terra', decks: envCount('CC_DECK_FALLBACK_CAP', 20) },
   ];
 }
 
