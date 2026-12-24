@@ -43,6 +43,8 @@ export default function DignityTable({ chart }: { chart: NatalChart }) {
             const body = bodies[id];
             const dig  = dignities[id];
             if (!body || !dig) return null;
+            // Sign changes during an unknown-time birth day: no single dignity to give.
+            if (chart.western.timeUnknown?.signRange[id]) return null;
 
             const label  = dig.label;
             const style  = label ? DIGNITY_STYLE[label] : {};

@@ -96,7 +96,7 @@ function formatBirthLine(chart: NatalChart): string {
   const datePart = jsDate.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
   const [h, m]  = time.split(':').map(Number);
   const ampm    = h < 12 ? 'AM' : 'PM';
-  const timePart = `${h % 12 || 12}:${m.toString().padStart(2, '0')} ${ampm}`;
+  const timePart = chart.input.timeUnknown ? 'time unknown' : `${h % 12 || 12}:${m.toString().padStart(2, '0')} ${ampm}`;
   const place   = [city, region].filter(Boolean).join(', ');
   return `${weekday}, ${datePart} · ${timePart}${place ? ` · ${place}` : ''}`;
 }
@@ -154,7 +154,7 @@ export default function BirthAtmosphereHero({ chart }: { chart: NatalChart }) {
               Natal Atmosphere
             </p>
             <h1 className="am-h1" style={{ margin: '12px 0 0', fontFamily: 'var(--font-display)', fontWeight: 500, fontSize: 32, lineHeight: 1.16, color: textColor, letterSpacing: '0.005em' }}>
-              The sky at the moment of your birth
+              {chart.input.timeUnknown ? 'The sky on the day of your birth, shown at noon' : 'The sky at the moment of your birth'}
             </h1>
             <p className="am-hero-birthline" style={{ margin: '9px 0 0', fontSize: 12.5, fontFamily: 'var(--font-mono)', color: labelColor, letterSpacing: '0.02em' }}>
               {formatBirthLine(chart)}

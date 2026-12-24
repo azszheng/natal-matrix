@@ -6,6 +6,7 @@
 // in app/globals.css when the user triggers window.print().
 
 import WesternWheel from '@/components/charts/WesternWheel';
+import { timeUnknownSummary } from '@/lib/astro/timeUnknown';
 import NorthIndianDiamond from '@/components/charts/NorthIndianDiamond';
 import PlanetTable from '@/components/tables/PlanetTable';
 import HouseTable from '@/components/tables/HouseTable';
@@ -34,10 +35,10 @@ function ReportHeader({ chart, title, note }: { chart: NatalChart; title: string
         </span>
       </div>
       <p style={{ margin: '8px 0 0', fontSize: 12, fontFamily: 'var(--font-mono)', color: 'var(--fg-muted)' }}>
-        Born {input.date} at {input.time}{location ? ` — ${location}` : ''}
+        Born {input.date}{input.timeUnknown ? ' (time unknown)' : ` at ${input.time}`}{location ? ` — ${location}` : ''}
       </p>
       <p style={{ margin: '2px 0 0', fontSize: 12, fontFamily: 'var(--font-mono)', color: 'var(--fg-muted)' }}>
-        {SIGN_NAME[chart.western.bodies.sun.sign]} Sun · {SIGN_NAME[chart.western.bodies.moon.sign]} Moon · {SIGN_NAME[chart.western.bodies.asc.sign]} Rising
+        {SIGN_NAME[chart.western.bodies.sun.sign]} Sun · {chart.western.timeUnknown?.signRange.moon ? chart.western.timeUnknown.signRange.moon.map(x => SIGN_NAME[x]).join(' or ') : SIGN_NAME[chart.western.bodies.moon.sign]} Moon{input.timeUnknown ? '' : ` · ${SIGN_NAME[chart.western.bodies.asc.sign]} Rising`}
       </p>
       <p style={{ margin: '10px 0 0', fontSize: 9.5, fontFamily: 'var(--font-mono)', color: 'var(--fg-dim)' }}>
         Generated {new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })}
@@ -61,7 +62,8 @@ function ReportSectionTitle({ children }: { children: React.ReactNode }) {
 export function PrintReportTropical({ chart }: { chart: NatalChart }) {
   return (
     <div className="am-print-report">
-      <ReportHeader chart={chart} title="Tropical Birth Chart" note="Western · Tropical · Placidus" />
+      <ReportHeader chart={chart} title="Tropical Birth Chart" note={chart.input.timeUnknown ? 'Western · Tropical · no houses (time unknown)' : 'Western · Tropical · Placidus'} />
+      {chart.input.timeUnknown && <p style={{ margin: '0 0 14px', fontSize: 11, color: 'var(--fg-muted)' }}>{timeUnknownSummary(chart)}</p>}
 
       <div className="am-print-block am-wheel" style={{ maxWidth: 380, margin: '0 auto 18px' }}>
         <WesternWheel chart={chart} />
@@ -70,8 +72,10 @@ export function PrintReportTropical({ chart }: { chart: NatalChart }) {
       <ReportSectionTitle>Planets</ReportSectionTitle>
       <div className="am-print-block"><PlanetTable chart={chart} /></div>
 
+      {!chart.input.timeUnknown && <>
       <ReportSectionTitle>Houses</ReportSectionTitle>
       <div className="am-print-block"><HouseTable chart={chart} /></div>
+      </>}
 
       <ReportSectionTitle>Aspects</ReportSectionTitle>
       <div className="am-print-block"><AspectTable chart={chart} /></div>
@@ -88,12 +92,14 @@ export function PrintReportVedic({ chart }: { chart: NatalChart }) {
       <ReportHeader
         chart={chart}
         title="Vedic Birth Chart"
-        note={`Sidereal · Lahiri ayanamsa ${chart.vedic.ayanamsa.toFixed(4)}° · Whole Sign`}
+        note={`Sidereal · Lahiri ayanamsa ${chart.vedic.ayanamsa.toFixed(4)}° · ${chart.input.timeUnknown ? 'signs only (time unknown)' : 'Whole Sign'}`}
       />
 
+      {!chart.input.timeUnknown && (
       <div className="am-print-block" style={{ maxWidth: 360, margin: '0 auto 18px' }}>
         <NorthIndianDiamond chart={chart} />
       </div>
+      )}
 
       <ReportSectionTitle>Rashi &amp; Nakshatra Placements</ReportSectionTitle>
       <div className="am-print-block"><VedicRashiTable chart={chart} /></div>

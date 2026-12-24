@@ -34,6 +34,7 @@ import PinGate from '@/components/ui/PinGate';
 import { SIGN_GLYPH, PLANET_GLYPH } from '@/components/charts/glyphs';
 import { createClient } from '@/lib/supabase/client';
 import type { ResolvedBirth, NatalChart } from '@/lib/astro/types';
+import { isTimeUnknown, timeUnknownSummary } from '@/lib/astro/timeUnknown';
 import type { HdChart } from '@/lib/astro/humandesign-constants';
 import type { InterpretSection, InterpretMode } from '@/lib/ai/prompts';
 import { buildProviderCacheKey, PROMPT_VERSION, type InterpretationProvider } from '@/lib/ai/interpretationInput';
@@ -60,7 +61,7 @@ function lsSet(key: string, value: string) {
 // compute the identical key.
 function snapshotLsKey(c: NatalChart): string {
   const { date, time, lat, lng } = c.input;
-  return `snapshot_${PROMPT_VERSION}_${date}_${time}_${lat.toFixed(4)}_${lng.toFixed(4)}`;
+  return `snapshot_${PROMPT_VERSION}_${date}_${c.input.timeUnknown ? 'unknown' : time}_${lat.toFixed(4)}_${lng.toFixed(4)}`;
 }
 
 // Supabase-persisted chart_interpretations rows for the snapshot use this
@@ -175,12 +176,26 @@ function PdfExportButton({ onClick, busy }: { onClick: () => void; busy: boolean
   );
 }
 
+// ── Sections that need a birth time ───────────────────────────────────────────
+
+function NeedsTime({ what, why, onAdd }: { what: string; why: string; onAdd: () => void }) {
+  return (
+    <div style={{ border: '1px solid var(--line)', background: 'var(--bg-raised)', padding: '18px 22px' }}>
+      <p style={{ margin: 0, fontFamily: 'var(--font-display)', fontSize: 18, color: 'var(--fg)' }}>{what} needs a birth time</p>
+      <p style={{ margin: '6px 0 12px', fontSize: 14, lineHeight: 1.6, color: 'var(--fg-muted)' }}>{why}</p>
+      <button type="button" onClick={onAdd} style={{ background: 'none', border: '1px solid var(--line)', padding: '8px 14px', color: 'var(--fg)', cursor: 'pointer', fontFamily: 'var(--font-mono)', fontSize: 12, textTransform: 'uppercase', letterSpacing: '0.07em' }}>Add a birth time</button>
+    </div>
+  );
+}
+
 // ── Big Three ─────────────────────────────────────────────────────────────────
 
 function BigThree({ chart }: { chart: NatalChart }) {
   const sun  = chart.western.bodies.sun;
   const moon = chart.western.bodies.moon;
   const asc  = chart.western.bodies.asc;
+  const noTime = isTimeUnknown(chart);
+  const moonRange = chart.western.timeUnknown?.signRange.moon;
   const cards = [
     { role: 'Sun',    sub: 'Core identity', body: sun  },
     { role: 'Moon',   sub: 'Inner world',   body: moon },
@@ -191,17 +206,21 @@ function BigThree({ chart }: { chart: NatalChart }) {
       {cards.map((c, i) => (
         <div key={c.role} className={`am-big3-cell am-big3-cell-${i}`} style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '20px 22px', borderLeft: i === 0 ? 'none' : '1px solid var(--line)' }}>
           <span style={{ fontSize: 44, color: 'var(--fg-glyph)', fontFamily: 'serif', lineHeight: 1 }}>
-            {SIGN_GLYPH[c.body.sign]}
+            {noTime && (c.role === 'Rising' || (c.role === 'Moon' && moonRange)) ? '?' : SIGN_GLYPH[c.body.sign]}
           </span>
           <div>
             <p style={{ margin: 0, fontSize: 10, letterSpacing: '0.14em', textTransform: 'uppercase', fontFamily: 'var(--font-mono)', color: 'var(--fg-dim)' }}>
               {c.role} · {c.sub}
             </p>
             <p style={{ margin: '5px 0 0', fontFamily: 'var(--font-display)', fontWeight: 500, fontSize: 22, color: 'var(--fg)', lineHeight: 1.05 }}>
-              {SIGN_NAME[c.body.sign]}
+              {noTime && c.role === 'Rising' ? 'Unknown'
+                : noTime && c.role === 'Moon' && moonRange ? moonRange.map(x => SIGN_NAME[x]).join(' or ')
+                : SIGN_NAME[c.body.sign]}
             </p>
             <p style={{ margin: '4px 0 0', fontSize: 11.5, fontFamily: 'var(--font-mono)', color: 'var(--fg-muted)' }}>
-              {c.body.signDegree.toFixed(1)}° {SIGN_ABBR[c.body.sign]}{c.role !== 'Rising' ? ` · H${c.body.house}` : ''}
+              {noTime
+                ? c.role === 'Rising' ? 'Needs the birth time' : c.role === 'Moon' ? (moonRange ? 'Changes sign that day' : 'Degree needs the time') : `${c.body.signDegree.toFixed(1)}° ${SIGN_ABBR[c.body.sign]}`
+                : <>{c.body.signDegree.toFixed(1)}° {SIGN_ABBR[c.body.sign]}{c.role !== 'Rising' ? ` · H${c.body.house}` : ''}</>}
             </p>
           </div>
         </div>
@@ -402,9 +421,15 @@ export default function Dashboard({ initialLoggedIn = false }: { initialLoggedIn
     } catch { /* fail silently — interpretations regenerate on demand */ }
   }
 
+  function openBirthForm() {
+    setFormOpen(true);
+    setTimeout(() => document.getElementById('birth-data')?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 50);
+  }
+
   async function fetchHdChart(b: ResolvedBirth) {
-    setHdLoading(true);
     setHdChart(null);
+    if (b.timeUnknown) return; // Human Design needs the birth time
+    setHdLoading(true);
     try {
       const res = await fetch('/api/human-design', {
         method: 'POST',
@@ -614,8 +639,10 @@ export default function Dashboard({ initialLoggedIn = false }: { initialLoggedIn
           <section style={{ borderTop: '1px solid var(--line)', borderBottom: '1px solid var(--line)', padding: '13px 18px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', background: 'var(--bg)' }}>
             <span style={{ fontSize: 12, color: 'var(--fg-muted)', fontFamily: 'var(--font-mono)', lineHeight: 1.5 }}>
               {SIGN_GLYPH[chart.western.bodies.sun.sign]}︎ {SIGN_NAME[chart.western.bodies.sun.sign]} Sun
-              {' · '}{SIGN_GLYPH[chart.western.bodies.moon.sign]}︎ {SIGN_NAME[chart.western.bodies.moon.sign]} Moon
-              {' · '}{SIGN_GLYPH[chart.western.bodies.asc.sign]}︎ {SIGN_NAME[chart.western.bodies.asc.sign]} rising
+              {' · '}{chart.western.timeUnknown?.signRange.moon
+                ? `${chart.western.timeUnknown.signRange.moon.map(x => SIGN_NAME[x]).join(' or ')} Moon`
+                : <>{SIGN_GLYPH[chart.western.bodies.moon.sign]}︎ {SIGN_NAME[chart.western.bodies.moon.sign]} Moon</>}
+              {isTimeUnknown(chart) ? ' · time unknown' : <>{' · '}{SIGN_GLYPH[chart.western.bodies.asc.sign]}︎ {SIGN_NAME[chart.western.bodies.asc.sign]} rising</>}
               {' · '}{birth.date}
               {(birth.city || birth.region) && ` · ${[birth.city, birth.region].filter(Boolean).join(', ')}`}
             </span>
@@ -634,18 +661,24 @@ export default function Dashboard({ initialLoggedIn = false }: { initialLoggedIn
         ) : (
           <section id="birth-data" style={{ border: '1px solid var(--line)', background: 'var(--bg-raised)', padding: '20px 24px', marginTop: chart ? 0 : 0 }}>
             <p style={{ margin: '0 0 18px', fontSize: 20, fontFamily: 'var(--font-display)', fontWeight: 600, letterSpacing: '0.01em', color: 'var(--fg)' }}>Birth Data</p>
-            <BirthForm key={handoff ? 'handoff' : 'blank'} initial={handoff} onResolved={handleResolved} />
+            <BirthForm key={handoff ? 'handoff' : 'blank'} initial={handoff} onResolved={handleResolved} allowUnknownTime />
           </section>
         )}
 
         {chart && (
           <>
             <SectionNav section={section} onChange={setSection} chart={chart} />
+            {isTimeUnknown(chart) && (
+              <p role="note" style={{ margin: '0 0 14px', padding: '12px 16px', border: '1px solid var(--line)', borderLeft: '2px solid var(--accent)', background: 'var(--bg-raised)', fontSize: 13.5, lineHeight: 1.6, color: 'var(--fg-muted)', fontFamily: 'var(--font-sans)' }}>
+                {timeUnknownSummary(chart)}{' '}
+                <button type="button" onClick={openBirthForm} style={{ background: 'none', border: 'none', padding: 0, color: 'var(--accent)', cursor: 'pointer', textDecoration: 'underline', font: 'inherit' }}>Add a birth time</button>
+              </p>
+            )}
 
             {section === 'chart' && (
               <>
                 {/* Introduction */}
-                <SectionHead title="Western Astrology" note="Tropical zodiac · Placidus houses" />
+                <SectionHead title="Western Astrology" note={isTimeUnknown(chart) ? 'Tropical zodiac · no houses (time unknown)' : 'Tropical zodiac · Placidus houses'} />
                 <p style={{ margin: '4px 2px 10px', fontSize: 15, color: 'var(--fg-muted)', fontFamily: 'var(--font-sans)', lineHeight: 1.65, maxWidth: 640 }}>
                   Western astrology is the system most widely practiced across Europe and the Americas, built on the tropical zodiac — twelve signs measured from the spring equinox rather than from the fixed positions of background stars. Its natal chart maps exactly where the Sun, Moon, and planets stood against this zodiac, and against the twelve houses fixed by your precise birth time and location, at the moment you were born.
                 </p>
@@ -683,13 +716,13 @@ export default function Dashboard({ initialLoggedIn = false }: { initialLoggedIn
                     text sections below */}
                 <SectionHead
                   title="The Chart Wheel"
-                  note="Western · Tropical · Placidus"
+                  note={isTimeUnknown(chart) ? 'Western · Tropical · Aries at the left, no houses' : 'Western · Tropical · Placidus'}
                   action={<PdfExportButton busy={printTarget === 'tropical'} onClick={() => setPrintTarget('tropical')} />}
                 />
                 <section style={{ border: '1px solid var(--line)', background: 'var(--bg-raised)', overflow: 'hidden' }}>
                   <div style={{ padding: '22px 22px 16px' }}>
                     <p style={{ margin: '0 0 14px', textAlign: 'center', fontSize: 11, color: 'var(--fg-dim)', fontFamily: 'var(--font-mono)', letterSpacing: '0.04em' }}>
-                      Click any sign, house, or planet to explore what it means
+                      {isTimeUnknown(chart) ? 'Click any sign or planet to explore what it means' : 'Click any sign, house, or planet to explore what it means'}
                     </p>
                     <div style={{ display: 'flex', justifyContent: 'center', padding: '0 0 18px' }}>
                       <div className="am-wheel" style={{ maxWidth: 460, width: '100%' }}>
@@ -735,7 +768,7 @@ export default function Dashboard({ initialLoggedIn = false }: { initialLoggedIn
                 <section style={{ border: '1px solid var(--line)', background: 'var(--bg-raised)', overflow: 'hidden' }}>
                   {/* Tab bar */}
                   <div style={{ display: 'flex', borderBottom: '1px solid var(--line)', padding: '0 8px', overflowX: 'auto' }}>
-                    {TABS.map(t => (
+                    {TABS.filter(t => !(isTimeUnknown(chart) && t.id === 'houses')).map(t => (
                       <button key={t.id} onClick={() => setTab(t.id)} style={{
                         background: 'none', border: 'none', cursor: 'pointer', padding: '14px 16px',
                         fontSize: 12, fontFamily: 'var(--font-mono)', textTransform: 'uppercase', letterSpacing: '0.07em',
@@ -753,7 +786,7 @@ export default function Dashboard({ initialLoggedIn = false }: { initialLoggedIn
                   {/* Table content */}
                   <div style={{ padding: '4px 8px 14px', overflowX: 'auto' }}>
                     {tab === 'planets'   && <PlanetTable    chart={chart} onInterpret={setInterpSection} />}
-                    {tab === 'houses'    && <HouseTable     chart={chart} onInterpret={setInterpSection} />}
+                    {tab === 'houses'    && !isTimeUnknown(chart) && <HouseTable     chart={chart} onInterpret={setInterpSection} />}
                     {tab === 'aspects'   && <AspectTable    chart={chart} onInterpret={setInterpSection} />}
                     {tab === 'dignities' && <DignityTable   chart={chart} />}
                   </div>
@@ -789,7 +822,7 @@ export default function Dashboard({ initialLoggedIn = false }: { initialLoggedIn
               <>
                 <SectionHead
                   title="Vedic Astrology"
-                  note="Sidereal · Lahiri ayanamsa · Whole Sign houses"
+                  note={isTimeUnknown(chart) ? 'Sidereal · Lahiri ayanamsa · signs only (time unknown)' : 'Sidereal · Lahiri ayanamsa · Whole Sign houses'}
                   action={<PdfExportButton busy={printTarget === 'vedic'} onClick={() => setPrintTarget('vedic')} />}
                 />
                 <p style={{ margin: '4px 2px 10px', fontSize: 15, color: 'var(--fg-muted)', fontFamily: 'var(--font-sans)', lineHeight: 1.65, maxWidth: 640 }}>
@@ -830,11 +863,17 @@ export default function Dashboard({ initialLoggedIn = false }: { initialLoggedIn
                   <p style={{ margin: '0 22px 4px', fontSize: 12, fontFamily: 'var(--font-mono)', color: 'var(--fg-dim)' }}>
                     Lahiri ayanamsa {chart.vedic.ayanamsa.toFixed(4)}°
                   </p>
+                  {isTimeUnknown(chart) ? (
+                    <p style={{ margin: '8px 22px 10px', fontSize: 13.5, lineHeight: 1.6, color: 'var(--fg-muted)' }}>
+                      The chart diagram, lagna (ascendant), houses and dashas need the birth time, so only each planet&apos;s sidereal sign is shown.
+                    </p>
+                  ) : (
                   <div style={{ padding: '8px 16px 16px' }}>
                     <div style={{ maxWidth: 420, margin: '0 auto' }}>
                       <NorthIndianDiamond chart={chart} />
                     </div>
                   </div>
+                  )}
                   <div style={{ padding: '4px 8px 14px', overflowX: 'auto' }}>
                     <VedicRashiTable chart={chart} onInterpret={setInterpSection} />
                   </div>
@@ -846,6 +885,7 @@ export default function Dashboard({ initialLoggedIn = false }: { initialLoggedIn
               <>
                 <SectionHead title="Human Design" />
                 <section style={{ padding: '4px 2px 0' }}>
+                  {isTimeUnknown(chart) ? <NeedsTime what="Human Design" why="Your type, authority and profile can change within a few hours, so Human Design needs the birth time." onAdd={openBirthForm} /> : (
                   <PinGate storageKey="natal:wip-unlocked" pin="8420" title="Human Design is under testing — enter code to continue">
                     <FeatureCard
                       title="Human Design"
@@ -855,6 +895,7 @@ export default function Dashboard({ initialLoggedIn = false }: { initialLoggedIn
                       onOpen={() => setHdDrawerOpen(true)}
                     />
                   </PinGate>
+                  )}
                 </section>
               </>
             )}
@@ -887,7 +928,9 @@ export default function Dashboard({ initialLoggedIn = false }: { initialLoggedIn
                     note="How you think, execute, find meaning, and process emotion"
                   />
                   <div style={{ marginTop: 10 }}>
-                    <IPSEPanel chart={chart} mode={interpMode} hdChart={hdChart} onInterpret={setInterpSection} />
+                    {isTimeUnknown(chart)
+                      ? <NeedsTime what="This profile" why="It weighs your houses, rising sign and Human Design alongside the planets, so it needs the birth time." onAdd={openBirthForm} />
+                      : <IPSEPanel chart={chart} mode={interpMode} hdChart={hdChart} onInterpret={setInterpSection} />}
                   </div>
                 </>
               );

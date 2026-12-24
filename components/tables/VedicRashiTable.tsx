@@ -6,6 +6,7 @@ import InterpretButton from '@/components/interpret/InterpretButton';
 import { buildVedicBodySection, type InterpretSection } from '@/lib/ai/prompts';
 import { analyzeVedicChart } from '@/lib/ai/vedicAnalysis';
 import Tooltip from '@/components/ui/Tooltip';
+import { isTimeUnknown } from '@/lib/astro/timeUnknown';
 
 const VEDIC_ROWS: BodyId[] = [
   'sun', 'moon', 'mercury', 'venus', 'mars',
@@ -22,8 +23,11 @@ const LORD_GLYPH: Record<string, string> = {
   jupiter: '♃', saturn: '♄', trueNode: '☊', southNode: '☋',
 };
 
-export default function VedicRashiTable({ chart, onInterpret }: { chart: NatalChart; onInterpret?: (s: InterpretSection) => void }) {
+export default function VedicRashiTable({ chart, onInterpret: interpret }: { chart: NatalChart; onInterpret?: (s: InterpretSection) => void }) {
   const { bodies } = chart.vedic;
+  // Without a birth time: signs only. Vedic readings rest on the lagna and houses.
+  const noTime = isTimeUnknown(chart);
+  const onInterpret = noTime ? undefined : interpret;
   // Computed once per chart instead of once per row -- analyzeVedicChart
   // reruns house-lord loops, planet-strength scoring, and yoga detection.
   // Only needed when interpret buttons are actually rendered (PrintReport
@@ -41,7 +45,7 @@ export default function VedicRashiTable({ chart, onInterpret }: { chart: NatalCh
             <th style={th}><Tooltip text="One of 27 lunar mansions — arguably the most important layer of Vedic astrology. The entire 360° zodiac is divided into 27 nakshatras of 13°20' each. Every nakshatra has a ruling deity, a ruling planet, a symbol, and a distinct quality. The Moon's nakshatra at birth determines which Dasha period you start life in. Nakshatras are also central to Vedic compatibility analysis.">Nakshatra</Tooltip></th>
             <th style={{ ...th, textAlign: 'center' }}><Tooltip align="center" text="Each nakshatra is divided into 4 padas (quarters) of 3°20' each. The padas cycle through the 12 signs in order — pada 1 has Aries energy, pada 2 has Taurus energy, etc. The pada adds a sign-based sub-quality to the nakshatra. Padas also form the basis of the Navamsha divisional chart, which is crucial for marriage and the soul's dharma.">Pada</Tooltip></th>
             <th style={th}><Tooltip text="The ruling planet of this nakshatra. The nakshatra lord governs the Vimshottari Dasha period associated with this nakshatra — so if your Moon is in Rohini (nakshatra lord: Moon), your life begins in a Moon Mahadasha. The lord's strength in your chart affects that entire Dasha period.">Lord</Tooltip></th>
-            <th style={{ ...th, textAlign: 'center' }}><Tooltip align="right" text="Whole Sign house (bhava). In Vedic astrology, each house corresponds to one complete sign. The sign of your Ascendant is the 1st house, the next sign is always the 2nd house, and so on — regardless of the degree. This makes house placements clean and sign-based, unlike Western Placidus houses which vary in size.">House</Tooltip></th>
+            {!noTime && <th style={{ ...th, textAlign: 'center' }}><Tooltip align="right" text="Whole Sign house (bhava). In Vedic astrology, each house corresponds to one complete sign. The sign of your Ascendant is the 1st house, the next sign is always the 2nd house, and so on — regardless of the degree. This makes house placements clean and sign-based, unlike Western Placidus houses which vary in size.">House</Tooltip></th>}
             {onInterpret && <th style={{ ...th, width: 72, textAlign: 'center' }}><Tooltip align="right" text="Click the circle on any row to generate an AI interpretation for that Vedic placement.">Read</Tooltip></th>}
           </tr>
         </thead>
@@ -57,6 +61,14 @@ export default function VedicRashiTable({ chart, onInterpret }: { chart: NatalCh
             const lordName  = BODY_NAME[body.nakshatraLord] ?? body.nakshatraLord;
             const nakName   = body.nakshatra.charAt(0).toUpperCase() + body.nakshatra.slice(1).replace(/([A-Z])/g, ' $1').trim();
 
+            if (noTime && id === 'moon') {
+              return (
+                <tr key={id} style={{ borderBottom: '1px solid var(--line)', color: 'var(--fg)' }}>
+                  <td style={{ ...td, color: 'var(--fg-glyph)', whiteSpace: 'nowrap' }}>{glyph} {name}</td>
+                  <td colSpan={5} style={{ ...td, color: 'var(--fg-dim)' }}>The Moon moves a whole nakshatra a day, so its place needs the birth time</td>
+                </tr>
+              );
+            }
             return (
               <tr key={id} style={{ borderBottom: '1px solid var(--line)', color: 'var(--fg)' }}>
                 <td style={{ ...td, color: isRetro ? 'var(--retro)' : 'var(--fg-glyph)', whiteSpace: 'nowrap' }}>
@@ -73,9 +85,11 @@ export default function VedicRashiTable({ chart, onInterpret }: { chart: NatalCh
                 <td style={{ ...td, color: 'var(--fg-glyph)', whiteSpace: 'nowrap' }}>
                   {lordGlyph} {lordName}
                 </td>
+                {!noTime && (
                 <td style={{ ...td, textAlign: 'center', fontFamily: 'var(--font-mono)', color: 'var(--fg-dim)' }}>
                   {body.house}
                 </td>
+                )}
                 {onInterpret && (
                   <td style={{ ...td, textAlign: 'center' }}>
                     <InterpretButton section={buildVedicBodySection(id, chart, analysis)} onInterpret={onInterpret} />

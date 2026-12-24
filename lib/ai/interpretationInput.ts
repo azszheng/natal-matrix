@@ -30,8 +30,8 @@ export function buildProviderCacheKey(
   mode: InterpretMode,
   provider: InterpretationProvider,
 ): string {
-  const { date, time, lat, lng } = chart.input;
-  const chartHash = `${date}|${time}|${lat.toFixed(3)}|${lng.toFixed(3)}`;
+  const { date, time, lat, lng, timeUnknown } = chart.input;
+  const chartHash = `${date}|${timeUnknown ? 'unknown' : time}|${lat.toFixed(3)}|${lng.toFixed(3)}`;
   const factorKey = `${section.type}|${section.label}`;
   return `nc_interp::${PROMPT_VERSION}::${chartHash}::${mode}::${factorKey}::${provider}`;
 }

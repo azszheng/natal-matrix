@@ -15,7 +15,7 @@ type Props = {
 // writes to localStorage when batch-persisting to Supabase on chart save.
 function snapshotCacheKey(chart: NatalChart): string {
   const { date, time, lat, lng } = chart.input;
-  return `snapshot_${PROMPT_VERSION}_${date}_${time}_${lat.toFixed(4)}_${lng.toFixed(4)}`;
+  return `snapshot_${PROMPT_VERSION}_${date}_${chart.input.timeUnknown ? 'unknown' : time}_${lat.toFixed(4)}_${lng.toFixed(4)}`;
 }
 
 export default function ChartSnapshot({ chart, savedText, onPersist }: Props) {
