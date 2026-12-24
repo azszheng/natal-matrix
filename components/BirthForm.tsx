@@ -2,9 +2,12 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react';
 import type { BirthInput, GeoResult, ResolvedBirth, NatalChart } from '@/lib/astro/types';
+import type { BirthHandoff } from '@/lib/birthHandoff';
 
 type Props = {
   onResolved: (birth: ResolvedBirth, chart: NatalChart) => void;
+  /** Details carried over from a game, to fill the form in. */
+  initial?: BirthHandoff | null;
 };
 
 const EMPTY_FORM: BirthInput = {
@@ -16,11 +19,14 @@ const EMPTY_FORM: BirthInput = {
   country: '',
 };
 
-export default function BirthForm({ onResolved }: Props) {
-  const [form, setForm] = useState<BirthInput>(EMPTY_FORM);
-  const [cityQuery, setCityQuery] = useState('');
+export default function BirthForm({ onResolved, initial }: Props) {
+  const [form, setForm] = useState<BirthInput>(() => initial ? {
+    ...EMPTY_FORM, name: initial.name ?? '', date: initial.date, time: initial.time ?? '',
+    city: initial.place?.city ?? '', region: initial.place?.region ?? '', country: initial.place?.country ?? '',
+  } : EMPTY_FORM);
+  const [cityQuery, setCityQuery] = useState(() => initial?.place ? (initial.place.city || initial.place.displayName.split(',')[0]) : '');
   const [suggestions, setSuggestions] = useState<GeoResult[]>([]);
-  const [selectedGeo, setSelectedGeo] = useState<GeoResult | null>(null);
+  const [selectedGeo, setSelectedGeo] = useState<GeoResult | null>(initial?.place ?? null);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [loadingSuggestions, setLoadingSuggestions] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -62,7 +68,10 @@ export default function BirthForm({ onResolved }: Props) {
     }, 400);
   }, []);
 
+  // A carried-over place is already chosen; don't search for it again.
+  const skipLookupRef = useRef(!!initial?.place);
   useEffect(() => {
+    if (skipLookupRef.current) { skipLookupRef.current = false; return; }
     fetchSuggestions(cityQuery);
   }, [cityQuery, fetchSuggestions]);
 
