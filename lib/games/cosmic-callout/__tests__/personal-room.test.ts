@@ -147,6 +147,34 @@ describe('personalized deck in a room', () => {
     expect(s.history.filter(h => h.outcome === 'awarded')).toHaveLength(4);
   });
 
+  it('scores who voted for the chart owner, counting only cards whose owners share the source', () => {
+    const play = (r: Room) => {
+      let g = startGame(r, 'p1', now(), rng);
+      while (g.phase !== 'finished') {
+        g = castVote(castVote(castVote(g, 'p1', 'p1', now()), 'p2', 'p1', now()), 'p3', 'p2', now());
+        expect(buildView(g, 9, 'p2', t).fit).toBeNull(); // nothing before the end
+        expect(JSON.stringify(buildView(g, 9, 'p2', t))).not.toContain('accuracy');
+        // Votes are kept on the server with the room, but never sent to anyone.
+        expect(g.history.at(-1)!.ballots).toEqual({ p1: 'p1', p2: 'p1', p3: 'p2' });
+        for (const id of ['p1', 'p2', 'p3']) expect(JSON.stringify(buildView(g, 9, id, t))).not.toMatch(/ballots|"p2":"p1"|"p3":"p2"/);
+        g = nextCard(g, 'p1', now());
+      }
+      for (const id of ['p1', 'p2', 'p3']) expect(JSON.stringify(buildView(g, 9, id, t))).not.toMatch(/ballots|"p2":"p1"|"p3":"p2"/);
+      return buildView(g, 9, 'p2', now()).fit!.voters;
+    };
+    // Bea (p2) keeps her source private: only the card from Host's chart alone counts.
+    let v = play(ready());
+    expect(v).toEqual([
+      { id: 'p1', right: 1, votes: 1, chance: 0.3 },
+      { id: 'p2', right: 1, votes: 1, chance: 0.3 },
+      { id: 'p3', right: 0, votes: 1, chance: 0.3 },
+    ]);
+    // Everyone shares: all four cards count. Voting for Host finds cards 1 and 3; voting for Bea finds 2, 3 and 4.
+    v = play(setRevealConsent(ready(), 'p2', true, now()));
+    expect(v.map(x => [x.id, x.right, x.votes])).toEqual([['p3', 3, 4], ['p1', 2, 4], ['p2', 2, 4]]);
+    expect(v[0].chance).toBeCloseTo(1.7, 5);
+  });
+
   it('builds the chart-vs-recipient grid without exposing a single private chart', () => {
     const finish = (r: Room) => {
       let s = startGame(r, 'p1', now(), rng);

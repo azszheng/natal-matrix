@@ -91,6 +91,8 @@ export type FitSummary = {
   matrix: ConfusionMatrix | null;
   /** True when the grid is hidden to protect a single private chart (see confusionMatrix). */
   matrixWithheld: boolean;
+  /** Each voter's votes that went to the card's chart owner, best first (cards with shared sources only). */
+  voters: { id: string; right: number; votes: number; chance: number }[];
 };
 
 export type ConfusionMatrix = {
@@ -332,7 +334,11 @@ function fitSummary(r: Room, meId: string, awards: PersonalAward[]): FitSummary 
     group = { matched, total, expected: Math.round(expected * 10) / 10 };
   }
   const { matrix, withheld } = confusionMatrix(r, meId);
-  return { group, players, matrix, matrixWithheld: withheld };
+  const voters = Object.entries(r.accuracy ?? {})
+    .filter(([, a]) => a.votes > 0)
+    .map(([id, a]) => ({ id, right: a.right, votes: a.votes, chance: Math.round(a.chance * 10) / 10 }))
+    .sort((a, b) => b.right / b.votes - a.right / a.votes || b.votes - a.votes);
+  return { group, players, matrix, matrixWithheld: withheld, voters };
 }
 
 /**
