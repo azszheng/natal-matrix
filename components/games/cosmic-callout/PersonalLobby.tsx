@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { leaveBirthHandoff, type BirthHandoff } from '@/lib/birthHandoff';
 import type { RoomView } from '@/lib/games/cosmic-callout/room/view';
 import type { GeoResult } from '@/lib/astro/types';
 import { COMPLETENESS_LABEL } from '@/lib/games/cosmic-callout/personal/types';
@@ -48,6 +49,10 @@ export default function PersonalLobby({ view, send, setClassic }: { view: RoomVi
 
 // ── The player's own chart ──────────────────────────────────────────────────
 
+// The details you last entered, kept only in this page's memory (gone on reload)
+// so they can fill in the main chart form. They are never sent anywhere else.
+let lastEntered: BirthHandoff | null = null;
+
 function MyChart({ view, send }: { view: RoomView; send: Send }) {
   const mine = view.myChart;
   const [editing, setEditing] = useState(false);
@@ -68,6 +73,14 @@ function MyChart({ view, send }: { view: RoomView; send: Send }) {
             {view.personal.status === 'generating'
               ? 'The deck was already being written when you added this, so it won’t include your chart. The host can rewrite it once it’s done.'
               : 'Your chart was added after the deck was written, so it isn’t in it yet. The host can rewrite the deck to include you.'}
+          </p>
+        )}
+        {lastEntered && (
+          <p style={{ margin: 0 }}>
+            <a className="nm-link" href="/" target="_blank" rel="noopener" onClick={() => leaveBirthHandoff(lastEntered!)}>
+              See your full chart on Natal Matrix
+            </a>
+            <span className="nm-gloss">{lastEntered.time && lastEntered.place ? ' · opens in a new tab' : ' · opens in a new tab; add your birth time and place there'}</span>
           </p>
         )}
         <Disclosure label="See what’s used">
@@ -188,7 +201,7 @@ function BirthForm({ name, send, onDone, onCancel }: { name: string; send: Send;
       });
       setBusy(false);
       setError(err);
-      if (!err) onDone();
+      if (!err) { lastEntered = { name, date, ...(time ? { time } : {}), ...(place ? { place } : {}) }; onDone(); }
     }}>
       <div>
         <h3 className="cc-h2" style={{ fontSize: 20 }}>Your chart, {name}</h3>

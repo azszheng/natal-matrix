@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useMemo, useRef } from 'react';
 import BirthForm from '@/components/BirthForm';
+import { takeBirthHandoff, type BirthHandoff } from '@/lib/birthHandoff';
 import WesternWheel from '@/components/charts/WesternWheel';
 import NorthIndianDiamond from '@/components/charts/NorthIndianDiamond';
 import PlanetTable from '@/components/tables/PlanetTable';
@@ -359,6 +360,7 @@ export default function Dashboard({ initialLoggedIn = false }: { initialLoggedIn
   const [hdLoading,    setHdLoading]    = useState(false);
   const [hdDrawerOpen, setHdDrawerOpen] = useState(false);
   const [formOpen,  setFormOpen]  = useState(true);
+  const [handoff,   setHandoff]   = useState<BirthHandoff | null>(null);
   const [section,   setSection]   = useState<PageSection>('chart');
   const [tab,       setTab]       = useState<TableTab>('planets');
   const [modal,     setModal]     = useState<ModalId | null>(null);
@@ -444,6 +446,16 @@ export default function Dashboard({ initialLoggedIn = false }: { initialLoggedIn
       window.removeEventListener('natal:chart-deleted', onDeleted);
     };
   }, [isLoggedIn]);
+
+  // Birth details carried over from a game (read once, then deleted from the device).
+  useEffect(() => {
+    const h = takeBirthHandoff();
+    if (!h) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time read of browser storage
+    setHandoff(h);
+    setFormOpen(true);
+    setTimeout(() => document.getElementById('birth-data')?.scrollIntoView({ block: 'start' }), 100);
+  }, []);
 
   useEffect(() => {
     async function onLoadChart(e: Event) {
@@ -620,9 +632,9 @@ export default function Dashboard({ initialLoggedIn = false }: { initialLoggedIn
             </div>
           </section>
         ) : (
-          <section style={{ border: '1px solid var(--line)', background: 'var(--bg-raised)', padding: '20px 24px', marginTop: chart ? 0 : 0 }}>
+          <section id="birth-data" style={{ border: '1px solid var(--line)', background: 'var(--bg-raised)', padding: '20px 24px', marginTop: chart ? 0 : 0 }}>
             <p style={{ margin: '0 0 18px', fontSize: 20, fontFamily: 'var(--font-display)', fontWeight: 600, letterSpacing: '0.01em', color: 'var(--fg)' }}>Birth Data</p>
-            <BirthForm onResolved={handleResolved} />
+            <BirthForm key={handoff ? 'handoff' : 'blank'} initial={handoff} onResolved={handleResolved} />
           </section>
         )}
 
