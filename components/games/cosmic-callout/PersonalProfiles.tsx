@@ -173,8 +173,8 @@ function Profile({ view, player, received }: { view: RoomView; player: Player; r
                 <p style={{ margin: '2px 0 0', fontSize: 16, color: 'var(--fg-muted)' }}>{a.card.prompt}</p>
                 <p className="nm-gloss" style={{ margin: '4px 0 0' }}>
                   {a.card.inspiration.join(' + ')}
-                  {ownKnown(a) ? ` · ${a.card.namedSources.length + a.card.unnamedSources > 1 ? 'partly ' : ''}from ${isMe ? 'your' : 'their'} own chart` : ''}
-                  {a.fit && <> · <span style={{ fontStyle: 'normal', color: a.fit === 'strong' ? 'var(--fg-glyph)' : undefined }}>{FIT_LABEL[a.fit]}</span></>}
+                  {' · '}{sourceText(a, isMe, ownKnown(a), view)}
+                  {a.fit && <> · <span style={{ fontStyle: 'normal', color: a.fit === 'strong' ? 'var(--fg-glyph)' : undefined }}>{fitText(a.fit, isMe ? 'your' : `${player.name}’s`)}</span></>}
                   {a.agreement && a.agreement.validVotes >= 3 && a.agreement.recipientVotes / a.agreement.validVotes >= 0.75 && (
                     <> · strong agreement (<span className="cc-figure" style={{ fontSize: 13 }}>{a.agreement.recipientVotes}/{a.agreement.validVotes}</span>)</>
                   )}
@@ -242,7 +242,18 @@ function Profile({ view, player, received }: { view: RoomView; player: Player; r
   );
 }
 
-const FIT_LABEL = { strong: 'close fit to the chart', partial: 'partial fit', none: 'not in the chart' } as const;
+/** Whose chart a received card's placements came from (named only with consent). */
+function sourceText(a: PersonalAward, isMe: boolean, own: boolean, view: RoomView) {
+  const total = a.card.namedSources.length + a.card.unnamedSources;
+  if (own) return `${total > 1 ? 'partly ' : ''}from ${isMe ? 'your' : 'their'} own chart`;
+  const named = a.card.namedSources.filter(id => id !== a.playerId).map(id => view.players.find(p => p.id === id)?.name).filter(Boolean);
+  if (named.length) return `from ${named.join(' and ')}’s chart${a.card.unnamedSources ? ' and another' : ''}`;
+  return total > 1 ? 'from other players’ charts' : 'from another player’s chart';
+}
+
+/** How the card's placements compare with the recipient's own chart. */
+const fitText = (fit: 'strong' | 'partial' | 'none', whose: string) =>
+  fit === 'strong' ? `also in ${whose} chart` : fit === 'partial' ? `partly echoes ${whose} chart` : `not in ${whose} chart`;
 
 function formatCount(n: number) {
   return Number.isInteger(n) ? String(n) : n.toFixed(1);

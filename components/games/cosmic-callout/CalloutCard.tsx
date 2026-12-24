@@ -67,11 +67,14 @@ export default function CalloutCard(props: Props) {
  */
 function PersonalReveal({ card, who, note, names }: { card: PersonalCardView; who: Who; note?: React.ReactNode; names?: Map<string, string> }) {
   const named = card.namedSources.map(id => names?.get(id)).filter(Boolean) as string[];
+  // Always say whose chart the placements are from, so they aren't read as the recipient's.
   const source = card.sharedLine ? card.sharedLine : card.fromMyChart
     ? card.namedSources.length + card.unnamedSources > 1 ? 'Written from your chart and another player’s.' : 'Written from your chart.'
     : named.length
       ? `Written from ${named.join(' and ')}’s chart${card.unnamedSources ? ' and another player’s' : ''}.`
-      : null;
+      : card.unnamedSources > 1
+        ? 'Written from two players’ charts. They keep the source private, so these may not be the recipient’s placements.'
+        : 'Written from a player’s chart. They keep the source private, so these may not be the recipient’s placements.';
   return (
     <section className="cc-card cc-turn" aria-labelledby="cc-reveal-title" aria-live="polite">
       <div className="cc-card-inner">
@@ -83,10 +86,10 @@ function PersonalReveal({ card, who, note, names }: { card: PersonalCardView; wh
           <p className="cc-facts"><span>{card.polarity === 'light' ? 'Light side' : 'Shadow side'}</span></p>
         </div>
         <div style={{ display: 'grid', gap: 6 }}>
+          <p className="cc-card-meta" style={{ margin: 0, fontStyle: 'normal' }}>{source}</p>
           <p className="cc-sign" style={{ fontSize: 21, lineHeight: 1.35, color: 'var(--fg-glyph)' }}>{card.inspiration.join(' · ')}</p>
           <p style={{ margin: 0, fontSize: 17, lineHeight: 1.6, color: 'var(--fg-muted)' }}>{card.explanation}</p>
         </div>
-        {source && <p className="cc-card-meta" style={{ margin: 0, fontStyle: 'normal' }}>{source}</p>}
         {note && <p className="cc-card-meta" style={{ margin: 0 }}>{note}</p>}
       </div>
     </section>
