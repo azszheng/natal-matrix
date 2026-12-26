@@ -60,18 +60,6 @@ export function renderBrandImage(size: { width: number; height: number }) {
           <div
             style={{
               display: 'flex',
-              fontSize: size.height * 0.048,
-              fontWeight: 600,
-              letterSpacing: size.height * 0.012,
-              textTransform: 'uppercase',
-              color: ACCENT,
-            }}
-          >
-            Western + Vedic Astrology
-          </div>
-          <div
-            style={{
-              display: 'flex',
               fontSize: size.height * 0.155,
               fontWeight: 600,
               color: FG,
@@ -88,7 +76,7 @@ export function renderBrandImage(size: { width: number; height: number }) {
               maxWidth: size.width * 0.72,
             }}
           >
-            Your birth chart, and what it says about you
+            Learn astrology and explore your birth chart
           </div>
         </div>
       </div>
