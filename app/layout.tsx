@@ -24,7 +24,7 @@ const ibmPlexMono = IBM_Plex_Mono({
 });
 
 const SITE_URL = "https://www.natalmatrix.com";
-const DESCRIPTION = "Rigorously accurate Western + Vedic natal charts with on-demand AI interpretation.";
+const DESCRIPTION = "See your birth chart in Western astrology, Vedic astrology and Human Design. Read what it says about you, follow what’s coming up, and compare charts with someone else.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -38,7 +38,6 @@ export const metadata: Metadata = {
     "western astrology",
     "synastry",
     "human design",
-    "AI astrology reading",
   ],
   openGraph: {
     title: "Natal Matrix",

@@ -88,7 +88,7 @@ export function renderBrandImage(size: { width: number; height: number }) {
               maxWidth: size.width * 0.72,
             }}
           >
-            Rigorously accurate birth charts, illuminated by AI
+            Your birth chart, and what it says about you
           </div>
         </div>
       </div>
