@@ -14,6 +14,7 @@ import type {
   SynastryResult,
 } from '@/lib/astro/synastry';
 import BirthForm from '@/components/BirthForm';
+import { isTimeUnknown, signText } from '@/lib/astro/timeUnknown';
 import { PLANET_GLYPH } from '@/components/charts/glyphs';
 import { ASPECT_SYMBOL, ASPECT_COLOR } from '@/components/tables/tableUtils';
 import InterpretButton from '@/components/interpret/InterpretButton';
@@ -89,8 +90,9 @@ function personSummary(chart: NatalChart): string {
   const parts: string[] = [];
   if (name) parts.push(name);
   if (b.sun)  parts.push(`${cap(b.sun.sign)} Sun`);
-  if (b.moon) parts.push(`${cap(b.moon.sign)} Moon`);
-  if (b.asc)  parts.push(`${cap(b.asc.sign)} Rising`);
+  if (b.moon) parts.push(`${signText(chart, 'moon')} Moon`);
+  if (isTimeUnknown(chart)) parts.push('time unknown');
+  else if (b.asc) parts.push(`${cap(b.asc.sign)} Rising`);
   return parts.join(' · ');
 }
 
@@ -371,7 +373,7 @@ function TopAspectsSection({
                   {PLANET_GLYPH[asp.bodyB] ?? ''} {BODY_NAME[asp.bodyB] ?? asp.bodyB}
                 </td>
                 <td style={{ ...td, fontFamily: 'var(--font-mono)', color: 'var(--fg-muted)', fontSize: 11 }}>
-                  {asp.orb.toFixed(1)}°
+                  {asp.approxOrb ? '~' : ''}{asp.orb.toFixed(1)}°
                 </td>
                 <td style={td}>
                   <SalienceBadge level={asp.salienceLevel} />
@@ -596,7 +598,7 @@ function AllAspectsSection({
                       {PLANET_GLYPH[asp.bodyB] ?? ''} {BODY_NAME[asp.bodyB] ?? asp.bodyB}
                     </td>
                     <td style={{ ...td, fontFamily: 'var(--font-mono)', color: 'var(--fg-muted)', fontSize: 10 }}>
-                      {asp.orb.toFixed(1)}°
+                      {asp.approxOrb ? '~' : ''}{asp.orb.toFixed(1)}°
                     </td>
                     <td style={td}>
                       {asp.isGenerational
@@ -733,7 +735,7 @@ export default function SynastryDrawer({ chart: chartA, onClose, onInterpret, mo
                   selectedId={selectedProfileId}
                   onSelect={handleProfileSelect}
                 />
-                <BirthForm onResolved={(_b: ResolvedBirth, c: NatalChart) => { setSelectedProfileId(null); setChartB(c); }} />
+                <BirthForm whose="their" onResolved={(_b: ResolvedBirth, c: NatalChart) => { setSelectedProfileId(null); setChartB(c); }} />
               </>
             )}
           </div>
@@ -741,6 +743,12 @@ export default function SynastryDrawer({ chart: chartA, onClose, onInterpret, mo
           {/* Results */}
           {result && chartB && (
             <>
+              {(isTimeUnknown(chartA) || isTimeUnknown(chartB)) && (
+                <p role="note" style={{ margin: '0 0 16px', padding: '10px 14px', border: '1px solid var(--line)', borderLeft: '2px solid var(--accent)', fontSize: 12.5, lineHeight: 1.6, color: 'var(--fg-muted)', fontFamily: 'var(--font-sans)' }}>
+                  {isTimeUnknown(chartA) && isTimeUnknown(chartB) ? 'Both birth times are' : `The birth time for ${isTimeUnknown(chartA) ? nameA : nameB} is`} unknown, so this comparison leaves out houses, their rising sign and Midheaven, and any contact that could change during the day.
+                </p>
+              )}
+
               {/* Relationship type picker */}
               <ContextPicker value={context} onChange={setContext} />
 

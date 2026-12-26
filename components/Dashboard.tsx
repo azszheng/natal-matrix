@@ -661,7 +661,7 @@ export default function Dashboard({ initialLoggedIn = false }: { initialLoggedIn
         ) : (
           <section id="birth-data" style={{ border: '1px solid var(--line)', background: 'var(--bg-raised)', padding: '20px 24px', marginTop: chart ? 0 : 0 }}>
             <p style={{ margin: '0 0 18px', fontSize: 20, fontFamily: 'var(--font-display)', fontWeight: 600, letterSpacing: '0.01em', color: 'var(--fg)' }}>Birth Data</p>
-            <BirthForm key={handoff ? 'handoff' : 'blank'} initial={handoff} onResolved={handleResolved} allowUnknownTime />
+            <BirthForm key={handoff ? 'handoff' : 'blank'} initial={handoff} onResolved={handleResolved} />
           </section>
         )}
 

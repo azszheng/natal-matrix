@@ -3,6 +3,7 @@
  * AI prompt builders for synastry: per-aspect, overlay, theme, shared-pattern, and whole-relationship.
  */
 
+import { isTimeUnknown, signText } from '@/lib/astro/timeUnknown';
 import type { NatalChart, BodyId } from '@/lib/astro/types';
 import type {
   SynastryAspect,
@@ -52,14 +53,44 @@ const CONTEXT_LABEL: Record<RelationshipContext, string> = {
 function bodyLabel(b: BodyId): string { return BODY_LABEL[b] ?? b; }
 function cap(s: string): string { return s.charAt(0).toUpperCase() + s.slice(1); }
 
+/** A body's sign and house, e.g. "Cancer H4"; no house when the birth time is unknown. */
+function place(chart: NatalChart, id: BodyId): string {
+  const body = chart.western.bodies[id];
+  if (!body) return '?';
+  return isTimeUnknown(chart) ? signText(chart, id) : `${cap(body.sign)} H${body.house}`;
+}
+
 function chartSummary(chart: NatalChart): string {
   const b = chart.western.bodies;
   return [
-    b.sun  ? `Sun ${cap(b.sun.sign)} H${b.sun.house}`   : '',
-    b.moon ? `Moon ${cap(b.moon.sign)} H${b.moon.house}` : '',
-    b.asc  ? `${cap(b.asc.sign)} Rising`                 : '',
+    b.sun  ? `Sun ${place(chart, 'sun')}`   : '',
+    b.moon ? `Moon ${place(chart, 'moon')}` : '',
+    isTimeUnknown(chart) ? '(birth time unknown)' : b.asc ? `${cap(b.asc.sign)} Rising` : '',
   ].filter(Boolean).join(' · ');
 }
+
+/**
+ * Tells the AI whose birth time is missing. The first line avoids words like
+ * "house", because the interpret route drops such lines when person A's time
+ * is the unknown one.
+ */
+function timeNote(chartA: NatalChart, chartB: NatalChart): string {
+  const who = [
+    isTimeUnknown(chartA) ? chartA.input.name?.trim() || 'Person A' : '',
+    isTimeUnknown(chartB) ? chartB.input.name?.trim() || 'Person B' : '',
+  ].filter(Boolean);
+  if (!who.length) return '';
+  return `
+BIRTH TIME UNKNOWN for ${who.join(' and ')}. For them, rely only on the planets, signs and contacts listed here, and say once, briefly, that a birth time would add more.
+Never state or guess a rising sign, Midheaven or house placement for ${who.join(' or ')}.
+`;
+}
+
+/** Keeps readings made without a birth time apart from ones made with it. */
+const cacheTag = (chartA: NatalChart, chartB: NatalChart) =>
+  (isTimeUnknown(chartA) || isTimeUnknown(chartB) ? { cacheTag: 'time-unknown' } : {});
+
+const orbText = (a: SynastryAspect) => `${a.approxOrb ? 'about ' : ''}${a.orb.toFixed(1)}°`;
 
 function contextGuard(context: RelationshipContext): string {
   if (context === 'parent_child' || context === 'family') {
@@ -93,13 +124,13 @@ export function buildSynastryAspectSection(
 
   const prompt = `SYNASTRY ASPECT INTERPRETATION
 ${contextGuard(context)}
-
-ASPECT: ${nameA}'s ${labA} ${asp.kind} ${nameB}'s ${labB} (${asp.orb.toFixed(1)}° orb)
+${timeNote(chartA, chartB)}
+ASPECT: ${nameA}'s ${labA} ${asp.kind} ${nameB}'s ${labB} (${orbText(asp)} orb)
 SALIENCE: ${cap(asp.salienceLevel.replace('_', ' '))}
 THEMES: ${themeStr}
 
-${nameA}: ${labA} in ${cap(asp.signA ?? '?')} H${asp.houseA ?? '?'} · ${chartSummary(chartA)}
-${nameB}: ${labB} in ${cap(asp.signB ?? '?')} H${asp.houseB ?? '?'} · ${chartSummary(chartB)}
+${nameA}: ${labA} in ${place(chartA, asp.bodyA)} · ${chartSummary(chartA)}
+${nameB}: ${labB} in ${place(chartB, asp.bodyB)} · ${chartSummary(chartB)}
 
 INSTRUCTIONS:
 ${modeInstruction(mode)}
@@ -112,7 +143,7 @@ Interpret this specific inter-aspect. Address:
 5. The possible friction, projection, or unconscious pattern this may generate.
 6. How to work with it consciously.
 
-Do NOT write generic compatibility text. Name the specific mechanism created by these planets in these signs and houses making this specific aspect.
+Do NOT write generic compatibility text. Name the specific mechanism created by these planets in these signs${isTimeUnknown(chartA) || isTimeUnknown(chartB) ? '' : ' and houses'} making this specific aspect.
 For hard aspects (square, opposition): describe the activation, growth edge, and how the tension can be worked with — do not pathologize.
 For soft aspects (trine, sextile): describe the ease, support, and any possible complacency.
 Do not say this relationship is destined, fated, soulmate, or any deterministic framing.
@@ -120,9 +151,10 @@ Begin with a 3–5 word thematic title, then a blank line, then the interpretati
 
   return {
     type:       'synastry',
+    ...cacheTag(chartA, chartB),
     label:      `${nameA}'s ${labA} ${asp.kind} ${nameB}'s ${labB}`,
     frontTitle: `${labA} ${asp.kind} ${labB} · ${cap(asp.salienceLevel.replace('_', ' '))} salience`,
-    anchor:     `${nameA} ${labA} · ${nameB} ${labB} · ${asp.orb.toFixed(1)}° ${asp.kind}`,
+    anchor:     `${nameA} ${labA} · ${nameB} ${labB} · ${orbText(asp)} ${asp.kind}`,
     prompt,
   };
 }
@@ -147,7 +179,7 @@ export function buildSynastryOverlaySection(
 
   const prompt = `SYNASTRY HOUSE OVERLAY INTERPRETATION
 ${contextGuard(context)}
-
+${timeNote(chartA, chartB)}
 OVERLAY: ${planetPerson}'s ${lab} (${cap(overlay.planetSign)}) falls in ${housePerson}'s ${ord} house
 SALIENCE: ${cap(overlay.salienceLevel.replace('_', ' '))}
 THEMES: ${themeStr}
@@ -171,6 +203,7 @@ Begin with a 3–5 word thematic title, blank line, then interpretation. No head
 
   return {
     type:       'synastry',
+    ...cacheTag(chartA, chartB),
     label:      overlay.label,
     frontTitle: `${overlay.label} · ${cap(overlay.salienceLevel.replace('_', ' '))} salience`,
     anchor:     overlay.label,
@@ -192,7 +225,7 @@ export function buildSynastryThemeSection(
   const themeLabel = THEME_LABEL[summary.theme];
 
   const aspectLines = summary.topAspects
-    .map(a => `  ${nameA}'s ${bodyLabel(a.bodyA)} ${a.kind} ${nameB}'s ${bodyLabel(a.bodyB)} (${a.orb.toFixed(1)}°)`)
+    .map(a => `  ${nameA}'s ${bodyLabel(a.bodyA)} ${a.kind} ${nameB}'s ${bodyLabel(a.bodyB)} (${orbText(a)})`)
     .join('\n');
 
   const overlayLines = summary.topOverlays
@@ -205,7 +238,7 @@ export function buildSynastryThemeSection(
 
   const prompt = `SYNASTRY THEME INTERPRETATION: ${themeLabel.toUpperCase()}
 ${contextGuard(context)}
-
+${timeNote(chartA, chartB)}
 THEME INTENSITY: ${cap(summary.salienceLevel.replace('_', ' '))}
 
 ${nameA}: ${chartSummary(chartA)}
@@ -215,7 +248,7 @@ KEY SUPPORTING CONTACTS:
 ${aspectLines || '  (none)'}
 
 HOUSE OVERLAYS:
-${overlayLines || '  (none)'}
+${overlayLines || (isTimeUnknown(chartA) || isTimeUnknown(chartB) ? '  (not available without both birth times)' : '  (none)')}
 
 SHARED PATTERNS:
 ${patternLines || '  (none)'}
@@ -235,6 +268,7 @@ Begin with a 3–5 word thematic title, blank line, then the interpretation. No 
 
   return {
     type:       'synastry',
+    ...cacheTag(chartA, chartB),
     label:      `${themeLabel} theme — ${nameA} & ${nameB}`,
     frontTitle: `${themeLabel} · ${cap(summary.salienceLevel.replace('_', ' '))} intensity`,
     anchor:     `${themeLabel} theme — ${summary.topAspects.length} contacts, intensity ${summary.score}`,
@@ -257,7 +291,7 @@ export function buildSharedPatternSection(
 
   const prompt = `SHARED PATTERN INTERPRETATION
 ${contextGuard(context)}
-
+${timeNote(chartA, chartB)}
 SHARED PATTERN: ${pattern.label}
 SALIENCE: ${cap(pattern.salienceLevel.replace('_', ' '))}
 FAMILY RELEVANCE: ${pattern.familyRelevance}
@@ -284,6 +318,7 @@ Begin with a 3–5 word title, blank line, then interpretation. No bullets. No h
 
   return {
     type:       'synastry',
+    ...cacheTag(chartA, chartB),
     label:      `Shared pattern: ${pattern.label}`,
     frontTitle: pattern.label,
     anchor:     `Shared: ${pattern.label}`,
@@ -305,7 +340,7 @@ export function buildSynastryRelationshipSummarySection(
   const topAspects = aspects
     .filter(a => !a.isGenerational)
     .slice(0, 12)
-    .map(a => `  ${nameA}'s ${bodyLabel(a.bodyA)} ${a.kind} ${nameB}'s ${bodyLabel(a.bodyB)} (${a.orb.toFixed(1)}°) — ${cap(a.salienceLevel.replace('_', ' '))} — ${a.themes.map(t => THEME_LABEL[t]).join(', ')}`)
+    .map(a => `  ${nameA}'s ${bodyLabel(a.bodyA)} ${a.kind} ${nameB}'s ${bodyLabel(a.bodyB)} (${orbText(a)}) — ${cap(a.salienceLevel.replace('_', ' '))} — ${a.themes.map(t => THEME_LABEL[t]).join(', ')}`)
     .join('\n');
 
   const topOverlays = overlays
@@ -328,7 +363,7 @@ export function buildSynastryRelationshipSummarySection(
 
   const prompt = `SYNASTRY RELATIONSHIP READING: ${nameA} & ${nameB}
 ${contextGuard(context)}
-
+${timeNote(chartA, chartB)}
 ${nameA}: ${chartSummary(chartA)}
 ${nameB}: ${chartSummary(chartB)}
 
@@ -356,7 +391,7 @@ Write a relationship reading organized under these headings:
 
 **Communication & Mental Exchange** — How these two people think together, talk, and process — including where understanding flows and where friction enters.
 
-**Commitment & Stability Patterns** — What the Saturn, 7th-house, and long-term themes suggest about how structure and commitment feel in this pairing.
+**Commitment & Stability Patterns** — What the Saturn${hasHouseData ? ', 7th-house,' : ''} and long-term themes suggest about how structure and commitment feel in this pairing.
 
 **Growth, Shadow, and Trigger Points** — Where the relationship is most likely to activate unconscious material, create projection, or become a site of genuine transformation. Be honest without over-pathologizing.
 
@@ -377,6 +412,7 @@ Begin each section heading in bold, then a blank line, then the text. No other h
 
   return {
     type:       'synastry',
+    ...cacheTag(chartA, chartB),
     label:      `Relationship Reading: ${nameA} & ${nameB}`,
     frontTitle: `${nameA} & ${nameB} — Relationship Reading`,
     anchor:     `${nameA} · ${nameB} · ${CONTEXT_LABEL[context]}`,

@@ -1,4 +1,4 @@
-import type { BodyId, NatalChart, SignId } from './types';
+import type { BodyId, BodyPosition, NatalChart, SignId } from './types';
 import { SIGNS } from './types';
 
 // Charts with an unknown birth time are calculated for noon local time.
@@ -16,6 +16,34 @@ export type TimeUnknownInfo = {
 
 export const isTimeUnknown = (chart: Pick<NatalChart, 'input'>) => !!chart.input.timeUnknown;
 export const isTimeBody = (id: string) => (TIME_BODIES as string[]).includes(id);
+
+/** How far a body can be from its noon position at any moment of the birth day (0 when the time is known). */
+export function dayDrift(chart: NatalChart, body: BodyPosition): number {
+  // Noon is at most 13 hours from either end of the local day, clock changes included.
+  return isTimeUnknown(chart) ? Math.abs(body.speedLongitude) * 0.55 : 0;
+}
+
+/** Sign of a body as text; both signs when it changes during an unknown-time birth day. */
+export function signText(chart: NatalChart, id: BodyId): string {
+  const signs = chart.western.timeUnknown?.signRange[id] ?? [chart.western.bodies[id].sign];
+  return signs.map(cap).join(' or ');
+}
+
+/**
+ * The chart with everything that needs a birth time taken out: angles, house
+ * numbers (set to 0) and bodies whose sign changes that day. Charts with a
+ * known time come back unchanged.
+ */
+export function withoutTimeParts(chart: NatalChart): NatalChart {
+  if (!isTimeUnknown(chart)) return chart;
+  const range = chart.western.timeUnknown?.signRange ?? {};
+  const bodies = Object.fromEntries(
+    Object.entries(chart.western.bodies)
+      .filter(([id]) => !isTimeBody(id) && !range[id as BodyId])
+      .map(([id, b]) => [id, { ...b, house: 0 }]),
+  ) as NatalChart['western']['bodies'];
+  return { ...chart, western: { ...chart.western, bodies } };
+}
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
