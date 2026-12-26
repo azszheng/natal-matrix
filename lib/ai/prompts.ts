@@ -23,6 +23,7 @@ export type InterpretSection = {
   system?: 'western' | 'vedic' | 'humandesign';
   // Front-facing UX layer — displayed in the panel header
   frontTitle?: string;   // e.g. "Where You Come Alive"
+  cacheTag?: string;     // separates cached readings that share a label but not their data
   anchor?: string;       // e.g. "5th House — creativity, romance, play, self-expression"
 };
 

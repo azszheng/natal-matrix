@@ -8,8 +8,8 @@ type Props = {
   onResolved: (birth: ResolvedBirth, chart: NatalChart) => void;
   /** Details carried over from a game, to fill the form in. */
   initial?: BirthHandoff | null;
-  /** Offer "I don't know my birth time" (chart set for noon). */
-  allowUnknownTime?: boolean;
+  /** Whose birth details these are, for the "I don't know … birth time" option. */
+  whose?: 'my' | 'their';
 };
 
 const EMPTY_FORM: BirthInput = {
@@ -21,7 +21,7 @@ const EMPTY_FORM: BirthInput = {
   country: '',
 };
 
-export default function BirthForm({ onResolved, initial, allowUnknownTime }: Props) {
+export default function BirthForm({ onResolved, initial, whose = 'my' }: Props) {
   const [form, setForm] = useState<BirthInput>(() => initial ? {
     ...EMPTY_FORM, name: initial.name ?? '', date: initial.date, time: initial.time ?? '',
     city: initial.place?.city ?? '', region: initial.place?.region ?? '', country: initial.place?.country ?? '',
@@ -42,7 +42,14 @@ export default function BirthForm({ onResolved, initial, allowUnknownTime }: Pro
   // have no region (e.g. Beijing, Singapore), so it isn't required here.
   const [timeUnknown, setTimeUnknown] = useState(false);
   const time = timeUnknown ? '12:00' : form.time;
-  const canCast = form.date && time && selectedGeo && form.country.trim();
+  // What still has to be filled in, in form order. The button stays active and says so when pressed.
+  const missing = [
+    !form.date && 'enter a birth date',
+    !time && `enter a birth time, or tick “I don’t know ${whose} birth time”`,
+    !selectedGeo && (cityQuery.trim() ? 'pick the city from the list that appears as you type' : 'enter a birth city and pick it from the list'),
+    selectedGeo && !form.country.trim() && 'enter a country',
+  ].filter((m): m is string => !!m);
+  const [showMissing, setShowMissing] = useState(false);
 
   // Debounced geocode lookup
   const fetchSuggestions = useCallback((q: string) => {
@@ -100,7 +107,14 @@ export default function BirthForm({ onResolved, initial, allowUnknownTime }: Pro
 
   async function handleCast(e: React.FormEvent) {
     e.preventDefault();
-    if (!canCast) return;
+    if (submitting) return;
+    if (missing.length) {
+      setError(null);
+      setShowMissing(true);
+      if (!selectedGeo && suggestions.length > 0) setShowSuggestions(true);
+      return;
+    }
+    setShowMissing(false);
     setSubmitting(true);
     setError(null);
 
@@ -198,9 +212,7 @@ export default function BirthForm({ onResolved, initial, allowUnknownTime }: Pro
             Birth Time {!timeUnknown && <span className="text-[var(--aspect-dynamic)]">*</span>}
             <span
               className="ml-2 normal-case text-[var(--fg-dim)] cursor-help"
-              title={allowUnknownTime
-                ? "Even a 10-minute difference can change the Ascendant by 2.5°. Without a time, the chart leaves out the rising sign, houses and anything else that depends on it."
-                : "Required — even a 10-minute difference can change the Ascendant by 2.5°. If you don't know your time, you cannot get an accurate chart."}
+              title={"Even a 10-minute difference can change the Ascendant by 2.5°. Without a time, the chart leaves out the rising sign, houses and anything else that depends on it."}
             >(?)</span>
           </label>
           <input
@@ -212,13 +224,11 @@ export default function BirthForm({ onResolved, initial, allowUnknownTime }: Pro
             className={`${inputClass} disabled:opacity-40`}
             style={{ borderColor: 'var(--line)', borderRadius: 'var(--radius)', color: 'var(--fg)', colorScheme: 'dark' }}
           />
-          {allowUnknownTime && (
-            <label className="mt-2 flex items-center gap-2 text-xs cursor-pointer" style={{ color: 'var(--fg-muted)' }}>
-              <input type="checkbox" checked={timeUnknown} onChange={e => setTimeUnknown(e.target.checked)}
-                style={{ accentColor: 'var(--accent)', width: 15, height: 15 }} />
-              I don&apos;t know my birth time
-            </label>
-          )}
+          <label className="mt-2 flex items-center gap-2 text-xs cursor-pointer" style={{ color: 'var(--fg-muted)' }}>
+            <input type="checkbox" checked={timeUnknown} onChange={e => setTimeUnknown(e.target.checked)}
+              style={{ accentColor: 'var(--accent)', width: 15, height: 15 }} />
+            I don&apos;t know {whose} birth time
+          </label>
         </div>
 
         {/* Birth Location — city, state/region, country grouped under one label */}
@@ -312,10 +322,16 @@ export default function BirthForm({ onResolved, initial, allowUnknownTime }: Pro
         <p className="mt-3 text-sm" style={{ color: 'var(--aspect-dynamic)' }}>{error}</p>
       )}
 
+      {showMissing && missing.length > 0 && (
+        <p role="alert" className="mt-3 text-sm" style={{ color: 'var(--aspect-dynamic)' }}>
+          To cast the chart, please {missing.join('; ')}.
+        </p>
+      )}
+
       <div className="mt-5 flex items-center gap-4">
         <button
           type="submit"
-          disabled={!canCast || submitting}
+          disabled={submitting}
           className="px-6 py-2 text-sm uppercase tracking-widest transition-opacity disabled:opacity-30"
           style={{
             backgroundColor: 'var(--accent)',
@@ -328,7 +344,7 @@ export default function BirthForm({ onResolved, initial, allowUnknownTime }: Pro
         </button>
         {!time && (
           <span className="text-xs" style={{ color: 'var(--fg-dim)' }}>
-            {allowUnknownTime ? 'Enter a birth time, or tick “I don’t know my birth time”' : 'Birth time required to cast'}
+            Enter a birth time, or tick “I don’t know {whose} birth time”
           </span>
         )}
         {timeUnknown && (

@@ -32,7 +32,7 @@ export function buildProviderCacheKey(
 ): string {
   const { date, time, lat, lng, timeUnknown } = chart.input;
   const chartHash = `${date}|${timeUnknown ? 'unknown' : time}|${lat.toFixed(3)}|${lng.toFixed(3)}`;
-  const factorKey = `${section.type}|${section.label}`;
+  const factorKey = `${section.type}|${section.label}${section.cacheTag ? `|${section.cacheTag}` : ''}`;
   return `nc_interp::${PROMPT_VERSION}::${chartHash}::${mode}::${factorKey}::${provider}`;
 }
 

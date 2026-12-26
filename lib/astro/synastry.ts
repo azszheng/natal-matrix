@@ -1,5 +1,6 @@
 import type { NatalChart, BodyId, AspectKind, SignId } from './types';
 import { ASPECTS, getOrb } from './constants';
+import { dayDrift, isTimeBody, isTimeUnknown } from './timeUnknown';
 
 // ── Themes & Salience ─────────────────────────────────────────────────────────
 
@@ -36,6 +37,8 @@ export type SynastryAspect = {
   kind: AspectKind;
   exactAngle: number;
   orb: number;
+  /** A birth time is unknown and the orb shifts by more than 1° over that day; `orb` is for noon. */
+  approxOrb?: boolean;
   maxOrb: number;
   signA?: SignId;
   houseA?: number;
@@ -139,22 +142,24 @@ export function computeSynastryRaw(
 
   for (const idA of SYNASTRY_BODIES) {
     const bodyA = chartA.western.bodies[idA];
-    if (!bodyA) continue;
+    if (!bodyA || (isTimeUnknown(chartA) && isTimeBody(idA))) continue;
 
     for (const idB of SYNASTRY_BODIES) {
       const bodyB = chartB.western.bodies[idB];
-      if (!bodyB) continue;
+      if (!bodyB || (isTimeUnknown(chartB) && isTimeBody(idB))) continue;
 
       const sep = angularSep(bodyA.longitude, bodyB.longitude);
+      // With an unknown birth time, keep only aspects within orb all day long.
+      const drift = dayDrift(chartA, bodyA) + dayDrift(chartB, bodyB);
 
       for (const def of ASPECTS) {
         const maxOrb    = getOrb(def.kind, idA, idB);
         const deviation = Math.abs(sep - def.angle);
-        if (deviation <= maxOrb) {
+        if (deviation + drift <= maxOrb) {
           aspects.push({
             bodyA: idA, bodyB: idB,
             kind: def.kind, exactAngle: def.angle,
-            orb: deviation, maxOrb,
+            orb: deviation, maxOrb, ...(drift > 1 ? { approxOrb: true } : {}),
             signA: bodyA.sign, houseA: bodyA.house, lonA: bodyA.longitude,
             signB: bodyB.sign, houseB: bodyB.house, lonB: bodyB.longitude,
           });

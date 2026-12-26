@@ -3,6 +3,7 @@
  * Salience scoring, theme classification, and enriched synastry computation.
  */
 
+import { isTimeUnknown, withoutTimeParts } from './timeUnknown';
 import type { NatalChart, BodyId, AspectKind } from './types';
 import {
   computeSynastryRaw,
@@ -273,7 +274,7 @@ export function computeSynastry(
     };
   }).sort((a, b) => b.salienceScore - a.salienceScore);
 
-  const hasHouseData = !!(
+  const hasHouseData = !isTimeUnknown(chartA) && !isTimeUnknown(chartB) && !!(
     chartA.western.houses?.cusps?.length &&
     chartB.western.houses?.cusps?.length
   );
@@ -282,7 +283,7 @@ export function computeSynastry(
     ? computeSynastryOverlays(chartA, chartB)
     : [];
 
-  const patterns = detectSharedPatterns(chartA, chartB, hasHouseData);
+  const patterns = detectSharedPatterns(withoutTimeParts(chartA), withoutTimeParts(chartB), hasHouseData);
 
   const themes = buildThemeSummaries(aspects, overlays, patterns);
 
