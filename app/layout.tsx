@@ -24,7 +24,7 @@ const ibmPlexMono = IBM_Plex_Mono({
 });
 
 const SITE_URL = "https://www.natalmatrix.com";
-const DESCRIPTION = "See your birth chart in Western astrology, Vedic astrology and Human Design. Read what it says about you, follow what’s coming up, and compare charts with someone else.";
+const DESCRIPTION = "Learn astrology and explore your birth chart.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
