@@ -19,7 +19,7 @@ export type BirthAtmosphere = {
 };
 
 // Simplified but accurate solar position (good to ~1°)
-function sunAltitudeDeg(lat: number, lon: number, utcMs: number): number {
+export function sunAltitudeDeg(lat: number, lon: number, utcMs: number): number {
   const n = utcMs / 86400000 - 10957.5; // days from J2000.0
   const L = (280.46 + 0.9856474 * n) % 360;
   const gRad = ((357.528 + 0.9856003 * n) % 360) * (Math.PI / 180);

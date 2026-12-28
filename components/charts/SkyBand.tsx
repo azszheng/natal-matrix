@@ -4,6 +4,7 @@ import { useEffect, useState, useRef } from 'react';
 import type { NatalChart, BodyId } from '@/lib/astro/types';
 import type { BirthAtmosphere } from '@/lib/astro/atmosphere';
 import { illuminationFromPhaseAngle } from '@/lib/astro/moonPhase';
+import { skyAngle } from '@/lib/astro/skyAngle';
 import { isTimeBody } from '@/lib/astro/timeUnknown';
 import { PLANET_GLYPH } from './glyphs';
 import { PLANET_IMAGE, PLANET_SCALE } from './planetImages';
@@ -151,7 +152,7 @@ export default function SkyBand({ chart, atmo, width = 1600, height = 380, speed
   }, [playing, speed]);
 
   const ascNow = (chart.western.houses.asc + mins * 0.25 + 360) % 360;
-  const ang = (lon: number) => ((lon - ascNow) % 360 + 360) % 360;
+  const ang = (lon: number) => skyAngle(lon, ascNow);
   const pos = (lon: number, hp = 1) => {
     const a = ang(lon);
     return { x: (a / 360) * W, y: mid - Math.sin(a * Math.PI / 180) * amp * hp, a };
@@ -315,6 +316,11 @@ export default function SkyBand({ chart, atmo, width = 1600, height = 380, speed
               : <><stop offset="0%" stopColor="#4f8fd1" /><stop offset="55%" stopColor="#8cb8e6" /><stop offset="100%" stopColor="#d3e8f8" /></>)
               : <><stop offset="0%" stopColor="#02040c" /><stop offset="55%" stopColor="#06091a" /><stop offset="100%" stopColor="#0a1024" /></>}
           </linearGradient>
+          <radialGradient id="sun-glow">
+            <stop offset="0%" stopColor="#ffe9a8" stopOpacity="0.95" />
+            <stop offset="35%" stopColor="#fff0c2" stopOpacity="0.55" />
+            <stop offset="100%" stopColor="#fff4d2" stopOpacity="0" />
+          </radialGradient>
           <linearGradient id="pano-ground" x1="0" y1="0" x2="0" y2="1">
             {isDay
               ? <><stop offset="0%" stopColor="#c2d0db" stopOpacity="0.0" /><stop offset="100%" stopColor="#aebcc8" stopOpacity="0.55" /></>
@@ -356,10 +362,7 @@ export default function SkyBand({ chart, atmo, width = 1600, height = 380, speed
         <rect x="0" y={mid} width={W} height={H - mid} fill="url(#pano-ground)" />
         {stars}
         {showSunGlow && (
-          <g>
-            <circle cx={sunP.x} cy={sunP.y} r={78} fill="#fff4d2" opacity={overcast ? 0.22 : 0.50} />
-            <circle cx={sunP.x} cy={sunP.y} r={42} fill="#ffe9a8" opacity={overcast ? 0.40 : 0.82} />
-          </g>
+          <circle cx={sunP.x} cy={sunP.y} r={95} fill="url(#sun-glow)" opacity={overcast ? 0.45 : 1} />
         )}
         <path d={wave} fill="none" stroke="var(--accent)" strokeWidth={1.1} opacity={0.30} strokeDasharray="3 5" />
         {!noPlace && <line x1="0" y1={mid} x2={W} y2={mid} stroke="var(--fg-glyph)" strokeWidth={0.8} opacity={0.28} />}
