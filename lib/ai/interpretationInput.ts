@@ -1,6 +1,7 @@
 import type { NatalChart } from '@/lib/astro/types';
 import type { InterpretSection, InterpretMode } from '@/lib/ai/prompts';
 import { SIGNS } from '@/lib/astro/types';
+import { placeText } from '@/lib/astro/timeUnknown';
 
 // Bump this whenever a change to prompt-building logic (chartAnalysis.ts,
 // prompts.ts, or anything they synthesize into context) should force
@@ -57,8 +58,8 @@ export function buildFocusedContext(chart: NatalChart, section: InterpretSection
   const aspects = chart.western.aspects;
   const lines: string[] = [];
 
-  const { date, time, lat, lng, city, country } = chart.input;
-  const loc = city ? `${city}, ${country}` : `${lat.toFixed(2)}, ${lng.toFixed(2)}`;
+  const { date, time, lat, lng, city, country, placeUnknown } = chart.input;
+  const loc = placeUnknown ? placeText(chart.input) : city ? `${city}, ${country}` : `${lat.toFixed(2)}, ${lng.toFixed(2)}`;
   lines.push(`Birth: ${date} ${time} | ${loc}`);
 
   // Core placements always included

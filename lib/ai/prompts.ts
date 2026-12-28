@@ -1,4 +1,5 @@
 import type { NatalChart, BodyId, Aspect, TransitAspect, ProgressedAspect, BodyPosition } from '@/lib/astro/types';
+import { placeText } from '@/lib/astro/timeUnknown';
 import type { ScoredTheme } from '@/lib/ai/childhoodImprints';
 import { SIGNS } from '@/lib/astro/types';
 import type { DashaPeriod, DashaLord } from '@/lib/astro/dashas';
@@ -170,7 +171,7 @@ export function buildChartContext(chart: NatalChart): string {
   const lines: string[] = [];
 
   lines.push(`NATAL CHART — ${chart.input.name || 'unnamed'}`);
-  lines.push(`Birth: ${chart.input.date} ${chart.input.time} · ${chart.input.city}, ${chart.input.region}, ${chart.input.country}`);
+  lines.push(`Birth: ${chart.input.date} ${chart.input.time} · ${placeText(chart.input)}`);
   lines.push(`ASC: ${bodies.asc?.sign} ${bodies.asc?.signDegree?.toFixed(2)}° · MC: ${bodies.mc?.sign} ${bodies.mc?.signDegree?.toFixed(2)}°`);
   lines.push('');
 
@@ -838,7 +839,7 @@ export function buildVedicChartContext(chart: NatalChart): string {
   const lines: string[] = [];
 
   lines.push(`NATAL VEDIC CHART — ${chart.input.name || 'unnamed'}`);
-  lines.push(`Birth: ${chart.input.date} ${chart.input.time} · ${chart.input.city}, ${chart.input.region}, ${chart.input.country}`);
+  lines.push(`Birth: ${chart.input.date} ${chart.input.time} · ${placeText(chart.input)}`);
   lines.push(`Ayanamsa: ${ayanamsa.toFixed(2)}° · Whole-sign houses · Sidereal zodiac`);
   lines.push(`Lagna (Ascendant): ${cap(ascendantRashi)}`);
   lines.push('');

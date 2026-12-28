@@ -1,4 +1,4 @@
-import type { BodyId, BodyPosition, NatalChart, SignId } from './types';
+import type { BirthInput, BodyId, BodyPosition, NatalChart, ResolvedBirth, SignId } from './types';
 import { SIGNS } from './types';
 
 // Charts with an unknown birth time are calculated for noon local time.
@@ -19,9 +19,26 @@ export const isTimeBody = (id: string) => (TIME_BODIES as string[]).includes(id)
 
 /** How far a body can be from its noon position at any moment of the birth day (0 when the time is known). */
 export function dayDrift(chart: NatalChart, body: BodyPosition): number {
-  // Noon is at most 13 hours from either end of the local day, clock changes included.
-  return isTimeUnknown(chart) ? Math.abs(body.speedLongitude) * 0.55 : 0;
+  if (!isTimeUnknown(chart)) return 0;
+  // Noon is at most 13 hours from either end of the local day, clock changes
+  // included. With no birthplace, a date somewhere on Earth starts up to 26
+  // hours before noon UTC (UTC+14) and ends 24 hours after it (UTC-12).
+  return Math.abs(body.speedLongitude) * (chart.input.placeUnknown ? 1.12 : 0.55);
 }
+
+/** Birth details for a chart with neither a time nor a place: noon UTC on the birth date. */
+export function birthWithoutPlace(input: BirthInput): ResolvedBirth {
+  const utc = `${input.date}T12:00:00.000Z`;
+  return {
+    ...input, time: '12:00', timeUnknown: true, placeUnknown: true,
+    city: '', region: '', country: '', lat: 0, lng: 0, timezone: 'UTC', utc,
+    julianDayUT: 2451545.0 + (Date.parse(utc) - Date.parse('2000-01-01T12:00:00Z')) / 86400000,
+  };
+}
+
+/** Birthplace as text, for headers and AI prompts. */
+export const placeText = (input: BirthInput) =>
+  (input.placeUnknown ? 'birthplace unknown' : [input.city, input.region, input.country].filter(Boolean).join(', '));
 
 /** Sign of a body as text; both signs when it changes during an unknown-time birth day. */
 export function signText(chart: NatalChart, id: BodyId): string {
@@ -54,8 +71,10 @@ export function timeUnknownSummary(chart: NatalChart): string {
     .filter(([id]) => !isTimeBody(id))
     .map(([id, signs]) => `${id === 'trueNode' ? 'North Node' : cap(id)} is in ${signs!.map(cap).join(' or ')}`);
   return [
-    'Birth time unknown, so this chart is set for noon. The rising sign, Midheaven and houses are left out, along with the Moon’s exact degree and any aspect that changes during the day.',
-    moving.length ? `The day’s sign changes: ${moving.join('; ')}.` : '',
+    chart.input.placeUnknown
+      ? 'Birth time and birthplace unknown, so this chart is set for noon UTC. The rising sign, Midheaven and houses are left out, along with the Moon’s exact degree and any aspect that isn’t certain for that date everywhere in the world. Other positions can be about a degree or two off. Adding a birth city narrows this down, especially for the Moon.'
+      : 'Birth time unknown, so this chart is set for noon. The rising sign, Midheaven and houses are left out, along with the Moon’s exact degree and any aspect that changes during the day.',
+    moving.length ? `${chart.input.placeUnknown ? 'Not certain from the date alone' : 'The day’s sign changes'}: ${moving.join('; ')}.` : '',
   ].filter(Boolean).join(' ');
 }
 
@@ -87,7 +106,7 @@ export function timeFreeContext(text: string, chart: NatalChart): string {
       return l;
     });
   return [
-    'BIRTH TIME UNKNOWN: this chart was calculated for noon local time. There is no rising sign, Midheaven, houses, house rulers, Part of Fortune, Vertex or chart sect.',
+    `BIRTH TIME UNKNOWN: this chart was calculated for noon ${chart.input.placeUnknown ? 'UTC, because the birthplace is unknown too' : 'local time'}. There is no rising sign, Midheaven, houses, house rulers, Part of Fortune, Vertex or chart sect.`,
     'Do not mention or rely on any of these, or on the Moon’s exact degree, even if the request asks about them; read the chart from planets, signs and aspects only, and say once, briefly, that a birth time would add the rest.',
     '',
     ...lines,

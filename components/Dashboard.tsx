@@ -219,7 +219,7 @@ function BigThree({ chart }: { chart: NatalChart }) {
             </p>
             <p style={{ margin: '4px 0 0', fontSize: 11.5, fontFamily: 'var(--font-mono)', color: 'var(--fg-muted)' }}>
               {noTime
-                ? c.role === 'Rising' ? 'Needs the birth time' : c.role === 'Moon' ? (moonRange ? 'Changes sign that day' : 'Degree needs the time') : `${c.body.signDegree.toFixed(1)}° ${SIGN_ABBR[c.body.sign]}`
+                ? c.role === 'Rising' ? 'Needs the birth time' : c.role === 'Moon' ? (moonRange ? (chart.input.placeUnknown ? 'Depends on time and place' : 'Changes sign that day') : 'Degree needs the time') : `${c.body.signDegree.toFixed(1)}° ${SIGN_ABBR[c.body.sign]}`
                 : <>{c.body.signDegree.toFixed(1)}° {SIGN_ABBR[c.body.sign]}{c.role !== 'Rising' ? ` · H${c.body.house}` : ''}</>}
             </p>
           </div>

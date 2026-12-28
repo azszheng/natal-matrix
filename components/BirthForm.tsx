@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react';
 import type { BirthInput, GeoResult, ResolvedBirth, NatalChart } from '@/lib/astro/types';
+import { birthWithoutPlace } from '@/lib/astro/timeUnknown';
 import type { BirthHandoff } from '@/lib/birthHandoff';
 
 type Props = {
@@ -46,7 +47,10 @@ export default function BirthForm({ onResolved, initial, whose = 'my' }: Props) 
   const missing = [
     !form.date && 'enter a birth date',
     !time && `enter a birth time, or tick “I don’t know ${whose} birth time”`,
-    !selectedGeo && (cityQuery.trim() ? 'pick the city from the list that appears as you type' : 'enter a birth city and pick it from the list'),
+    // Without a birth time there are no houses or rising sign, so the place is optional.
+    !selectedGeo && (cityQuery.trim()
+      ? `pick the city from the list that appears as you type${timeUnknown ? ', or clear it' : ''}`
+      : !timeUnknown && 'enter a birth city and pick it from the list'),
     selectedGeo && !form.country.trim() && 'enter a country',
   ].filter((m): m is string => !!m);
   const [showMissing, setShowMissing] = useState(false);
@@ -105,6 +109,25 @@ export default function BirthForm({ onResolved, initial, whose = 'my' }: Props) 
     setShowSuggestions(false);
   }
 
+  /** Works out the time zone and exact moment for the chosen city. */
+  async function resolveAt(geo: GeoResult): Promise<ResolvedBirth> {
+    const res = await fetch('/api/timezone', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ lat: geo.lat, lng: geo.lng, date: form.date, time }),
+    });
+    if (!res.ok) {
+      const { error: msg } = await res.json();
+      throw new Error(msg ?? 'Timezone resolution failed');
+    }
+    const { timezone, utc, julianDayUT } = await res.json();
+    return {
+      ...form, lat: geo.lat, lng: geo.lng, time,
+      ...(timeUnknown ? { timeUnknown: true } : {}),
+      timezone, utc, julianDayUT,
+    };
+  }
+
   async function handleCast(e: React.FormEvent) {
     e.preventDefault();
     if (submitting) return;
@@ -119,34 +142,7 @@ export default function BirthForm({ onResolved, initial, whose = 'my' }: Props) 
     setError(null);
 
     try {
-      const tzRes = await fetch('/api/timezone', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          lat: selectedGeo!.lat,
-          lng: selectedGeo!.lng,
-          date: form.date,
-          time,
-        }),
-      });
-
-      if (!tzRes.ok) {
-        const { error: msg } = await tzRes.json();
-        throw new Error(msg ?? 'Timezone resolution failed');
-      }
-
-      const { timezone, utc, julianDayUT } = await tzRes.json();
-
-      const resolved: ResolvedBirth = {
-        ...form,
-        lat: selectedGeo!.lat,
-        lng: selectedGeo!.lng,
-        time,
-        ...(timeUnknown ? { timeUnknown: true } : {}),
-        timezone,
-        utc,
-        julianDayUT,
-      };
+      const resolved = selectedGeo ? await resolveAt(selectedGeo) : birthWithoutPlace(form);
 
       const chartRes = await fetch('/api/chart', {
         method: 'POST',
@@ -233,7 +229,9 @@ export default function BirthForm({ onResolved, initial, whose = 'my' }: Props) 
 
         {/* Birth Location — city, state/region, country grouped under one label */}
         <div className="sm:col-span-2 lg:col-span-3">
-          <label className={labelClass}>Birth Location <span className="text-[var(--aspect-dynamic)]">*</span></label>
+          <label className={labelClass}>Birth Location {timeUnknown
+            ? <span className="normal-case text-[var(--fg-dim)]">(optional, but makes the Moon sign more certain)</span>
+            : <span className="text-[var(--aspect-dynamic)]">*</span>}</label>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
 
             {/* City autocomplete */}

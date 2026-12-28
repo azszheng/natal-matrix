@@ -184,14 +184,16 @@ export async function computeAtmosphere(chart: NatalChart): Promise<BirthAtmosph
   // silently off by one calendar day.
   const utcDateISO = new Date(utc).toISOString().slice(0, 10);
 
-  const sunAlt   = sunAltitudeDeg(lat, lng, utcMs);
+  // No birthplace: a plain midday sky, with no weather to look up.
+  const noPlace  = !!chart.input.placeUnknown;
+  const sunAlt   = noPlace ? 45 : sunAltitudeDeg(lat, lng, utcMs);
   const isDaytime = sunAlt > -0.833; // standard civil definition
 
   const sunLon  = chart.western.bodies.sun?.longitude  ?? 0;
   const moonLon = chart.western.bodies.moon?.longitude ?? 0;
   const moonPhase = ((moonLon - sunLon) % 360 + 360) % 360;
 
-  const weatherCategory = WEATHER_ENABLED
+  const weatherCategory = WEATHER_ENABLED && !noPlace
     ? await fetchWeatherCategory(lat, lng, utcDateISO, utcHour)
     : 'unknown';
 

@@ -10,10 +10,14 @@ const separation = (a: number, b: number) => { const d = Math.abs(a - b) % 360; 
 const norm = (l: number) => ((l % 360) + 360) % 360;
 const signOf = (l: number) => SIGNS[Math.floor(norm(l) / 30)];
 
-/** Longitudes of every computed body, hourly across the local birth day. */
-export function daySamples(date: string, timezone: string): Record<string, number>[] {
-  const start = DateTime.fromISO(`${date}T00:00`, { zone: timezone });
-  const end = DateTime.fromISO(`${date}T23:59`, { zone: timezone });
+/**
+ * Longitudes of every computed body, hourly across the local birth day. With
+ * no timezone (birthplace unknown), across every moment the date is current
+ * somewhere on Earth: from UTC+14 to UTC-12.
+ */
+export function daySamples(date: string, timezone: string | null): Record<string, number>[] {
+  const start = DateTime.fromISO(`${date}T00:00`, { zone: timezone ?? 'UTC+14' });
+  const end = DateTime.fromISO(`${date}T23:59`, { zone: timezone ?? 'UTC-12' });
   const times: number[] = [];
   for (let t = start.toMillis(); t < end.toMillis(); t += 3_600_000) times.push(t);
   times.push(end.toMillis());

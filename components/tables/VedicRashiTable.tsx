@@ -6,7 +6,8 @@ import InterpretButton from '@/components/interpret/InterpretButton';
 import { buildVedicBodySection, type InterpretSection } from '@/lib/ai/prompts';
 import { analyzeVedicChart } from '@/lib/ai/vedicAnalysis';
 import Tooltip from '@/components/ui/Tooltip';
-import { isTimeUnknown } from '@/lib/astro/timeUnknown';
+import { SIGNS } from '@/lib/astro/types';
+import { dayDrift, isTimeUnknown } from '@/lib/astro/timeUnknown';
 
 const VEDIC_ROWS: BodyId[] = [
   'sun', 'moon', 'mercury', 'venus', 'mars',
@@ -69,21 +70,27 @@ export default function VedicRashiTable({ chart, onInterpret: interpret }: { cha
                 </tr>
               );
             }
+            // Without a time, give only what stays the same across the day.
+            const drift = dayDrift(chart, chart.western.bodies[id]);
+            const ends = [body.longitudeSidereal - drift, body.longitudeSidereal + drift].map(l => ((l % 360) + 360) % 360);
+            const same = (span: number) => Math.floor(ends[0] / span) === Math.floor(ends[1] / span);
+            const signs = [...new Set(ends.map(l => SIGNS[Math.floor(l / 30)]))];
+            const nakKnown = same(360 / 27), padaKnown = same(360 / 108);
             return (
               <tr key={id} style={{ borderBottom: '1px solid var(--line)', color: 'var(--fg)' }}>
                 <td style={{ ...td, color: isRetro ? 'var(--retro)' : 'var(--fg-glyph)', whiteSpace: 'nowrap' }}>
                   {isRetro ? '℞ ' : ''}{glyph} {name}
                 </td>
-                <td style={td}>{signLabel(body.sign)}</td>
+                <td style={td}>{signs.map(signLabel).join(' or ')}</td>
                 <td style={{ ...td, fontFamily: 'var(--font-mono)', color: 'var(--fg-muted)' }}>
-                  {toDMS(body.signDegree)}{isRetro ? ' R' : ''}
+                  {signs.length > 1 ? 'needs time' : <>{toDMS(body.signDegree)}{isRetro ? ' R' : ''}</>}
                 </td>
-                <td style={{ ...td, color: 'var(--fg-muted)' }}>{nakName}</td>
+                <td style={{ ...td, color: 'var(--fg-muted)' }}>{nakKnown ? nakName : 'needs time'}</td>
                 <td style={{ ...td, textAlign: 'center', fontFamily: 'var(--font-mono)', color: 'var(--fg-dim)' }}>
-                  {body.nakshatraPada}
+                  {padaKnown ? body.nakshatraPada : '–'}
                 </td>
                 <td style={{ ...td, color: 'var(--fg-glyph)', whiteSpace: 'nowrap' }}>
-                  {lordGlyph} {lordName}
+                  {nakKnown ? <>{lordGlyph} {lordName}</> : '–'}
                 </td>
                 {!noTime && (
                 <td style={{ ...td, textAlign: 'center', fontFamily: 'var(--font-mono)', color: 'var(--fg-dim)' }}>

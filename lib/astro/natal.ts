@@ -161,7 +161,7 @@ export function computeNatalChart(input: ResolvedBirth): NatalChart {
   );
 
   // Birth time unknown: keep only aspects that hold all day, none to the angles.
-  const day = input.timeUnknown && input.timezone ? daySamples(input.date, input.timezone) : null;
+  const day = input.timeUnknown && input.timezone ? daySamples(input.date, input.placeUnknown ? null : input.timezone) : null;
   if (day) aspects = aspects.filter(a => !isTimeBody(a.a) && !isTimeBody(a.b) && holdsAllDay(day, a.a, a.b, a.kind));
 
   // Step 8 — Dignities (traditional 7 planets + nodes)
