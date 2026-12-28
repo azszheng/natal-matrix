@@ -173,7 +173,7 @@ function SavedProfilePicker({
               textAlign: 'left',
               maxWidth: 200, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
             }}
-            title={`${c.label} · ${c.birth_location}`}
+            title={`${c.label} · ${c.birth_location || 'Birthplace unknown'}`}
           >
             {c.label}
           </button>

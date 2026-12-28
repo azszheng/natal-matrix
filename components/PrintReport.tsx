@@ -6,7 +6,7 @@
 // in app/globals.css when the user triggers window.print().
 
 import WesternWheel from '@/components/charts/WesternWheel';
-import { timeUnknownSummary } from '@/lib/astro/timeUnknown';
+import { placeText, timeUnknownSummary } from '@/lib/astro/timeUnknown';
 import NorthIndianDiamond from '@/components/charts/NorthIndianDiamond';
 import PlanetTable from '@/components/tables/PlanetTable';
 import HouseTable from '@/components/tables/HouseTable';
@@ -23,7 +23,7 @@ const SIGN_NAME: Record<string, string> = {
 
 function ReportHeader({ chart, title, note }: { chart: NatalChart; title: string; note: string }) {
   const { input } = chart;
-  const location = [input.city, input.region, input.country].filter(Boolean).join(', ');
+  const location = placeText(input);
   return (
     <div style={{ marginBottom: 22, paddingBottom: 14, borderBottom: '2px solid var(--line)' }}>
       <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>

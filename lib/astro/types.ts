@@ -5,6 +5,7 @@ export type BirthInput = {
   date: string;       // YYYY-MM-DD
   time: string;       // HH:mm (24h); 12:00 when the time is unknown
   timeUnknown?: boolean; // birth time unknown: chart set for noon, time-dependent parts left out
+  placeUnknown?: boolean; // no birthplace given (only with timeUnknown): lat/lng are 0, timezone is UTC
   city: string;
   region: string;
   country: string;

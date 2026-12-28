@@ -141,7 +141,7 @@ export default function SavedChartsDropdown() {
                   {c.label}
                 </div>
                 <div style={{ fontSize: 10, color: 'var(--fg-dim)', fontFamily: 'var(--font-mono)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                  {c.birth_location}
+                  {c.birth_location || 'Birthplace unknown'}
                 </div>
               </div>
               <button

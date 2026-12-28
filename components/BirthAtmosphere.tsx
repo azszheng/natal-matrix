@@ -89,7 +89,7 @@ function weatherLabel(atmo: BirthAtmosphere): string {
 }
 
 function formatBirthLine(chart: NatalChart): string {
-  const { date, time, city, region } = chart.input;
+  const { date, time, city, region, placeUnknown } = chart.input;
   const [y, mo, d] = date.split('-').map(Number);
   const jsDate  = new Date(Date.UTC(y, mo - 1, d));
   const weekday = jsDate.toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' });
@@ -97,7 +97,7 @@ function formatBirthLine(chart: NatalChart): string {
   const [h, m]  = time.split(':').map(Number);
   const ampm    = h < 12 ? 'AM' : 'PM';
   const timePart = chart.input.timeUnknown ? 'time unknown' : `${h % 12 || 12}:${m.toString().padStart(2, '0')} ${ampm}`;
-  const place   = [city, region].filter(Boolean).join(', ');
+  const place   = placeUnknown ? 'birthplace unknown' : [city, region].filter(Boolean).join(', ');
   return `${weekday}, ${datePart} · ${timePart}${place ? ` · ${place}` : ''}`;
 }
 

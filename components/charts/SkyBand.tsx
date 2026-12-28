@@ -4,6 +4,7 @@ import { useEffect, useState, useRef } from 'react';
 import type { NatalChart, BodyId } from '@/lib/astro/types';
 import type { BirthAtmosphere } from '@/lib/astro/atmosphere';
 import { illuminationFromPhaseAngle } from '@/lib/astro/moonPhase';
+import { isTimeBody } from '@/lib/astro/timeUnknown';
 import { PLANET_GLYPH } from './glyphs';
 import { PLANET_IMAGE, PLANET_SCALE } from './planetImages';
 import MoonPhaseIcon from '@/components/moon/MoonPhaseIcon';
@@ -126,6 +127,8 @@ type Props = {
 
 export default function SkyBand({ chart, atmo, width = 1600, height = 380, speed = 4, theme, sizeMode = 'equal' }: Props) {
   const W = width, H = height;
+  // No birth time: no birth moment or Part of Fortune. No birthplace either: no horizon or local clock.
+  const noTime = !!chart.input.timeUnknown, noPlace = !!chart.input.placeUnknown;
   const mid = H * 0.54;
   const amp = H * 0.30;
 
@@ -161,7 +164,7 @@ export default function SkyBand({ chart, atmo, width = 1600, height = 380, speed
   const totalMin = ((birthMin + mins) % 1440 + 1440) % 1440;
   const hh = Math.floor(totalMin / 60), mm = Math.floor(totalMin % 60);
   const clock = `${hh % 12 || 12}:${mm.toString().padStart(2, '0')} ${hh < 12 ? 'AM' : 'PM'}`;
-  const atBirth = mins < 3;
+  const atBirth = !noTime && mins < 3;
 
   // Theme + weather
   const isDay = theme === 'day';
@@ -233,10 +236,10 @@ export default function SkyBand({ chart, atmo, width = 1600, height = 380, speed
   // Bodies
   const bodies = SKY_VISIBLE.map(id => {
     const body = chart.western.bodies[id as keyof typeof chart.western.bodies];
-    if (!body) return null;
+    if (!body || (noTime && isTimeBody(id))) return null;
     const lon = (body as { longitude: number }).longitude;
     const p = pos(lon, 1);
-    const below = p.a > 180;
+    const below = !noPlace && p.a > 180;
     const fade = edgeFade(p.x) * (below ? 0.62 : 1);
 
     if (id === 'moon') {
@@ -359,15 +362,17 @@ export default function SkyBand({ chart, atmo, width = 1600, height = 380, speed
           </g>
         )}
         <path d={wave} fill="none" stroke="var(--accent)" strokeWidth={1.1} opacity={0.30} strokeDasharray="3 5" />
-        <line x1="0" y1={mid} x2={W} y2={mid} stroke="var(--fg-glyph)" strokeWidth={0.8} opacity={0.28} />
+        {!noPlace && <line x1="0" y1={mid} x2={W} y2={mid} stroke="var(--fg-glyph)" strokeWidth={0.8} opacity={0.28} />}
         {consts}
         {bodies}
+        {!noPlace && <>
         <text x={W * 0.25} y={14} fontSize={10} fill={isDay ? 'rgba(30,50,70,0.65)' : 'rgba(180,162,130,0.72)'} textAnchor="middle"
           style={{ fontFamily: 'var(--font-mono)', letterSpacing: '0.18em' }}>OVERHEAD</text>
         <text x={W * 0.75} y={H - 8} fontSize={10} fill={isDay ? 'rgba(30,50,70,0.65)' : 'rgba(180,162,130,0.72)'} textAnchor="middle"
           style={{ fontFamily: 'var(--font-mono)', letterSpacing: '0.18em' }}>BELOW HORIZON</text>
         <text x={12} y={mid - 6} fontSize={10} fill={isDay ? 'rgba(30,50,70,0.75)' : 'rgba(195,178,148,0.82)'}
           style={{ fontFamily: 'var(--font-mono)', letterSpacing: '0.12em' }}>↑ HORIZON</text>
+        </>}
       </svg>
 
       {/* Controls overlay */}
@@ -375,12 +380,12 @@ export default function SkyBand({ chart, atmo, width = 1600, height = 380, speed
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}>
           <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--accent)', boxShadow: '0 0 6px var(--accent)' }} />
           <span className="am-band-cap" style={{ fontSize: 10, fontFamily: 'var(--font-mono)', letterSpacing: '0.08em', textTransform: 'uppercase', color: capColor }}>
-            Your actual birth-time sky · press play to watch it turn
+            {noPlace ? 'The planets on your birth date' : noTime ? 'The sky on your birth date, from noon' : 'Your actual birth-time sky'} · press play to watch it turn
           </span>
         </span>
-        <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: atBirth ? 'var(--accent)' : capColor, marginLeft: 4 }}>
+        {!noPlace && <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: atBirth ? 'var(--accent)' : capColor, marginLeft: 4 }}>
           {clock}{atBirth ? ' · birth' : ''}
-        </span>
+        </span>}
         <button onClick={() => setPlaying(p => !p)} style={btnStyle}>{playing ? '❚❚' : '▶'}</button>
         <button onClick={() => setMins(0)} style={btnStyle}>↺</button>
       </div>

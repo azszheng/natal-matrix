@@ -88,7 +88,8 @@ Never state or guess a rising sign, Midheaven or house placement for ${who.join(
 
 /** Keeps readings made without a birth time apart from ones made with it. */
 const cacheTag = (chartA: NatalChart, chartB: NatalChart) =>
-  (isTimeUnknown(chartA) || isTimeUnknown(chartB) ? { cacheTag: 'time-unknown' } : {});
+  (isTimeUnknown(chartA) || isTimeUnknown(chartB) 
+    ? { cacheTag: chartB.input.placeUnknown ? 'time-place-unknown' : 'time-unknown' } : {});
 
 const orbText = (a: SynastryAspect) => `${a.approxOrb ? 'about ' : ''}${a.orb.toFixed(1)}°`;
 
