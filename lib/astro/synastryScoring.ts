@@ -18,7 +18,7 @@ import {
 } from './synastry';
 import { computeSynastryOverlays } from './synastryOverlays';
 import { detectSharedPatterns } from './synastryPatterns';
-import { buildThemeSummaries } from './synastrySummary';
+import { buildThemeSummaries, referenceKind } from './synastrySummary';
 
 // ── Planet / aspect weight tables ─────────────────────────────────────────────
 
@@ -285,7 +285,7 @@ export function computeSynastry(
 
   const patterns = detectSharedPatterns(withoutTimeParts(chartA), withoutTimeParts(chartB), hasHouseData);
 
-  const themes = buildThemeSummaries(aspects, overlays, patterns);
+  const themes = buildThemeSummaries(aspects, overlays, patterns, referenceKind(chartA, chartB));
 
   return { aspects, overlays, patterns, themes, hasHouseData, chartA, chartB };
 }
