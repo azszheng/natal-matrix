@@ -1,58 +1,68 @@
 import { describe, it, expect } from 'vitest';
-import { buildThemeSummaries } from '../synastrySummary';
-import type { SynastryAspect, SynastryHouseOverlay, SharedPattern } from '../synastry';
+import { computeSynastry } from '../synastryScoring';
+import { ALL_THEMES, buildThemeSummaries, canJudge, getThemeLevel, themeScore } from '../synastrySummary';
+import type { SynastryAspect, SynastryHouseOverlay } from '../synastry';
+import { randomPair, seeded, type Known } from './synastryPairs';
 
-function aspect(theme: 'emotional_bond', salienceScore: number): SynastryAspect {
+function aspect(salienceScore: number): SynastryAspect {
   return {
     bodyA: 'moon', bodyB: 'venus', kind: 'trine', exactAngle: 120, orb: 1, maxOrb: 6,
-    salienceScore, salienceLevel: 'high', themes: [theme], isGenerational: false,
+    salienceScore, salienceLevel: 'high', themes: ['emotional_bond'], isGenerational: false,
   };
 }
-
-function overlay(theme: 'emotional_bond', salienceScore: number): SynastryHouseOverlay {
+function overlay(salienceScore: number): SynastryHouseOverlay {
   return {
     planetOwner: 'A', planet: 'moon', planetSign: 'cancer', planetLon: 100, house: 4,
-    salienceScore, salienceLevel: 'moderate', themes: [theme], label: 'test overlay',
+    salienceScore, salienceLevel: 'moderate', themes: ['emotional_bond'], label: 'test overlay',
   };
 }
+const bond = (a: SynastryAspect[], o: SynastryHouseOverlay[] = []) =>
+  buildThemeSummaries(a, o, []).find(t => t.theme === 'emotional_bond')!.score;
 
-describe('buildThemeSummaries — no discontinuous score cliff from a weak second category', () => {
-  it('a single strong aspect keeps a "very high" score even when a negligible overlay also touches the theme', () => {
-    // Before the fix: the discrete weighted-average (BLEND_WEIGHTS[2] =
-    // [0.7, 0.3]) dropped the top category's effective weight from 1.0 to
-    // 0.7 the instant a second category had ANY evidence -- 95 + a
-    // near-zero overlay would have scored ~68 ("high"), not ~95-97
-    // ("very_high"), contradicting the intent that a single strong signal
-    // still reads as strong.
-    const strongOnly = buildThemeSummaries([aspect('emotional_bond', 95)], [], []);
-    const strongPlusWeak = buildThemeSummaries(
-      [aspect('emotional_bond', 95)],
-      [overlay('emotional_bond', 2)],
-      [],
-    );
-
-    expect(strongOnly[0].salienceLevel).toBe('very_high');
-    expect(strongPlusWeak[0].salienceLevel).toBe('very_high');
-    // The weak second category should barely move the score, not cost ~30%.
-    expect(strongPlusWeak[0].score).toBeGreaterThanOrEqual(strongOnly[0].score - 5);
+describe('buildThemeSummaries', () => {
+  it('never lowers a theme when more evidence is added, and weak evidence barely moves it', () => {
+    const strong = [aspect(95), aspect(90), aspect(70)];
+    expect(bond([...strong, aspect(60)])).toBeGreaterThanOrEqual(bond(strong));
+    const withWeak = bond(strong, [overlay(5)]);
+    expect(withWeak).toBeGreaterThanOrEqual(bond(strong));
+    expect(withWeak).toBeLessThanOrEqual(bond(strong) + 2);
   });
 
-  it('still curbs the score when MULTIPLE strong categories stack (does not just sum to the ceiling)', () => {
-    const summaries = buildThemeSummaries(
-      [aspect('emotional_bond', 95)],
-      [overlay('emotional_bond', 90)],
-      [],
-    );
-    // A strong aspect (95) plus a strong overlay should land meaningfully
-    // above the aspect alone, but not blow straight through 100 as an
-    // unbounded sum would (95 + 90*0.5 discount would already cap near ~100).
-    expect(summaries[0].score).toBeLessThanOrEqual(100);
-    expect(summaries[0].score).toBeGreaterThan(95);
+  it('counts a few strong contacts for more than many weak ones, and overlays for less than aspects', () => {
+    expect(bond([aspect(90), aspect(90)])).toBeGreaterThan(bond(Array(9).fill(aspect(20))));
+    const many = Array.from({ length: 4 });
+    expect(bond([], many.map(() => overlay(80)))).toBeLessThan(bond(many.map(() => aspect(80))));
   });
 
-  it('discounts overlay-only evidence relative to a direct aspect (overlays are broader/less specific)', () => {
-    const overlayOnly = buildThemeSummaries([], [overlay('emotional_bond', 90)], []);
-    const aspectOnly = buildThemeSummaries([aspect('emotional_bond', 90)], [], []);
-    expect(overlayOnly[0].score).toBeLessThan(aspectOnly[0].score);
+  it('keeps scores within 1-99', () => {
+    expect(themeScore('emotional_bond', 0, 'tt')).toBeGreaterThanOrEqual(1);
+    expect(themeScore('emotional_bond', 1e6, 'tt')).toBe(99);
   });
+});
+
+describe('canJudge', () => {
+  it('judges every theme when both times are known, and leaves out Emotional Bond when the Moon is unknown for both', () => {
+    expect(ALL_THEMES.filter(t => !canJudge(t, 'tt'))).toEqual([]);
+    expect(canJudge('emotional_bond', 'pp')).toBe(false);
+  });
+});
+
+describe('theme levels across unrelated pairs', () => {
+  // Different pairs from the ones the reference was built from.
+  it.each(['tt', 'tu', 'uu', 'tp', 'up', 'pp'] as const)('are spread out rather than high for everyone (%s)', kinds => {
+    const r = seeded(4242);
+    const strong: Record<string, number> = {};
+    const N = 250;
+    let perPair = 0;
+    for (let i = 0; i < N; i++) {
+      for (const t of computeSynastry(...randomPair(r, kinds[0] as Known, kinds[1] as Known)).themes) {
+        if (['high', 'very_high'].includes(getThemeLevel(t.score))) { strong[t.theme] = (strong[t.theme] ?? 0) + 1; perPair++; }
+      }
+    }
+    for (const t of ALL_THEMES.filter(x => canJudge(x, kinds))) {
+      expect(strong[t] / N, t).toBeGreaterThan(0.17);
+      expect(strong[t] / N, t).toBeLessThan(0.43);
+    }
+    expect(perPair / N).toBeLessThan(4.6); // of 12 themes; it was about 10 before
+  }, 60_000);
 });

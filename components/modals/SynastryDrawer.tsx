@@ -2,6 +2,7 @@
 
 import { useState, useMemo, useCallback, useEffect } from 'react';
 import type { NatalChart, ResolvedBirth, BodyId } from '@/lib/astro/types';
+import { ALL_THEMES } from '@/lib/astro/synastrySummary';
 import { computeSynastry } from '@/lib/astro/synastryScoring';
 import type {
   SynastryAspect,
@@ -109,6 +110,26 @@ function SalienceBadge({ level }: { level: SalienceLevel }) {
       borderRadius: 2, padding: '2px 6px', whiteSpace: 'nowrap',
     }}>
       {salienceLabel(level)}
+    </span>
+  );
+}
+
+// How strong a theme is next to other pairs (see synastrySummary.ts).
+const THEME_LEVEL: Record<SalienceLevel, string> = {
+  very_high: 'Very strong', high: 'Strong', moderate: 'Average', low: 'Light', background: 'Very light',
+};
+
+function ThemeLevelBadge({ level }: { level: SalienceLevel }) {
+  const strong = level === 'very_high' || level === 'high';
+  return (
+    <span style={{
+      fontSize: 9.5, fontFamily: 'var(--font-mono)',
+      textTransform: 'uppercase', letterSpacing: '0.08em',
+      color: strong ? SALIENCE_COLOR[level] : 'var(--fg-dim)',
+      border: `1px solid ${strong ? SALIENCE_COLOR[level] : 'var(--line)'}`,
+      borderRadius: 2, padding: '2px 6px', whiteSpace: 'nowrap',
+    }}>
+      {THEME_LEVEL[level]}
     </span>
   );
 }
@@ -240,7 +261,6 @@ function RelationshipSnapshot({
   mode: InterpretMode;
   onInterpret: (s: InterpretSection) => void;
 }) {
-  const top = themes.slice(0, 5);
   const section = useCallback(
     () => buildSynastryRelationshipSummarySection(result, context, mode),
     [result, context, mode],
@@ -259,18 +279,24 @@ function RelationshipSnapshot({
         </div>
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(190px, 1fr))', gap: '10px 20px' }}>
-          {top.map(t => (
+          {themes.map(t => (
             <div key={t.theme} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
               <span style={{ fontSize: 12, color: 'var(--fg-muted)', fontFamily: 'var(--font-sans)' }}>
                 {THEME_LABEL[t.theme]}
               </span>
-              <SalienceBadge level={t.salienceLevel} />
+              <ThemeLevelBadge level={t.salienceLevel} />
             </div>
           ))}
         </div>
 
+        {themes.length < ALL_THEMES.length && (
+          <p style={{ margin: '14px 0 0', fontSize: 11, color: 'var(--fg-dim)', fontFamily: 'var(--font-mono)', lineHeight: 1.6 }}>
+            Needs more birth details to judge: {ALL_THEMES.filter(x => !themes.some(t => t.theme === x)).map(x => THEME_LABEL[x]).join(', ')}.
+          </p>
+        )}
+
         <p style={{ margin: '14px 0 0', fontSize: 11, color: 'var(--fg-dim)', fontFamily: 'var(--font-mono)', lineHeight: 1.6 }}>
-          These levels reflect theme intensity, not relationship success. High intensity in Growth &amp; Shadow means significant activation — not incompatibility.
+          Each level compares the two of you with typical pairs: about 3 in 10 pairs are Strong or Very strong in any one theme. It shows where your charts connect most, not whether the relationship will work. Strong Conflict or Growth &amp; Shadow means friction to work with, not incompatibility.
         </p>
       </div>
     </div>
@@ -313,7 +339,7 @@ function ThemeCard({
         <span style={{ fontFamily: 'var(--font-display)', fontSize: 14, fontWeight: 500, color: 'var(--fg)' }}>
           {THEME_LABEL[summary.theme]}
         </span>
-        <SalienceBadge level={summary.salienceLevel} />
+        <ThemeLevelBadge level={summary.salienceLevel} />
       </div>
       <InterpretButton section={section()} onInterpret={onInterpret} />
     </div>
@@ -667,8 +693,7 @@ export default function SynastryDrawer({ chart: chartA, onClose, onInterpret, mo
   const majorThemes = result?.themes.filter(t =>
     ['emotional_bond', 'attraction_chemistry', 'communication',
      'commitment_stability', 'growth_shadow', 'ease_support',
-     'karmic_development', 'family_roots', 'spiritual_unconscious'].includes(t.theme) &&
-    t.score > 0
+     'karmic_development', 'family_roots', 'spiritual_unconscious'].includes(t.theme)
   ).slice(0, 7) ?? [];
 
   const isFamily = context === 'parent_child' || context === 'family' || context === 'sibling';

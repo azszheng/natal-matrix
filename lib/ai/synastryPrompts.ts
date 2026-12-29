@@ -11,6 +11,7 @@ import type {
   SynastryThemeSummary,
   SharedPattern,
   SynastryTheme,
+  SalienceLevel,
   RelationshipContext,
   SynastryResult,
 } from '@/lib/astro/synastry';
@@ -86,10 +87,20 @@ Never state or guess a rising sign, Midheaven or house placement for ${who.join(
 `;
 }
 
+const THEME_LEVEL: Record<SalienceLevel, string> = {
+  very_high: 'Very strong', high: 'Strong', moderate: 'Average', low: 'Light', background: 'Very light',
+};
+const LEVEL_NOTE = 'compared with typical pairs; about 3 in 10 are Strong or Very strong in any one theme';
+
 /** Keeps readings made without a birth time apart from ones made with it. */
-const cacheTag = (chartA: NatalChart, chartB: NatalChart) =>
-  (isTimeUnknown(chartA) || isTimeUnknown(chartB) 
-    ? { cacheTag: chartB.input.placeUnknown ? 'time-place-unknown' : 'time-unknown' } : {});
+const cacheTag = (chartA: NatalChart, chartB: NatalChart, scoring?: string) => {
+  const time = !isTimeUnknown(chartA) && !isTimeUnknown(chartB) ? undefined
+    : chartB.input.placeUnknown ? 'time-place-unknown' : 'time-unknown';
+  const tag = [time, scoring].filter(Boolean).join('+');
+  return tag ? { cacheTag: tag } : {};
+};
+/** Bump when theme scoring changes, so readings that quote old levels are rewritten. */
+const SCORING = 'relative-themes';
 
 const orbText = (a: SynastryAspect) => `${a.approxOrb ? 'about ' : ''}${a.orb.toFixed(1)}°`;
 
@@ -240,7 +251,7 @@ export function buildSynastryThemeSection(
   const prompt = `SYNASTRY THEME INTERPRETATION: ${themeLabel.toUpperCase()}
 ${contextGuard(context)}
 ${timeNote(chartA, chartB)}
-THEME INTENSITY: ${cap(summary.salienceLevel.replace('_', ' '))}
+THEME STRENGTH: ${THEME_LEVEL[summary.salienceLevel]} (${LEVEL_NOTE})
 
 ${nameA}: ${chartSummary(chartA)}
 ${nameB}: ${chartSummary(chartB)}
@@ -263,16 +274,17 @@ Interpret the ${themeLabel} theme as it appears in this specific pairing. Addres
 3. The growth edges — where friction, projection, or unconscious dynamics may appear.
 4. Practical, grounded advice for how both people can work with this theme consciously.
 
+If the theme is Average or lighter, say plainly that it is not a standout for this pair; do not talk it up.
 Do not make this a generic description of ${themeLabel}. Ground every sentence in the specific contacts listed.
 Do not say this relationship is destined, fated, or guaranteed to succeed or fail.
 Begin with a 3–5 word thematic title, blank line, then the interpretation. No bullets. No headers within the body.`;
 
   return {
     type:       'synastry',
-    ...cacheTag(chartA, chartB),
+    ...cacheTag(chartA, chartB, SCORING),
     label:      `${themeLabel} theme — ${nameA} & ${nameB}`,
-    frontTitle: `${themeLabel} · ${cap(summary.salienceLevel.replace('_', ' '))} intensity`,
-    anchor:     `${themeLabel} theme — ${summary.topAspects.length} contacts, intensity ${summary.score}`,
+    frontTitle: `${themeLabel} · ${THEME_LEVEL[summary.salienceLevel]}`,
+    anchor:     `${themeLabel} theme — ${summary.topAspects.length} contacts, ${THEME_LEVEL[summary.salienceLevel].toLowerCase()} for a pair`,
     prompt,
   };
 }
@@ -356,8 +368,7 @@ export function buildSynastryRelationshipSummarySection(
     .join('\n');
 
   const themeScores = themes
-    .slice(0, 6)
-    .map(t => `  ${THEME_LABEL[t.theme]}: ${cap(t.salienceLevel.replace('_', ' '))}`)
+    .map(t => `  ${THEME_LABEL[t.theme]}: ${THEME_LEVEL[t.salienceLevel]}`)
     .join('\n');
 
   const isFamily = context === 'parent_child' || context === 'family';
@@ -368,7 +379,7 @@ ${timeNote(chartA, chartB)}
 ${nameA}: ${chartSummary(chartA)}
 ${nameB}: ${chartSummary(chartB)}
 
-THEME INTENSITIES:
+THEME STRENGTHS (${LEVEL_NOTE}):
 ${themeScores}
 
 TOP INTER-ASPECTS (by salience):
@@ -384,7 +395,7 @@ Length: 600–900 words. Style: psychologically nuanced, accessible, warm but ho
 
 Write a relationship reading organized under these headings:
 
-**Relationship Signature** — 2–3 sentences capturing the overall quality of the connection based on the highest-salience themes. Do not call it a score. Do not say "compatibility."
+**Relationship Signature** — 2–3 sentences capturing the overall quality of the connection based on the strongest themes, and naming what is light or average for this pair. Do not call it a score. Do not say "compatibility."
 
 **Emotional Tone** — What the emotional landscape between these two people looks like, based on Moon contacts, emotional-bond overlays, and shared emotional patterns.
 
@@ -404,6 +415,7 @@ ${isFamily ? '**Family Echoes** — What repeated or mirrored symbolic patterns 
 
 Tone requirements:
 - Do not use "soulmates," "twin flames," "meant to be," "doomed," or "toxic" as conclusions.
+- Let the theme strengths set the emphasis: do not present Average or lighter themes as exceptional.
 - Do not over-focus on difficulty. Name both gifts and growing edges.
 - Do not claim certainty about the future.
 - Keep all insights specific to the actual planetary contacts listed — no generic astrology.
@@ -413,7 +425,7 @@ Begin each section heading in bold, then a blank line, then the text. No other h
 
   return {
     type:       'synastry',
-    ...cacheTag(chartA, chartB),
+    ...cacheTag(chartA, chartB, SCORING),
     label:      `Relationship Reading: ${nameA} & ${nameB}`,
     frontTitle: `${nameA} & ${nameB} — Relationship Reading`,
     anchor:     `${nameA} · ${nameB} · ${CONTEXT_LABEL[context]}`,

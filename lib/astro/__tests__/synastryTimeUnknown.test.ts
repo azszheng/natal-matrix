@@ -70,11 +70,15 @@ describe('synastry with an unknown birth time', () => {
     }
   });
 
-  it('caches readings separately from ones made with a birth time, leaving existing keys alone', () => {
+  it('caches readings separately from ones made with a birth time, and from ones quoting old theme levels', () => {
     const key = (b: ReturnType<typeof chart>) =>
       buildProviderCacheKey(known, buildSynastryRelationshipSummarySection(computeSynastry(known, b), 'general', 'deepdive'), 'deepdive', 'claude');
     const withTime = key(chart('Bo', DATES[0], '09:00'));
-    expect(withTime).toContain('|Relationship Reading: Ana & Bo::');
+    expect(withTime).toContain('|Relationship Reading: Ana & Bo|relative-themes::');
     expect(key(chart('Bo', DATES[0], '12:00', true))).not.toBe(withTime);
+    // Readings that don't quote theme levels keep the key they always had.
+    const bo = chart('Bo', DATES[0], '09:00');
+    const asp = buildSynastryAspectSection(computeSynastry(known, bo).aspects[0], known, bo);
+    expect(buildProviderCacheKey(known, asp, 'deepdive', 'claude')).toContain(`|${asp.label}::`);
   });
 });
